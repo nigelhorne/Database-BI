@@ -456,7 +456,10 @@ that zone's clock, and the day moves with it, so C<2026-11-06T23:30:00Z> is
 C<2026-11-06 18:30> for C<-05:00>.  With no zone configured, or a value that
 names none, the time is the one written.  The month and day are not checked
 against a calendar, and a date or time that cannot exist is never moved; the
-callers that need a real day check it themselves.
+callers that need a real day check it themselves.  The return is a list: the
+day (C<YYYY-MM-DD>), then the hour, minute and second as written (two digits
+each, C<undef> when absent), or the empty list when the value is not an ISO
+date or timestamp.
 
 =head2 parse_zone
 
@@ -517,13 +520,12 @@ It is its argument when there is no zone, or the zone is C<local>.
 
 =head4 INPUT
 
-    $value: string, optional
+    $epoch : number, the epoch seconds to read in the configured zone
 
 =head4 OUTPUT
 
-A list: the day (C<YYYY-MM-DD>), then the hour, minute and second as written
-(two digits each, C<undef> when absent), or the empty list when the value is
-not an ISO date or timestamp.
+  number: the epoch whose C<localtime> shows that zone's clock, or C<$epoch>
+  itself when no zone is configured or the zone is C<local>
 
 =head2 data_windows
 
