@@ -1409,9 +1409,10 @@ Labels are ISO at the bucket's own resolution -- `2026-10-27T14:00:00`,
 `2026-10-27`, `2026-10-01` -- so they sort chronologically as strings and a
 bucketed chart comes out in the right order with no second sort.  `d`, `w`,
 `mon`, `q` and `y` are computed from the local calendar, so a daylight-saving
-day is one bucket and a leap day is its own date; `s`, `m` and `h` floor the
-interval out of the epoch.  A value that cannot be read as a time lands in one
-visible `(unparseable)` bucket rather than disappearing.
+day is one bucket and a leap day is its own date.  `s`, `m` and `h` are
+counted on the local clock too: an hour starts on the hour in every time zone,
+and `6h` starts at 00:00, 06:00, 12:00 and 18:00.  A value that cannot be read
+as a time lands in one visible `(unparseable)` bucket rather than disappearing.
 
 `agg=` on `/graph` is the timechart: one point per bucket, aggregated with
 the measure vocabulary a pivot's `m=` uses (`sum`, `avg`, `min`, `max`,

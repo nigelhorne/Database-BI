@@ -597,9 +597,10 @@ sub capture_of {
 #          out in the right order with no second sort path.  A pretty name is a
 #          presentation step (month_name() already reads a month number); it is
 #          never the key.
-#          The intervals below a day are floored out of the epoch, and 'd'
-#          downwards are counted in calendar units, because a day is not always
-#          86,400 seconds and a month never is.
+#          The intervals below a day are floored on the local clock, never on
+#          the epoch: that is the UTC clock, which put 14:05 in India into a
+#          13:30 bucket.  'd' and upwards are counted in calendar units, because
+#          a day is not always 86,400 seconds and a month never is.
 sub _span_label {
 	my ($value, $interval) = @_;
 	my $t = _parse_time($value);
@@ -617,13 +618,20 @@ sub _span_label {
 	my $n    = $interval->{n};
 	my $unit = $interval->{unit};
 
-	if (defined $interval->{secs}) {
-		my $step = $n * $interval->{secs};
-		return _iso_second_label(floor($t->{epoch} / $step) * $step);
-	}
-
 	my @lt = Database::BI::Util::local_wall($t->{epoch});
 	my ($y, $mon, $day) = ($lt[5] + 1900, $lt[4] + 1, $lt[3]);
+
+	if (defined $interval->{secs}) {
+		my $step   = $n * $interval->{secs};
+		my $day_no = _civil_day($y, $mon, $day);
+		# The clock reading as seconds, counted as if no zone existed.
+		my $wall   = $day_no * 86_400 + $lt[2] * 3_600 + $lt[1] * 60 + $lt[0];
+		my $start  = floor($wall / $step) * $step;
+		my $secs   = $start % 86_400;
+		return sprintf('%04d-%02d-%02dT%02d:%02d:%02d',
+			_shift_days($y, $mon, $day, floor($start / 86_400) - $day_no),
+			int($secs / 3_600), int($secs / 60) % 60, $secs % 60);
+	}
 
 	if ($unit eq 'd') {
 		return sprintf('%04d-%02d-%02d', $y, $mon, $day) if $n == 1;
@@ -1504,6 +1512,10 @@ A column that holds only a year -- C<1887> -- is read as the first of January of
 that year by the year units (C<y>, C<dec>, C<c>), so C<span(year, '1dec')> is
 C<1880-01-01>.  The other units give C<undef> for it, because a month or a day
 would be made up.
+
+Buckets shorter than a day are counted on the local clock, so an hour starts
+on the hour in every time zone, including those a half or three quarters of an
+hour from UTC, and C<6h> starts at 00:00, 06:00, 12:00 and 18:00.
 
 A count above one widens the bucket without moving the calendar: C<3mon>
 aligns to January, April, July and October because a month count runs from

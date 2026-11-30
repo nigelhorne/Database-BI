@@ -30,6 +30,9 @@ Revision history for Database-BI
 	  including a sheet whose name has spaces.
 
 	[ Bug fixes ]
+	- Hour, minute and second buckets start on the local clock.  They were
+	  counted in UTC: 30 or 45 minutes out in zones such as India and Nepal,
+	  and 6h and other wide buckets did not start at midnight.
 	- On macOS and Windows, dates before 1900 or 1970 are read: weekday,
 	  week, hour and time buckets gave (unparseable) or nothing for them.
 	- On Windows, a canvas alert's delivery command (and bi-alert's) is

@@ -1546,9 +1546,10 @@ Labels are ISO at the bucket's own resolution -- C<2026-10-27T14:00:00>,
 C<2026-10-27>, C<2026-10-01> -- so they sort chronologically as strings and a
 bucketed chart comes out in the right order with no second sort.  C<d>, C<w>,
 C<mon>, C<q> and C<y> are computed from the local calendar, so a daylight-saving
-day is one bucket and a leap day is its own date; C<s>, C<m> and C<h> floor the
-interval out of the epoch.  A value that cannot be read as a time lands in one
-visible C<(unparseable)> bucket rather than disappearing.
+day is one bucket and a leap day is its own date.  C<s>, C<m> and C<h> are
+counted on the local clock too: an hour starts on the hour in every time zone,
+and C<6h> starts at 00:00, 06:00, 12:00 and 18:00.  A value that cannot be read
+as a time lands in one visible C<(unparseable)> bucket rather than disappearing.
 
 C<agg=> on C</graph> is the timechart: one point per bucket, aggregated with
 the measure vocabulary a pivot's C<m=> uses (C<sum>, C<avg>, C<min>, C<max>,
