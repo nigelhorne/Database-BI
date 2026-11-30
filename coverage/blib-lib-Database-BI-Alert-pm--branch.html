@@ -20,7 +20,7 @@ https://pjcj.net
 <h1>Branch Coverage</h1>
 <table>
 <tr><td class="h" align="right">File:</td><td align="left">blib/lib/Database/BI/Alert.pm</td></tr>
-<tr><td class="h" align="right">Coverage:</td><td align="left" class="c0">55.1%</td></tr>
+<tr><td class="h" align="right">Coverage:</td><td align="left" class="c0">53.4%</td></tr>
 </table>
 <div><br/></div>
 <table>
@@ -81,18 +81,22 @@ https://pjcj.net
 <tr><td class="h"><a id="L433">433</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $recoveries eq &quot;ARRAY&quot;</td></tr>
 <tr><td class="h"><a id="L436">436</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless @new</td></tr>
 <tr><td class="h"><a id="L438">438</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if @all &gt; $LOG_MAX</td></tr>
-<tr><td class="h"><a id="L457">457</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $fh</td></tr>
-<tr><td class="h"><a id="L460">460</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ($written)</td></tr>
-<tr><td class="h"><a id="L475">475</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (not defined $pid) { }</td></tr>
+<tr><td class="h"><a id="L455">455</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless open $kept, &quot;&lt;&amp;&quot;, \*STDIN</td></tr>
+<tr><td class="h"><a id="L458">458</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if (open STDIN, &quot;&lt;&quot;, $file)</td></tr>
+<tr><td class="h"><a id="L462">462</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if $kept</td></tr>
+<tr><td class="h"><a id="L463">463</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">defined $pid &amp;&amp; $pid &gt; 0 ? :</td></tr>
+<tr><td class="h"><a id="L481">481</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $fh</td></tr>
+<tr><td class="h"><a id="L484">484</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ($written)</td></tr>
+<tr><td class="h"><a id="L495">495</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$^O eq &#39;MSWin32&#39; ? :</td></tr>
+<tr><td class="h"><a id="L501">501</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$^O eq &#39;MSWin32&#39; ? :</td></tr>
+<tr><td class="h"><a id="L502">502</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (not defined $pid) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif ($pid == 0) { }</td></tr>
-<tr><td class="h"><a id="L480">480</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless open STDIN, &quot;&lt;&quot;, $file</td></tr>
-<tr><td class="h"><a id="L481">481</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ($^O eq &quot;MSWin32&quot;)</td></tr>
-<tr><td class="h"><a id="L482">482</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless exec $ENV{&#39;COMSPEC&#39;} || &#39;cmd.exe&#39;, &quot;/c&quot;, $a{&#39;command&#39;}</td></tr>
-<tr><td class="h"><a id="L484">484</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless exec &quot;/bin/sh&quot;, &quot;-c&quot;, $a{&#39;command&#39;}</td></tr>
-<tr><td class="h"><a id="L487">487</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($a{&#39;timeout&#39;}) { }</td></tr>
-<tr><td class="h"><a id="L491">491</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (&amp;Time::HiRes::time() &gt; $until)</td></tr>
-<tr><td class="h"><a id="L507">507</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $status == 0</td></tr>
-<tr><td class="h"><a id="L509">509</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$status &amp; 127 ? :</td></tr>
+<tr><td class="h"><a id="L507">507</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless open STDIN, &quot;&lt;&quot;, $file</td></tr>
+<tr><td class="h"><a id="L508">508</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless exec &quot;/bin/sh&quot;, &quot;-c&quot;, $a{&#39;command&#39;}</td></tr>
+<tr><td class="h"><a id="L511">511</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($a{&#39;timeout&#39;}) { }</td></tr>
+<tr><td class="h"><a id="L515">515</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (&amp;Time::HiRes::time() &gt; $until)</td></tr>
+<tr><td class="h"><a id="L531">531</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $status == 0</td></tr>
+<tr><td class="h"><a id="L533">533</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$status &amp; 127 ? :</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$status == -1 ? :</td></tr>
 </table>
 </body>
