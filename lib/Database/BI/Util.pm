@@ -3,7 +3,7 @@ package Database::BI::Util;
 use strict;
 use warnings;
 
-our $VERSION = '0.024.0';
+our $VERSION = '0.025.0';
 
 use Exporter qw(import);
 use Readonly;
@@ -11,7 +11,7 @@ use POSIX ();
 use Carp qw(croak);
 
 our @EXPORT_OK = qw( urlencode parse_number iso_datetime minute_stamp iso8601_utc
-	parse_zone zone_wall frame_epoch data_windows );
+	parse_zone zone_wall frame_epoch local_epoch local_wall data_windows );
 
 # A list rather than any three capitals, or 'SKU 100' would be read as 100.
 Readonly my $CURRENCY_CODES => join '|', qw(AUD BRL CAD CHF CNY DKK EUR GBP HKD INR JPY MXN NOK NZD SEK SGD USD ZAR);
@@ -137,6 +137,67 @@ sub zone_wall {
 		: localtime($epoch);
 }
 
+# The C library cannot be asked about old dates everywhere: Windows has no
+# mktime or localtime before 1970, and on macOS a date in 1887 came back
+# undefined.  So before 1971 the calendar arithmetic is done here, at the fixed
+# offset the server has at the start of 1971.  Both directions use the same
+# offset and the same boundary, so they agree with each other and join the C
+# library's answers with no gap and no overlap.
+
+# 1971-01-01T00:00:00 as seconds, with no zone applied.
+use constant _YEAR_1971 => 31_536_000;
+
+# The seconds to add to a UTC reading to get the server's epoch in 1971.
+sub _old_offset {
+	my $start = POSIX::mktime(0, 0, 0, 1, 0, 71);
+	return defined $start ? $start - _YEAR_1971 : 0;
+}
+
+# local_epoch($sec, $min, $hour, $mday, $mon, $year) -> $epoch | undef
+#
+# POSIX::mktime for any year.  $mon is 0-based and $year is years since 1900,
+# and values out of range carry over (day 0, month -1), as in mktime.
+sub local_epoch {
+	my ($sec, $min, $hour, $mday, $mon, $year) = @_;
+	local $!;	# mktime's tzset may leave errno set; see Calc::_epoch_of
+	my $carry = int($mon / 12);
+	$carry-- if $mon % 12 && $mon < 0;
+	my $naive = (_days_from_civil($year + 1900 + $carry, $mon % 12 + 1, 1) + $mday - 1) * 86_400
+		+ $hour * 3_600 + $min * 60 + $sec;
+	return $naive + _old_offset() if $naive < _YEAR_1971;
+	return POSIX::mktime($sec, $min, $hour, $mday, $mon, $year);
+}
+
+# local_wall($epoch) -> (sec, min, hour, mday, mon, year, wday, yday, isdst)
+#
+# localtime for any year.
+sub local_wall {
+	my ($epoch) = @_;
+	local $!;
+	# Two days of margin cover every offset without asking for it each time.
+	return localtime($epoch) if $epoch >= _YEAR_1971 + 172_800;
+	my $offset = _old_offset();
+	return localtime($epoch) if $epoch >= _YEAR_1971 + $offset;
+
+	my $t    = POSIX::floor($epoch - $offset);
+	my $days = POSIX::floor($t / 86_400);
+	my $secs = $t - $days * 86_400;
+
+	# The civil date of a day number: _days_from_civil run backwards.
+	my $z   = $days + 719_468;
+	my $era = POSIX::floor($z / 146_097);
+	my $doe = $z - $era * 146_097;
+	my $yoe = int(($doe - int($doe / 1_460) + int($doe / 36_524) - int($doe / 146_096)) / 365);
+	my $doy = $doe - (365 * $yoe + int($yoe / 4) - int($yoe / 100));
+	my $mp  = int((5 * $doy + 2) / 153);
+	my $day = $doy - int((153 * $mp + 2) / 5) + 1;
+	my $mon = $mp < 10 ? $mp + 3 : $mp - 9;
+	my $y   = $yoe + $era * 400 + ($mon <= 2 ? 1 : 0);
+
+	return ($secs % 60, int($secs / 60) % 60, int($secs / 3_600), $day, $mon - 1, $y - 1900,
+		($days + 4) % 7, $days - _days_from_civil($y, 1, 1), 0);
+}
+
 # frame_epoch($epoch) -> $epoch'
 #
 # The date code (Calc, the time range) reads a clock with localtime and builds
@@ -148,7 +209,7 @@ sub frame_epoch {
 	return $epoch unless $ZONE && $ZONE->{kind} eq 'fixed';
 	my @wall = zone_wall($epoch);
 	local $!;
-	return POSIX::mktime(@wall[0 .. 5]) // $epoch;
+	return local_epoch(@wall[0 .. 5]) // $epoch;
 }
 
 # _days_from_civil($y, $m, $d) -> days since 1970-01-01 (proleptic Gregorian)
@@ -413,6 +474,38 @@ anything else.
 
 C<localtime>, in the configured zone: C<zone_wall($epoch)> returns the nine
 values for the clock on the wall there.
+
+=head2 local_epoch
+
+C<POSIX::mktime> for any year: C<local_epoch($sec, $min, $hour, $mday, $mon,
+$year)>, with C<$mon> from 0 and C<$year> from 1900.  Before 1971 it counts the
+calendar itself, at the offset the server has at the start of 1971, because not
+every C library can.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+  six integers: sec, min, hour, mday, mon (0-based), year (since 1900)
+
+=head4 OUTPUT
+
+  integer epoch seconds, or undef where the C library has none
+
+=head2 local_wall
+
+C<localtime> for any year: C<local_wall($epoch)> returns the nine values
+C<localtime> does.  It is the inverse of C<local_epoch>.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+  $epoch : number
+
+=head4 OUTPUT
+
+  list: sec, min, hour, mday, mon, year, wday, yday, isdst
 
 =head2 frame_epoch
 

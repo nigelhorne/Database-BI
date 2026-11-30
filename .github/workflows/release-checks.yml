@@ -1,0 +1,100 @@
+---
+# Two checks perl-ci.yml does not make.  Kept apart from it because
+# App::GHGen writes that file and would overwrite them.
+#
+#   * The suite's PDF tests against the oldest PDF::API2 the build files
+#     allow.  A floor set too low installs everywhere that already has an old
+#     copy and then fails: 2.0 was declared while the code needed 2.042.
+#
+#   * Windows with Perl 5.42, where perl-ci.yml fails installing the
+#     dependencies: a distribution whose configure step needs a module cpanm
+#     installs in the same run fails the first time and installs the next.
+name: Release checks
+
+"on":
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  AUTOMATED_TESTING: 1
+  NO_NETWORK_TESTING: 1
+  NONINTERACTIVE_TESTING: 1
+
+jobs:
+  minimum-versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    name: Oldest PDF::API2 allowed
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Perl
+        uses: shogo82148/actions-setup-perl@v1.44.4
+        with:
+          perl-version: "5.40"
+
+      - name: Install DB_File, needed for a lot of CPAN modules
+        run: |
+          sudo apt update
+          sudo apt install libdb-dev libperl-dev
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          for try in 1 2 3; do
+            if cpanm --notest --installdeps .; then
+              exit 0
+            fi
+            echo "::warning::cpanm --installdeps failed (try $try of 3)"
+          done
+          exit 1
+
+      # The version is read from cpanfile, so raising it there is enough.
+      - name: Install the declared minimum of PDF::API2
+        shell: bash
+        run: |
+          minimum=$(sed -n "s/^requires 'PDF::API2', '\([0-9.]*\)'.*/\1/p" cpanfile)
+          test -n "$minimum"
+          cpanm --notest "PDF::API2@$minimum"
+
+      - name: Run the PDF tests
+        run: prove -l t/print.t
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    name: Perl 5.42 on Windows
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Perl
+        uses: shogo82148/actions-setup-perl@v1.44.4
+        with:
+          perl-version: "5.42"
+
+      - name: Install dependencies
+        shell: cmd
+        run: |
+          @echo off
+          for /L %%i in (1,1,3) do (
+            cpanm --notest --installdeps . && exit /b 0
+            echo ::warning::cpanm --installdeps failed, try %%i of 3
+          )
+          exit /b 1
+
+      - name: Run tests
+        shell: cmd
+        run: prove -lr t/

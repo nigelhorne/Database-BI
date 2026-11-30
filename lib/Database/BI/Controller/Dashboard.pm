@@ -3,7 +3,7 @@ package Database::BI::Controller::Dashboard;
 use strict;
 use warnings;
 
-our $VERSION = '0.024.0';
+our $VERSION = '0.025.0';
 
 use Mojo::Base 'Mojolicious::Controller', -strict, -signatures;
 
@@ -352,6 +352,11 @@ Readonly my %NAMED_COLORS          => map { $_ => 1 } qw(
 );
 Readonly my $MAX_PREFIX_LEN        => 20;
 Readonly my $DEFAULT_PER_PAGE      => 200;
+# A PDF of more rows than this is laid out in a process of its own (about 0.4 ms
+# a row), so the worker goes on serving meanwhile; and how long that may take.
+Readonly my $PDF_SUBPROCESS_ROWS => 2_000;
+Readonly my $PDF_SUBPROCESS_SECONDS => 600;
+
 # Most rows the server lays out in a PDF (config print_pdf_max_rows).
 Readonly my $PDF_MAX_ROWS          => 50_000;
 Readonly my $MAX_PER_PAGE          => 2_000;
@@ -7959,7 +7964,8 @@ sub _render_csv :Protected ($self, $records, $columns, $name) {
 #          sort=/dir= order the rows as the table showed them.
 # Entry:   $name is a safe filename stem; $label the view's name.
 # Exit:    Renders the PDF, or 413 past config print_pdf_max_rows (default
-#          $PDF_MAX_ROWS).
+#          $PDF_MAX_ROWS).  Past $PDF_SUBPROCESS_ROWS rows it renders later,
+#          from a subprocess (not on Windows, where Mojolicious has none).
 sub _render_pdf :Protected ($self, $records, $columns, $name, $label) {
 	my $max = $self->app->config('print_pdf_max_rows');
 	$max = $PDF_MAX_ROWS unless defined $max && !ref $max && $max =~ /\A[0-9]+\z/ && $max > 0;
@@ -7977,7 +7983,7 @@ sub _render_pdf :Protected ($self, $records, $columns, $name, $label) {
 	my @lines = @{ $heading->{lines} };
 	push @lines, scalar(@$records) . ' row' . (@$records == 1 ? '' : 's')
 		. ', printed ' . Database::BI::Util::minute_stamp(localtime);
-	my $pdf = Database::BI::Pdf::table_pdf(
+	my %page = (
 		title   => $heading->{title},
 		lines   => \@lines,
 		columns => \@cols,
@@ -7986,10 +7992,27 @@ sub _render_pdf :Protected ($self, $records, $columns, $name, $label) {
 			[ map { my $v = $r->{$_}; !defined $v ? '' : ref $v ? Mojo::JSON::encode_json($v) : $v } @cols ]
 		} @$records ],
 	);
-	$self->stash(buffer => 0);
-	$self->res->headers->content_type('application/pdf');
-	$self->res->headers->content_disposition(qq{attachment; filename="${name}.pdf"});
-	$self->render(data => $pdf);
+	my $send = sub ($c, $pdf) {
+		$c->stash(buffer => 0);
+		$c->res->headers->content_type('application/pdf');
+		$c->res->headers->content_disposition(qq{attachment; filename="${name}.pdf"});
+		$c->render(data => $pdf);
+	};
+	return $self->$send(Database::BI::Pdf::table_pdf(%page))
+		if @$records <= $PDF_SUBPROCESS_ROWS || $^O eq 'MSWin32';
+
+	# Every message is worded above: the request's language does not last
+	# past this action.
+	$self->render_later;
+	$self->inactivity_timeout($PDF_SUBPROCESS_SECONDS);
+	require Mojo::IOLoop;
+	Mojo::IOLoop->subprocess->run(
+		sub { return Database::BI::Pdf::table_pdf(%page) },
+		sub ($subprocess, $error, $pdf = undef) {
+			return $self->reply->exception($error) if $error;
+			$self->$send($pdf);
+		},
+	);
 }
 
 # _render_sqlite($self, $records, \@columns, $name) -> void (renders response)

@@ -4,7 +4,7 @@ Database::BI - Web-based Business Intelligence viewer for data files
 
 ## Version
 
-0.024.0
+0.025.0
 
 ## Description
 
@@ -184,7 +184,8 @@ page) for a view too large for the browser.  Print offers it when a view has
 more than 10,000 rows.  The PDF uses the PDF's own Helvetica: Latin-1 text
 prints as written, any other character as `?`, and a cell wider than its
 column is cut short.  A view of more than config `print_pdf_max_rows` rows
-(default 50,000) is refused with a 413.
+(default 50,000) is refused with a 413.  Past 2,000 rows the PDF is made in a
+separate process, so the server goes on answering (not on Windows).
 - **URL import** -- `/import` fetches an HTML table from any public URL and
 renders it in the browser without saving to disc.
 - **Redis data source** (optional) -- when the `Redis` or `Redis::Fast` module
@@ -383,7 +384,10 @@ perl Makefile.PL
     `?it=<table>` selects a specific internal table instead of the
     auto-detected first one.  An Excel workbook with several sheets is treated the
     same way: `/open` sends you to `/tables`, which lists the sheets, and
-    `?sheet=<name>` (or `?it=`) opens one.
+    `?sheet=<name>` (or `?it=`) opens one.  `?enc=` only adds the note
+    saying which encoding an uploaded file was converted from: `Windows-1252`,
+    `UTF-16LE` or `UTF-16BE` (any other value is ignored).  The upload's reply
+    links with it.
 
 - `GET /join`
 
@@ -2201,7 +2205,9 @@ alert_notify_cmd => 'mail -s "$BI_ALERT_SUBJECT" oncall@example.com',
 It is run through the shell, once for each check that announces something, with
 the text on standard input and `BI_ALERT_EVENT`, `BI_ALERT_SUBJECT` and
 `BI_ALERT_MESSAGE_FILE` set, exactly as `bi-alert --notify-cmd`, and is
-stopped after 30 seconds.  A delivery that fails is logged and records nothing,
+stopped after 30 seconds.  On Windows it runs through `cmd.exe`, which expands
+`%BI_ALERT_SUBJECT%` before reading the line, so there the characters
+`& | < > ^ % " !` in the subject become spaces.  A delivery that fails is logged and records nothing,
 so the next check announces it again.  The memory that throttles and recovers an
 alert is `alerts-state.json`, the same file `script/bi-alert` uses, so cron
 and the application agree about what has been announced.  The panel's thresholds name their measure `count` or
@@ -2500,7 +2506,7 @@ works correctly in production without any special workarounds.
 
 ## Roadmap
 
-Features planned for future releases (post-0.019.0).  Items are ordered by
+Features planned for future releases.  Items are ordered by
 priority.  Items shipped before this release (XLSX export, the copy-link
 button, the column statistics panel, folder filter/join propagation, the
 aggregate/measure layer, multi-sheet XLSX and the `between` and `in` filter

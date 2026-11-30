@@ -21,8 +21,8 @@ use Database::BI::Model::DataSource;
 use Database::BI::Tutorial;
 
 # version->declare here alone: this is VERSION_FROM, and with it MakeMaker
-# writes 0.024.0 into META; a plain dotted string becomes v0.024.0 there.
-use version; our $VERSION = version->declare('0.024.0');
+# writes 0.025.0 into META; a plain dotted string becomes v0.025.0 there.
+use version; our $VERSION = version->declare('0.025.0');
 
 # The roadmap after 0.021.0, from its gap analysis (2026-11-06).
 #
@@ -135,7 +135,7 @@ Database::BI - Web-based Business Intelligence viewer for data files
 
 =head1 VERSION
 
-0.024.0
+0.025.0
 
 =head1 DESCRIPTION
 
@@ -367,7 +367,8 @@ page) for a view too large for the browser.  Print offers it when a view has
 more than 10,000 rows.  The PDF uses the PDF's own Helvetica: Latin-1 text
 prints as written, any other character as C<?>, and a cell wider than its
 column is cut short.  A view of more than config C<print_pdf_max_rows> rows
-(default 50,000) is refused with a 413.
+(default 50,000) is refused with a 413.  Past 2,000 rows the PDF is made in a
+separate process, so the server goes on answering (not on Windows).
 
 =item *
 
@@ -562,7 +563,10 @@ filters.  When the file is a multi-table SQLite database, passing
 C<?it=E<lt>tableE<gt>> selects a specific internal table instead of the
 auto-detected first one.  An Excel workbook with several sheets is treated the
 same way: C</open> sends you to C</tables>, which lists the sheets, and
-C<?sheet=E<lt>nameE<gt>> (or C<?it=>) opens one.
+C<?sheet=E<lt>nameE<gt>> (or C<?it=>) opens one.  C<?enc=> only adds the note
+saying which encoding an uploaded file was converted from: C<Windows-1252>,
+C<UTF-16LE> or C<UTF-16BE> (any other value is ignored).  The upload's reply
+links with it.
 
 =item C<GET /join>
 
@@ -2306,7 +2310,9 @@ browser, because it is a command:
 It is run through the shell, once for each check that announces something, with
 the text on standard input and C<BI_ALERT_EVENT>, C<BI_ALERT_SUBJECT> and
 C<BI_ALERT_MESSAGE_FILE> set, exactly as C<bi-alert --notify-cmd>, and is
-stopped after 30 seconds.  A delivery that fails is logged and records nothing,
+stopped after 30 seconds.  On Windows it runs through C<cmd.exe>, which expands
+C<%BI_ALERT_SUBJECT%> before reading the line, so there the characters
+C<& | E<lt> E<gt> ^ % " !> in the subject become spaces.  A delivery that fails is logged and records nothing,
 so the next check announces it again.  The memory that throttles and recovers an
 alert is C<alerts-state.json>, the same file C<script/bi-alert> uses, so cron
 and the application agree about what has been announced.  The panel's thresholds name their measure C<count> or
@@ -2623,7 +2629,7 @@ works correctly in production without any special workarounds.
 
 =head1 ROADMAP
 
-Features planned for future releases (post-0.019.0).  Items are ordered by
+Features planned for future releases.  Items are ordered by
 priority.  Items shipped before this release (XLSX export, the copy-link
 button, the column statistics panel, folder filter/join propagation, the
 aggregate/measure layer, multi-sheet XLSX and the C<between> and C<in> filter

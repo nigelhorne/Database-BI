@@ -3,7 +3,7 @@ package Database::BI::Tutorial;
 use strict;
 use warnings;
 
-our $VERSION = '0.024.0';
+our $VERSION = '0.025.0';
 
 # ---------------------------------------------------------------------------
 # The tutorial that the application shows at GET /tutorial.
@@ -865,6 +865,7 @@ my @CHAPTERS = (
 			'To print only what is on the screen, click Print shown instead.',
 			'A table of more than 10,000 rows asks first, because it can be hundreds of pages. Say OK, and the server makes a PDF for you.',
 			'You can also click PDF at any time to get that file.',
+			'The server makes a PDF of up to 50,000 rows. Whoever runs the server can change that with print_pdf_max_rows.',
 		],
 		tip   => 'Print uses the same rows as Export, so your joins and filters are included. A row that you deleted from the screen is still printed.',
 		routes => [ '/export' ],

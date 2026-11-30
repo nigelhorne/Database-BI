@@ -10,7 +10,7 @@ use Readonly;
 use Database::BI::Util ();
 use Scalar::Util	qw(looks_like_number);
 
-our $VERSION = '0.024.0';
+our $VERSION = '0.025.0';
 
 Readonly my $MAX_EXPR_LEN => 512;
 Readonly my $MAX_DEPTH    => 20;
@@ -189,7 +189,7 @@ my %FUNCTIONS = (
 		return undef unless defined $_[0] && $_[0] =~ /\A(\d{4})-(\d\d)-(\d\d)/;
 		my $t = _epoch_of($1 + 0, $2 + 0, $3 + 0, 12, 0, 0);
 		return undef unless defined $t;
-		my @lt = localtime($t);
+		my @lt = Database::BI::Util::local_wall($t);
 		# Not strftime('%V'): the Windows C runtime does not have it, and
 		# gives ''.
 		_iso_week($lt[5] + 1900, $lt[6], $lt[7]);
@@ -206,7 +206,7 @@ my %FUNCTIONS = (
 		return undef unless defined $_[0] && $_[0] =~ /\A(\d{4})-(\d\d)-(\d\d)/;
 		my $t = _epoch_of($1 + 0, $2 + 0, $3 + 0, 12, 0, 0);
 		return undef unless defined $t;
-		my $wd = (localtime($t))[6];	# 0 = Sunday
+		my $wd = (Database::BI::Util::local_wall($t))[6];	# 0 = Sunday
 		$wd == 0 ? 7 : $wd;
 	},
 	now => sub {
@@ -219,17 +219,17 @@ my %FUNCTIONS = (
 	hour => sub {
 		my $t = _parse_time($_[0]);
 		return undef unless $t && $t->{has_time};
-		(localtime($t->{epoch}))[2] + 0;
+		(Database::BI::Util::local_wall($t->{epoch}))[2] + 0;
 	},
 	minute => sub {
 		my $t = _parse_time($_[0]);
 		return undef unless $t && $t->{has_time};
-		(localtime($t->{epoch}))[1] + 0;
+		(Database::BI::Util::local_wall($t->{epoch}))[1] + 0;
 	},
 	second => sub {
 		my $t = _parse_time($_[0]);
 		return undef unless $t && $t->{has_time};
-		(localtime($t->{epoch}))[0] + 0;
+		(Database::BI::Util::local_wall($t->{epoch}))[0] + 0;
 	},
 
 	# --- grouping / binning ---
@@ -384,11 +384,10 @@ sub _epoch_of {
 	# mktime and localtime run the C library's tzset, which on FreeBSD can
 	# leave errno set (EILSEQ) when it succeeds: the caller's $! is kept.
 	local $!;
-	require POSIX;
-	my $epoch = POSIX::mktime($s, $mi, $h, $day, $mon - 1, $y - 1900);
+	my $epoch = Database::BI::Util::local_epoch($s, $mi, $h, $day, $mon - 1, $y - 1900);
 	return undef unless defined $epoch;
 
-	my @lt = localtime($epoch);
+	my @lt = Database::BI::Util::local_wall($epoch);
 	return undef
 		unless $lt[5] + 1900 == $y && $lt[4] + 1 == $mon && $lt[3] == $day;
 
@@ -450,7 +449,7 @@ sub _time_from_format {
 
 # _iso_second_label($epoch) -> 'YYYY-MM-DDTHH:MM:SS' in local time
 sub _iso_second_label {
-	my @lt = localtime($_[0]);
+	my @lt = Database::BI::Util::local_wall($_[0]);
 	return sprintf '%04d-%02d-%02dT%02d:%02d:%02d',
 		$lt[5] + 1900, $lt[4] + 1, $lt[3], $lt[2], $lt[1], $lt[0];
 }
@@ -481,8 +480,8 @@ sub _shift_days {
 	my ($y, $mon, $day, $delta) = @_;
 	return ($y, $mon, $day) unless $delta;
 	local $!;	# mktime and localtime may set errno; see _epoch_of
-	require POSIX;
-	my @lt = localtime(POSIX::mktime(12, 0, 0, $day, $mon - 1, $y - 1900) + $delta * 86_400);
+	my $noon = Database::BI::Util::local_epoch(12, 0, 0, $day, $mon - 1, $y - 1900);
+	my @lt   = Database::BI::Util::local_wall($noon + $delta * 86_400);
 	return ($lt[5] + 1900, $lt[4] + 1, $lt[3]);
 }
 
@@ -623,7 +622,7 @@ sub _span_label {
 		return _iso_second_label(floor($t->{epoch} / $step) * $step);
 	}
 
-	my @lt = localtime($t->{epoch});
+	my @lt = Database::BI::Util::local_wall($t->{epoch});
 	my ($y, $mon, $day) = ($lt[5] + 1900, $lt[4] + 1, $lt[3]);
 
 	if ($unit eq 'd') {
@@ -635,9 +634,9 @@ sub _span_label {
 	if ($unit eq 'w') {
 		# Monday is the first day of the ISO week, and 1970-01-05 is the
 		# Monday the week count runs from.
-		require POSIX;
 		local $!;	# mktime and localtime may set errno; see _epoch_of
-		my $dow    = (localtime(POSIX::mktime(12, 0, 0, $day, $mon - 1, $y - 1900)))[6];
+		my $dow    = (Database::BI::Util::local_wall(
+			Database::BI::Util::local_epoch(12, 0, 0, $day, $mon - 1, $y - 1900)))[6];
 		my $day_no = _civil_day($y, $mon, $day);
 		my $monday = $day_no - ($dow == 0 ? 6 : $dow - 1);
 		my $weeks  = floor(($monday - 4) / 7);
@@ -1190,7 +1189,7 @@ sub _parse_colref {
 
 # _iso_day_label($epoch) -> 'YYYY-MM-DD' in local time
 sub _iso_day_label {
-	my @lt = localtime($_[0]);
+	my @lt = Database::BI::Util::local_wall($_[0]);
 	return sprintf '%04d-%02d-%02d', $lt[5] + 1900, $lt[4] + 1, $lt[3];
 }
 
@@ -1279,7 +1278,7 @@ Database::BI::Calc - Safe recursive-descent expression evaluator for Database::B
 
 =head1 VERSION
 
-0.024.0
+0.025.0
 
 =head1 SYNOPSIS
 

@@ -3,7 +3,7 @@ package Database::BI::Alert;
 use strict;
 use warnings;
 
-our $VERSION = '0.024.0';
+our $VERSION = '0.025.0';
 
 use Carp qw(croak);
 use Exporter qw(import);
@@ -439,6 +439,30 @@ sub append_log {
 	return _write_json($path, { version => 1, events => \@all }, 'alert log');
 }
 
+# cmd.exe expands %NAME% before it parses the line, so a subject holding & or |
+# (it names measures and columns) could start a command of its own.
+sub _cmd_safe {
+	my ($text) = @_;
+	(my $safe = $text // '') =~ tr/&|<>^%"!\r\n/ /;
+	return $safe;
+}
+
+# Start the command with $file as its standard input, without waiting, and
+# return its process id; undef when it cannot be started.
+sub _spawn_windows {
+	my ($command, $file) = @_;
+	my $kept;
+	open($kept, '<&', \*STDIN) or undef $kept;
+	close STDIN;
+	my $pid;
+	if (open(STDIN, '<', $file)) {
+		$pid = system(1, $command);	# 1: P_NOWAIT, perl on Windows only
+		close STDIN;
+	}
+	open(STDIN, '<&', $kept) if $kept;
+	return defined $pid && $pid > 0 ? $pid : undef;
+}
+
 =head2 deliver
 
     my ($ok, $problem) = deliver(command => ..., event => 'crossed', subject => ..., message => ..., timeout => 30);
@@ -468,19 +492,19 @@ sub deliver {
 	my $status = -1;
 	{
 		local $ENV{BI_ALERT_EVENT}        = $a{event};
-		local $ENV{BI_ALERT_SUBJECT}      = $a{subject};
+		local $ENV{BI_ALERT_SUBJECT}      = $^O eq 'MSWin32' ? _cmd_safe($a{subject}) : $a{subject};
 		local $ENV{BI_ALERT_MESSAGE_FILE} = $file;
 
-		my $pid = fork;
+		# Windows has no real fork: perl's imitation runs the child as a
+		# thread of this process, which in a running server (or a test) ends
+		# things it should not.  The command is spawned there instead.
+		my $pid = $^O eq 'MSWin32' ? _spawn_windows($a{command}, $file) : fork;
 		if (!defined $pid) {
 			unlink $file;
-			return (0, "cannot fork for the delivery command: $!");
+			return (0, "cannot start the delivery command: $!");
 		}
 		elsif ($pid == 0) {
 			open(STDIN, '<', $file) or POSIX::_exit(127);
-			if ($^O eq 'MSWin32') {
-				exec($ENV{COMSPEC} || 'cmd.exe', '/c', $a{command}) or POSIX::_exit(127);
-			}
 			exec('/bin/sh', '-c', $a{command}) or POSIX::_exit(127);
 		}
 		else {

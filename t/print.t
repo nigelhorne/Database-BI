@@ -106,4 +106,16 @@ subtest 'the PDF' => sub {
 	$t->get_ok('/export?l=table:nothing&format=pdf')->status_is(404);
 };
 
+subtest 'a large PDF, laid out in a process of its own' => sub {
+	open my $big, '>', "$dir/many.csv" or die $!;
+	print {$big} "id,name\n";
+	print {$big} "$_,r$_\n" for 1 .. 2_500;
+	close $big;
+	$t->get_ok('/export?l=table:many&format=pdf')->status_is(200)->content_type_is('application/pdf')
+		->header_like('Content-Disposition' => qr/many\.pdf/);
+	my $pdf = $t->tx->res->body;
+	like $pdf, qr/%%EOF\n\z/, 'the whole file';
+	like pdf_text($pdf), qr/2500 rows.*r2500/s, 'every row';
+};
+
 done_testing();

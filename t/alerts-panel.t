@@ -26,9 +26,17 @@ sub put_rows {
 }
 put_rows(5);
 
+# The delivery command is a perl script: Windows' cmd.exe has no cat.
+my $record = $out->sibling('record.pl');
+$record->spew(<<'RECORD');
+open my $fh, '>>', shift or die;
+print {$fh} <STDIN>;
+print {$fh} "[$ENV{BI_ALERT_EVENT}] $ENV{BI_ALERT_SUBJECT}\n";
+RECORD
+
 my $t = Test::Mojo->new('Database::BI', {
 	data_dir => "$data", model_dir => "$model",
-	alert_notify_cmd => "cat >> $out; echo \"[\$BI_ALERT_EVENT] \$BI_ALERT_SUBJECT\" >> $out",
+	alert_notify_cmd => qq{"$^X" "$record" "$out"},
 });
 
 sub canvas {
@@ -107,6 +115,18 @@ subtest 'a failed delivery records nothing, so it is announced again' => sub {
 	$bad->post_ok("/api/analyses/$bid/alerts/check" => json => {})
 		->json_is('/crossings/0', 'THRESHOLD CROSSED: count (5) gt 3');
 	$bad->get_ok("/api/analyses/$bid/alerts")->json_is('/recent', []);
+};
+
+subtest 'a subject cannot start a command in cmd.exe' => sub {
+	is Database::BI::Alert::_cmd_safe(qq{a&b|c<d>e^f%g"h!i\r\nj (5) gt 3}), 'a b c d e f g h i  j (5) gt 3',
+		'what cmd.exe would act on is a space';
+};
+
+subtest 'a command that does not finish is stopped' => sub {
+	my ($ok, $why) = Database::BI::Alert::deliver(command => qq{"$^X" -e "sleep 30"},
+		event => 'crossed', subject => 's', message => "m\n", timeout => 1);
+	ok !$ok, 'not delivered';
+	like $why, qr/did not finish in 1 seconds/, 'and why';
 };
 
 subtest 'the timer' => sub {

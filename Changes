@@ -1,6 +1,10 @@
 Revision history for Database-BI
 
 0.025.0
+	[ Security ]
+	- On Windows, characters cmd.exe would act on are taken out of
+	  BI_ALERT_SUBJECT before the delivery command runs.
+
 	[ Enhancements ]
 	- Time buckets: span=1dec and span=1c group by decade and century
 	  (2dec, 5c and so on count from year 0).  A column that holds only a
@@ -26,6 +30,10 @@ Revision history for Database-BI
 	  including a sheet whose name has spaces.
 
 	[ Bug fixes ]
+	- On macOS and Windows, dates before 1900 or 1970 are read: weekday,
+	  week, hour and time buckets gave (unparseable) or nothing for them.
+	- On Windows, a canvas alert's delivery command (and bi-alert's) is
+	  started without fork, which could end the running server.
 	- On perl 5.28 every save (an export, a calculated field, a canvas) was
 	  a 500 error, "Undefined subroutine called", and so was bi-extract.
 	  A stray "no autodie" in the file that takes the save lock left flock
@@ -49,7 +57,12 @@ Revision history for Database-BI
 	  the buttons a new reader meets first.
 
 	[ Other ]
-	- New prerequisite PDF::API2, which writes the server-side PDF.
+	- New prerequisite PDF::API2 2.042 or later, which writes the
+	  server-side PDF.
+	- A PDF of more than 2,000 rows is made in a separate process, so the
+	  server goes on answering (not on Windows).
+	- The column headings' tooltip says a column can be dragged.
+	- CI tests the oldest PDF::API2 allowed, and Perl 5.42 on Windows.
 	- New t/first-time-user.t: first-use flows from an empty install, with
 	  bare, empty and untidy input, repeated calls, and each saved-model
 	  panel given input it cannot use.
@@ -1260,7 +1273,7 @@ Revision history for Database-BI
       _detect_file_info tests whether any value looks like a date (YYYY-MM-DD,
       M/D/YYYY) or a signed/accounting-notation number.  If so, the file is
       treated as header-less: all rows (including the first) are read directly
-      and column names are synthesised from the inferred data types — date
+      and column names are synthesised from the inferred data types -- date
       values become "Date", numeric/currency values become "Amount", and free
       text becomes "Description".  Duplicate types are disambiguated with a
       numeric suffix (Date2, Amount2, ...).  This allows bank and accounting
@@ -1271,7 +1284,7 @@ Revision history for Database-BI
       using a TTL-based key, so repeated visits to the same /import URL avoid
       a network round-trip on every page load.  File-backed tables are cached
       using a key that encodes the file's mtime, so a changed file naturally
-      produces a cache miss without any explicit invalidation — the stale entry
+      produces a cache miss without any explicit invalidation -- the stale entry
       is orphaned and reclaimed when the process restarts or the CHI Memory
       driver's GC runs.  The cache TTL and driver can be overridden in
       database_bi.conf via the "cache" key: { driver => 'File', ttl_url => '5 min' }.
@@ -1280,7 +1293,7 @@ Revision history for Database-BI
       delegating to Database::Abstraction's columns().  D::A fetches URL data
       lazily (in _open(), not in new()), so calling _db->columns() after a CHI
       cache hit (which bypasses _open()) would trigger an unexpected live network
-      request — failing with a non-200 error even when valid cached data was
+      request -- failing with a non-200 error even when valid cached data was
       available.  Returning undef lets _get_columns derive column names from the
       cached data records, which is correct since URL/HTML tables have no
       canonical column order anyway.
@@ -1297,7 +1310,7 @@ Revision history for Database-BI
     - Line graphs now animate on initial page load (requires HTML::D3 >= 0.13).
       The line draws left-to-right via a stroke-dashoffset transition (1200 ms,
       easeLinear); data-point circles fade in after the line finishes (300 ms
-      fade, 1200 ms delay).  Zoom and reset redraws are not animated — a
+      fade, 1200 ms delay).  Zoom and reset redraws are not animated -- a
       per-page initialDrawDone flag ensures the effect fires only once.
       When the viewer's OS has prefers-reduced-motion enabled the animation
       is skipped entirely and the chart appears instantly.
@@ -1516,8 +1529,8 @@ Revision history for Database-BI
 
 0.003.2	Wed Aug 26 09:24:45 PM EDT 2026
     [ Bug Fixes ]
-    - Large CSV files (> 16 KB) with column names containing spaces — such as
-      bank-export files with an "Account Number" column — now render correctly.
+    - Large CSV files (> 16 KB) with column names containing spaces -- such as
+      bank-export files with an "Account Number" column -- now render correctly.
       Files exceeding Database::Abstraction's default 16 KB slurp threshold
       previously fell through to the DBD::CSV SQL path, which sanitizes column
       names (lowercases them and replaces spaces with underscores, so "Account
@@ -1605,7 +1618,7 @@ Revision history for Database-BI
       Config values (platform, language) remain as fallbacks for when a
       module is unavailable, the header is absent, or no template directory
       exists for the detected value.
-    - Add "Refresh" button (↻) to the toolbar next to Export.  Pressing it
+    - Add "Refresh" button (reload) to the toolbar next to Export.  Pressing it
       reloads the current view from disk, picking up any changes to the
       source file(s) since the page was last loaded.  All URL state (joins,
       filters, dedup) is preserved because location.reload() reuses the
