@@ -6,9 +6,12 @@
 #     allow.  A floor set too low installs everywhere that already has an old
 #     copy and then fails: 2.0 was declared while the code needed 2.042.
 #
-#   * Windows with Perl 5.42, where perl-ci.yml fails installing the
-#     dependencies: a distribution whose configure step needs a module cpanm
-#     installs in the same run fails the first time and installs the next.
+#   * Windows with Perl 5.42.  perl-ci.yml's job for it fails installing the
+#     dependencies: with the setup action's own Windows build, the Makefile.PL
+#     of DBD::SQLite and of DBD::CSV ends without a word, although DBI has just
+#     installed, and trying again does not help.  Both load DBI first, so DBI
+#     probably crashes that perl (not proven).  Strawberry Perl ships the
+#     database drivers already built, so it is used here.
 name: Release checks
 
 "on":
@@ -84,6 +87,7 @@ jobs:
         uses: shogo82148/actions-setup-perl@v1.44.4
         with:
           perl-version: "5.42"
+          distribution: strawberry
 
       - name: Install dependencies
         shell: cmd
@@ -94,6 +98,16 @@ jobs:
             echo ::warning::cpanm --installdeps failed, try %%i of 3
           )
           exit /b 1
+
+      # cpanm says only "See build.log", which is lost with the runner.
+      - name: Show why a dependency did not install
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-Content "$env:USERPROFILE\.cpanm\build.log" -Tail 300 -ErrorAction SilentlyContinue
+          perl -MDBI -e "print qq(DBI $DBI::VERSION loads\n)"
+          Write-Output "perl -MDBI exit code: $LASTEXITCODE"
+          exit 0
 
       - name: Run tests
         shell: cmd
