@@ -749,13 +749,17 @@ sub _load_geocoder {
 	# whole chain when Nominatim is wanted.  What either finds is in the cache
 	# for the other.
 	my $cache = $self->{'cache'} // _default_cache();
-	my $chain = Geo::Coder::List->new(cache => $cache)->push($local);
+	# A hashref cache is set on the object afterwards: Object::Configure (run by
+	# Geo::Coder::List->new) now refuses anything but an object with get/set,
+	# though Geo::Coder::List still reads a hashref.
+	my $list_cache = sub { my $l = Geo::Coder::List->new((blessed($cache)) ? (cache => $cache) : ()); $l->{cache} = $cache unless blessed($cache); $l };
+	my $chain = $list_cache->()->push($local);
 	$self->{'_local'}       = $local;
 	$self->{'_local_chain'} = $chain;
 
 	if ($self->{'online'}) {
 		if (my $online = _online_geocoder()) {
-			$chain = Geo::Coder::List->new(cache => $cache)->push($local)->push($online);
+			$chain = $list_cache->()->push($local)->push($online);
 			$self->{'_online'} = $online;
 		} else {
 			$self->{'_online_missing'} = 1;
