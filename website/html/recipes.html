@@ -124,9 +124,10 @@ canvas &quot;Sales at a glance&quot;
 <ul>
 	<li>One statement a line. Words are separated by spaces; a value holding
 	spaces goes in quotes: <code>&quot;double&quot;</code> (which read
-	<code>\&quot;</code>, <code>\\</code>, <code>\n</code> and <code>\t</code>) or
-	<code>&#x27;single&#x27;</code> (read as written). Commas separate the items of
-	a list.</li>
+	<code>\&quot;</code>, <code>\\</code>, <code>\n</code> and <code>\t</code>,
+	and keep any other backslash) or <code>&#x27;single&#x27;</code> (read as
+	written). A Windows path is safest in single quotes: in double quotes
+	<code>C:\temp</code> holds a tab. Commas separate the items of a list.</li>
 	<li>A line indented under another belongs to it: cards under their canvas,
 	settings under their card.</li>
 	<li>A line that starts with <code>#</code> is a note. A <code>#</code>

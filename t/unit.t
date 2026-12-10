@@ -2425,7 +2425,7 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		message_ok(Recipe => 'error_addresses_line', $first->(qq{${P}addresses "lookups/p.csv" from ip\n  cheese}));
 		Mojo::File->new($data, 'hits.csv')->spew("id,ip,n\n1,192.0.2.7,1\n2,198.51.100.1,1\n");
 		utime time + 5, time + 5, File::Spec->catfile($data, 'hits.csv');	# tables are cached by mtime
-		$tm->post_ok('/api/recipes/run' => json => { recipe => qq{${P}addresses "lookups/p.csv" from ip\n  ranges "$head"\n} });
+		$tm->post_ok('/api/recipes/run' => json => { recipe => qq{${P}addresses "lookups/p.csv" from ip\n  ranges '$head'\n} });
 		my $r = $tm->tx->res->json;
 		message_ok(Recipe => 'step_addresses', $r->{steps}[0]{what}, ['lookups/p.csv', 'ip']);
 		message_ok(Recipe => 'warn_addresses_unplaced', ($r->{warnings}[0] // '') =~ s/\Aline [0-9]+: //r, [1, 2, 'ip']);
@@ -2504,7 +2504,7 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 
 		my $out = tempdir(CLEANUP => 1);
 		$r = $run->($P . qq{field doubled = amount * 2\nextract word column region pattern "(?<first>\\\\w)"\n}
-			. qq{group "Up" of region = "North"\nexport "out.csv" to "$out"\n}, dry => 1);
+			. qq{group "Up" of region = "North"\nexport "out.csv" to '$out'\n}, dry => 1);
 		is_deeply $r->{errors}, [], 'a dry run of every kind of step reads well';
 		message_ok(Recipe => 'step_field', $r->{steps}[0]{what}, ['doubled']);
 		message_ok(Recipe => 'step_extract', $r->{steps}[1]{what}, ['word']);
@@ -2545,7 +2545,7 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		message_ok(Dashboard => 'error_recipe_spec', $source->('data spec "cheese:x"'), ['cheese:x']);
 		my $many = tempdir(CLEANUP => 1);
 		Mojo::File->new($many)->child("f$_.csv")->spew("a\n1\n") for 1 .. 1_001;
-		message_ok(Dashboard => 'error_recipe_files_many', $source->(qq{data files "$many/*.csv"}), ["$many/*.csv", 1_000]);
+		message_ok(Dashboard => 'error_recipe_files_many', $source->(qq{data files '$many/*.csv'}), ["$many/*.csv", 1_000]);
 
 		$t->post_ok('/api/analyses' => json => { name => 'X', datasets => [ { spec => 'table:sales' } ], recipe => 'text' })
 			->status_is(400);

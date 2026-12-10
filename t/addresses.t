@@ -204,8 +204,8 @@ subtest 'a recipe reads the statement' => sub {
 recipe "Places"
 data table hits
 addresses "lookups/places.csv" from ip
-    ranges "$city" columns -, country, region, city, latitude, longitude
-    ranges "$owners"
+    ranges '$city' columns -, country, region, city, latitude, longitude
+    ranges '$owners'
     key address
 lookup places file "lookups/places.csv" key address column ip
 RECIPE
@@ -235,9 +235,9 @@ subtest 'a recipe makes the lookup file, then uses it' => sub {
 recipe "Places"
 data table hits
 addresses "lookups/places.csv" from ip
-    ranges "$city"
+    ranges '$city'
         columns -, country, region, city, latitude, longitude
-    ranges "$owners"
+    ranges '$owners'
 lookup places file "lookups/places.csv" key ip column ip
 canvas "Where the hits are"
     table "Hits"

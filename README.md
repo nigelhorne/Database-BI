@@ -2449,9 +2449,10 @@ stop it: it is listed under _Cards that could not be drawn_, with its line.
 ### How a Recipe Is Written
 
 - One statement a line.  Words are separated by spaces; a value holding
-spaces goes in quotes, `"double"` (which read `\"`, `\\`, `\n` and `\t`)
-or `'single'` (which read everything as written).  Commas separate the items
-of a list.
+spaces goes in quotes, `"double"` (which read `\"`, `\\`, `\n` and `\t`,
+and keep any other backslash) or `'single'` (which read everything as
+written).  A Windows path is safest in single quotes: in double quotes
+`C:\temp` holds a tab.  Commas separate the items of a list.
 - A line indented under another belongs to it: a canvas's cards under
 the canvas, a card's settings under the card.  Tabs count as spaces, to the
 next multiple of 8.

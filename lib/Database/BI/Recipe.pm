@@ -401,8 +401,9 @@ sub _subst {
 # _tokens($text, $line) -> \@tokens or undef
 #
 # Words are separated by spaces; "double" quotes hold spaces and take \" \\
-# \n \t; 'single' quotes hold anything but a single quote, as written; a
-# comma stands alone.  Each token is { type => word|string|comma, value }.
+# \n \t, and keep any other backslash as written, so "C:\Users\me" is that
+# folder; 'single' quotes hold anything but a single quote, as written (a
+# Windows path holding \n or \t, C:\temp, needs them); a comma stands alone.  Each token is { type => word|string|comma, value }.
 sub _tokens {
 	my ($self, $text, $line) = @_;
 	my @tok;
@@ -411,7 +412,7 @@ sub _tokens {
 		last if (pos($text) // 0) >= length $text;
 		if ($text =~ /\G"((?:[^"\\]|\\.)*)"/gc) {
 			my $s = $1;
-			$s =~ s/\\(.)/$1 eq 'n' ? "\n" : $1 eq 't' ? "\t" : $1/ge;
+			$s =~ s/\\(.)/$1 eq 'n' ? "\n" : $1 eq 't' ? "\t" : $1 eq '"' || $1 eq '\\' ? $1 : "\\$1"/ge;
 			push @tok, { type => 'string', value => $self->_subst($s, $line) };
 		}
 		elsif ($text =~ /\G'([^']*)'/gc) {

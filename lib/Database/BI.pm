@@ -2549,9 +2549,10 @@ stop it: it is listed under I<Cards that could not be drawn>, with its line.
 =over 4
 
 =item * One statement a line.  Words are separated by spaces; a value holding
-spaces goes in quotes, C<"double"> (which read C<\">, C<\\>, C<\n> and C<\t>)
-or C<'single'> (which read everything as written).  Commas separate the items
-of a list.
+spaces goes in quotes, C<"double"> (which read C<\">, C<\\>, C<\n> and C<\t>,
+and keep any other backslash) or C<'single'> (which read everything as
+written).  A Windows path is safest in single quotes: in double quotes
+C<C:\temp> holds a tab.  Commas separate the items of a list.
 
 =item * A line indented under another belongs to it: a canvas's cards under
 the canvas, a card's settings under the card.  Tabs count as spaces, to the

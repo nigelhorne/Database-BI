@@ -83,6 +83,13 @@ RECIPE
 	like $e, qr/\Aline 2: nothing has been set as \$b/, 'a variable used before it is set is a mistake';
 	$r = $R->parse(text => qq{recipe "T"\nset a = 'single \$\$quoted'\ndata table sales\nfield f = '\$a'});
 	is(($r->items)[1]{formula}, q{'single $quoted'}, 'set takes =, and single quotes hold text as written');
+
+	# A Windows path in double quotes keeps its backslashes, except where one
+	# makes an escape; single quotes keep every one.
+	my $set = sub { ($R->parse(text => qq{recipe "T"\nset p $_[0]\ndata file "\$p"})->items)[0]{source}{value} };
+	is $set->(q{"C:\Users\me\x.csv"}),  q{C:\Users\me\x.csv},  'a backslash that is not an escape is kept';
+	is $set->(q{"a\\b \"q\" c\nd"}),  qq{a\\b "q" c\nd},    'and \\\\, \\" and \\n still are';
+	is $set->(q{'C:\temp\new.csv'}),   q{C:\temp\new.csv},   'single quotes keep \\t and \\n as written';
 };
 
 subtest 'reading: where' => sub {
@@ -403,7 +410,7 @@ join table regions on region = code
 canvas "Joined"
     table
         columns region, manager
-export "joined.csv" to "$out"
+export "joined.csv" to '$out'
     where region is South
     columns region, manager, amount
 RECIPE
@@ -436,14 +443,14 @@ subtest 'file_roots, export_dirs and the password' => sub {
 	my $r = run_ok($t, qq{recipe "P"\ndata table sales\nfield f = 1\ncanvas "C"\n  table\n});
 	is $r->{ok}, 1, 'logged in, every step gets through' or diag explain $r;
 
-	$r = run_ok($t, qq{recipe "P"\ndata file "$outside/secret.csv"\nfield f = 1});
+	$r = run_ok($t, qq{recipe "P"\ndata file '$outside/secret.csv'\nfield f = 1});
 	like $r->{errors}[0], qr/\Aline 2: .*outside/i, 'a file outside file_roots is refused';
-	$r = run_ok($t, qq{recipe "P"\ndata files "$outside/*.csv"\nfield f = 1});
+	$r = run_ok($t, qq{recipe "P"\ndata files '$outside/*.csv'\nfield f = 1});
 	like $r->{errors}[0], qr/no data file matches/, 'and a pattern does not list one';
 
-	$r = run_ok($t, qq{recipe "P"\ndata table sales\nexport "x.csv" to "$data_dir"\n});
+	$r = run_ok($t, qq{recipe "P"\ndata table sales\nexport "x.csv" to '$data_dir'\n});
 	like $r->{errors}[0], qr/\Aline 3: Write x\.csv in /, 'an export outside export_dirs is refused';
-	$r = run_ok($t, qq{recipe "P"\ndata table sales\nexport "x.csv" to "$exports"\n});
+	$r = run_ok($t, qq{recipe "P"\ndata table sales\nexport "x.csv" to '$exports'\n});
 	is $r->{ok}, 1, 'and one inside is written';
 };
 
