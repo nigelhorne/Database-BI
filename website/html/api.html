@@ -314,7 +314,8 @@ DELETE /api/analyses/:id/visuals/:visual</code></pre>
 		<tr>
 			<td>Lookups (<a href="data.html#lookups">how they apply</a>)</td>
 			<td><code>GET /lookups/list</code></td>
-			<td><code>POST /lookups/save</code> (<code>name</code>, <code>file</code>, <code>key</code>, optional <code>col</code>, <code>fields</code>, <code>default</code>)</td>
+			<td><code>POST /lookups/save</code> (<code>name</code>, <code>file</code>, <code>key</code>, optional <code>col</code>, <code>fields</code>, <code>default</code>);
+			<code>POST /lookups/addresses</code> writes a lookup file of the IP addresses in <code>col</code> from files of address ranges (<code>file=lookups/NAME.csv</code>, <code>ranges</code> and <code>columns</code> in pairs, optional <code>key</code>, <code>dry</code>; <a href="recipes.html#statements">the recipe statement</a>)</td>
 			<td><code>POST /lookups/delete</code></td>
 		</tr>
 		<tr>

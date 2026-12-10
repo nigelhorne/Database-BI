@@ -97,7 +97,8 @@ canvas &quot;Sales at a glance&quot;
 	<dt>Run recipe again</dt>
 	<dd>A canvas made by a recipe keeps it, and has a <strong>Run recipe
 	again</strong> button: the same steps, with the data read afresh. The
-	Recipes page lists the recipes behind your canvases, to edit or run again.</dd>
+	Recipes page lists the recipes behind your canvases, to edit or run again;
+	<strong>Cancel</strong> stops editing and puts back what the box held.</dd>
 	<dt><code>bi-recipe</code></dt>
 	<dd>The same from the command line, or from cron:
 	<code>bi-recipe [--dry-run] [--set NAME=VALUE] RECIPE-FILE</code>. See
@@ -148,6 +149,7 @@ canvas &quot;Sales at a glance&quot;
 		<tr><td><code>join SOURCE on A = B</code></td><td>Merges another source in, matching column A of the data with its column B (<code>on A</code> when both are called A).</td></tr>
 		<tr><td><code>stack SOURCE</code></td><td>Adds the rows of another source below.</td></tr>
 		<tr><td><code>field NAME = FORMULA</code></td><td>Saves a <a href="data.html">calculated field</a>. A long formula may go on over indented lines.</td></tr>
+		<tr><td><code>addresses &quot;lookups/FILE.csv&quot; from C</code></td><td>Writes a lookup file with a row for each IP address in column C, saying what the <code>ranges &quot;FILE&quot;</code> lines under it say: where it is, which network owns it. DB-IP&rsquo;s free <a href="https://db-ip.com/db/lite.php">IP to City Lite and IP to ASN Lite</a> files are of this kind (credit DB-IP). A file may be a pattern; the last match by name is read. <code>columns A, -, B</code> names the columns after the first and last address (<code>-</code> leaves one out); <code>key NAME</code> names the address column (default <code>ip</code>). It writes only in the data folder&rsquo;s <code>lookups</code> folder, never over a file it did not make, and remembers its answers, so a second run is quick.</td></tr>
 		<tr><td><code>lookup NAME file &quot;PATH&quot; key K column C</code></td><td>Saves a <a href="data.html#lookups">stored lookup</a>; optional <code>fields A, B</code> and <code>default &quot;V&quot;</code>.</td></tr>
 		<tr><td><code>extract NAME column C pattern &quot;RE&quot;</code></td><td>Saves a stored extraction; optional <code>fields A, B</code>.</td></tr>
 		<tr><td><code>group &quot;NAME&quot; of C = &quot;a&quot;, &quot;b&quot;</code></td><td>Saves a named group of a column&rsquo;s values.</td></tr>

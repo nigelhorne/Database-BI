@@ -12,6 +12,11 @@ Revision history for Database-BI
 	  says what it would do and changes nothing.  Running it again updates
 	  its canvases in place, and a recipe over a folder of files reads the
 	  files added since.  A canvas made by a recipe has Run recipe again.
+	- A recipe's addresses statement writes a lookup file of where IP
+	  addresses are and who owns them, from DB-IP's free address files,
+	  so the DMARC example now makes its map's places itself.
+	- A lookup whose file has gone no longer stops the table, chart or
+	  canvas: its columns are empty, and a note says which lookup and file.
 	- A web address in a canvas text card is now a link, so a card can
 	  credit a data source as its licence asks.  The DMARC example uses one
 	  to credit DB-IP for the map's places.
@@ -22,7 +27,7 @@ Revision history for Database-BI
 	  every card reads them all.
 
 	[ Other ]
-	- New tests t/canvas-combine.t and t/recipe.t; t/canvas-text.t tests
+	- New tests t/canvas-combine.t, t/recipe.t and t/addresses.t; t/canvas-text.t tests
 	  links in text cards.
 
 0.025.1	Mon Dec  7 08:58:03 PM EST 2026

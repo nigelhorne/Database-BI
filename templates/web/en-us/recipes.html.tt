@@ -25,6 +25,17 @@
 }
 .rc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
 .rc-actions .rc-run { font-weight: 600; }
+/* Which stored recipe the box holds, while it is being edited. */
+#recipe-cancel[hidden], .rc-editing[hidden] { display: none; }
+.rc-editing {
+	margin: 0 0 0.4rem;
+	padding: 0.35rem 0.7rem;
+	font-size: 0.85rem;
+	background: var(--info-bg, #eaf4fb);
+	border-left: 3px solid var(--info-border, #2980b9);
+	border-radius: 4px;
+	color: var(--info-fg, #1a5276);
+}
 .rc-file { font-size: 0.85rem; }
 .rc-hint { font-size: 0.82rem; color: var(--muted, #666); margin: 0.4rem 0 0; }
 .rc-panel h2 { font-size: 1.05rem; margin: 0 0 0.5rem; color: var(--accent-text, #2c3e7a); }
@@ -54,6 +65,9 @@ so a recipe that reads a folder of reports picks up the new ones.  The
 <div class="rc-layout">
 	<form class="rc-editor" id="recipe-form" novalidate>
 		<label for="recipe-text">Recipe</label>
+		<p class="rc-editing" id="recipe-editing" role="status" hidden>Editing the recipe
+			<strong id="recipe-editing-name"></strong><span id="recipe-editing-set"></span>.
+			Run saves your changes to its canvases; Cancel puts back what the box held before.</p>
 		<textarea id="recipe-text" name="recipe" spellcheck="false" autocomplete="off"
 		          aria-describedby="recipe-hint" maxlength="[% recipe_max_bytes %]"></textarea>
 		<p class="rc-hint" id="recipe-hint">Settings of a card are indented under it, and cards under their canvas.
@@ -64,6 +78,8 @@ so a recipe that reads a folder of reports picks up the new ones.  The
 			        title="Read the recipe and find its files, without changing anything">Check</button>
 			<button type="button" class="btn-tool btn-recipe-run rc-run" id="recipe-run"
 			        title="Save the fields and lookups, make the canvases and write the files">Run</button>
+			<button type="button" class="btn-tool btn-recipe-cancel" id="recipe-cancel" hidden
+			        title="Stop editing, and put back what the box held before">Cancel</button>
 			<label class="rc-file">Load a file:
 				<input type="file" id="recipe-file" accept=".recipe,.txt,text/plain">
 			</label>
@@ -85,7 +101,7 @@ so a recipe that reads a folder of reports picks up the new ones.  The
 				<li class="rc-stored-item">
 					<span class="rc-stored-title">[% r.title | html %]</span>
 					<div class="rc-stored-canvases">Made:
-					[% FOREACH cv IN r.canvases %]<a href="/a/[% cv.id | uri %]">[% cv.name | html %]</a>[% UNLESS loop.last %], [% END %][% END %]
+					[% FOREACH cv IN r.canvases %]<a href="/a/[% cv.id | uri %]?back=/recipes">[% cv.name | html %]</a>[% UNLESS loop.last %], [% END %][% END %]
 					</div>
 					<textarea class="rc-stored-text" hidden aria-hidden="true">[% r.text | html %]</textarea>
 					<div class="rc-stored-actions" data-set="[% r.set_json | html %]">
@@ -138,6 +154,32 @@ canvas "Sales at a glance"
 	var run    = document.getElementById('recipe-run');
 	var file   = document.getElementById('recipe-file');
 	var DRAFT  = 'bi-recipe:draft';
+	var EDITING = 'bi-recipe:editing';	// { title, set, before } while a stored recipe is edited
+	var cancel  = document.getElementById('recipe-cancel');
+	var editing = null;
+	try { editing = JSON.parse(localStorage.getItem(EDITING) || 'null'); } catch (e) { editing = null; }
+	if (!editing || typeof editing.title !== 'string') editing = null;
+
+	// While a stored recipe is in the box, the note says which, Cancel is
+	// shown, and Check and Run use the values it was run with (bi-recipe's
+	// --set), so editing it does not lose them.
+	function showEditing() {
+		var note = document.getElementById('recipe-editing');
+		note.hidden = !editing;
+		cancel.hidden = !editing;
+		if (!editing) return;
+		document.getElementById('recipe-editing-name').textContent = editing.title;
+		var names = Object.keys(editing.set || {});
+		document.getElementById('recipe-editing-set').textContent = names.length
+			? ', run with ' + names.map(function (n) { return n + ' = ' + editing.set[n]; }).join(', ')
+			: '';
+	}
+	function keepEditing() {
+		try {
+			if (editing) localStorage.setItem(EDITING, JSON.stringify(editing));
+			else localStorage.removeItem(EDITING);
+		} catch (e) {}
+	}
 
 	// The box keeps what was typed across a reload, as the Calc panel does not:
 	// a recipe is longer and worth keeping.
@@ -226,7 +268,7 @@ canvas "Sales at a glance"
 			var p = el('p');
 			p.appendChild(document.createTextNode(c.created ? 'Made the canvas ' : 'Updated the canvas '));
 			var a = el('a', '', c.name);
-			a.href = c.url;
+			a.href = c.url + (c.url.indexOf("?") < 0 ? "?" : "&") + "back=/recipes";
 			p.appendChild(a);
 			result.appendChild(p);
 		});
@@ -263,14 +305,32 @@ canvas "Sales at a glance"
 		});
 	}
 
-	check.addEventListener('click', function () { send(text.value, {}, true, check); });
-	run.addEventListener('click', function () { send(text.value, {}, false, run); });
+	// Another recipe put in the box ends the editing, keeping the new text.
+	function stopEditing() {
+		editing = null;
+		keepEditing();
+		showEditing();
+	}
+	function setOfBox() { return editing ? (editing.set || {}) : {}; }
+	check.addEventListener('click', function () { send(text.value, setOfBox(), true, check); });
+	run.addEventListener('click', function () { send(text.value, setOfBox(), false, run); });
+	cancel.addEventListener('click', function () {
+		if (!editing) return;
+		text.value = editing.before || '';
+		editing = null;
+		keepEditing();
+		showEditing();
+		text.dispatchEvent(new Event('input'));
+		text.focus();
+	});
+	showEditing();
 
 	file.addEventListener('change', function () {
 		var f = file.files && file.files[0];
 		if (!f) return;
 		var reader = new FileReader();
 		reader.addEventListener('load', function () {
+			stopEditing();
 			text.value = String(reader.result || '');
 			text.dispatchEvent(new Event('input'));
 			file.value = '';
@@ -279,6 +339,7 @@ canvas "Sales at a glance"
 	});
 
 	document.getElementById('recipe-use-example').addEventListener('click', function () {
+		stopEditing();
 		text.value = document.getElementById('recipe-example').textContent;
 		text.dispatchEvent(new Event('input'));
 		text.focus();
@@ -293,9 +354,20 @@ canvas "Sales at a glance"
 			var b = e.target.closest('button');
 			if (!b) return;
 			if (b.getAttribute('data-action') === 'edit') {
+				// What the box held before, for Cancel: kept from the first Edit
+				// when one recipe's Edit follows another's.
+				editing = {
+					title: item.querySelector('.rc-stored-title').textContent,
+					set: set,
+					before: editing ? editing.before : text.value
+				};
+				keepEditing();
+				showEditing();
 				text.value = stored;
 				text.dispatchEvent(new Event('input'));
 				text.focus();
+				text.setSelectionRange(0, 0);
+				text.scrollTop = 0;
 			} else {
 				send(stored, set, false, b);
 			}

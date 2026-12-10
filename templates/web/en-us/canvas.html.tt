@@ -1454,6 +1454,7 @@ button.ac-cs-chip-text:hover, button.ac-cs-chip-text:focus-visible { text-decora
 <!-- D3 before the cards: each card's chart snippet is an inline script that
      runs while the card is parsed, so D3 has to be loaded by then.  Appending a
      card in place re-runs the same snippet after the page is up. -->
+[% PROCESS "web/en/layouts/lookup_notes.html.tt" %]
 <script nonce="[% csp_nonce | html %]" src="[% d3_url | html %]"></script>
 <div class="canvas-grid" id="canvas-grid" data-canvas-id="[% canvas_id | html %]"[% IF sharing_mode %] data-read-only="1"[% END %]
 [% IF drill_name.length %]     data-drill-name="[% drill_name | html %]" data-drill-level="[% drill_level %]" data-drill-max="[% drill_max %]" data-drill-col="[% drill_col | html %]"[% END %]>

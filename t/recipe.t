@@ -316,8 +316,16 @@ RECIPE
 		->element_exists('#recipe-check')
 		->element_exists('#recipe-run')
 		->element_exists('nav a#site-nav-recipes[href="/recipes"]')
+		->element_exists('#recipe-cancel[hidden]', 'Cancel is there, hidden until a recipe is edited')
+		->element_exists('#recipe-editing[hidden]', 'and so is the note saying which')
 		->text_like('.rc-stored-item .rc-stored-title', qr/Sales/);
 	like $t->tx->res->dom->at('.rc-stored-text')->text, qr/\Arecipe "Sales"/, 'the page holds the recipe to edit or run';
+	my $made = $t->tx->res->dom->at('.rc-stored-item a[href^="/a/"]');
+	ok $made, 'the page links to the canvas the recipe made';
+	like $made->attr('href'), qr{\?back=/recipes\z}, '... which leads back to the Recipes page';
+	$t->get_ok($made->attr('href') => { Accept => 'text/html' })->status_is(200);
+	my $crumbs = $t->tx->res->dom->find('nav.back-link a')->map('text')->join('|');
+	like $crumbs, qr/\|Recipes\z/, 'its breadcrumb is Home, Recipes, not Canvases';
 	like $t->tx->res->body, qr{fetch\('/api/recipes/run'}, 'and runs it through the API';
 
 	$t->get_ok("/a/$hand")->status_is(200)->element_exists_not('#btn-recipe-again', 'a hand-made canvas has no recipe to run');

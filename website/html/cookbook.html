@@ -144,7 +144,12 @@ day    span(report_metadata_date_range_begin, '1d')</code></pre>
 <p>
 	Database::BI does not know where an IP address is, so a
 	<a href="data.html#lookups">stored lookup</a> adds it. The lookup file has
-	one row per address. This script makes it from two free sources: the place
+	one row per address. The <a href="#dmarc-recipe">recipe</a> in step 9 makes
+	it itself, with its <code>addresses</code> statement, from DB-IP&rsquo;s free
+	<em>IP to City Lite</em> and <em>IP to ASN Lite</em> files: download both
+	from <a href="https://db-ip.com/db/lite.php">db-ip.com</a> into
+	<code>~/dbip</code> and there is nothing more to do. Without a recipe, this
+	script makes it from two free sources: the place
 	from DB-IP&rsquo;s <a href="https://db-ip.com/db/download/ip-to-city-lite">IP
 	to City Lite</a> file (licensed CC BY 4.0, so
 	<a href="#dmarc-credit">credit DB-IP</a> on the canvas), and the network that owns the address from
@@ -299,7 +304,8 @@ $csv-&gt;print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %
 	The easy way is to make the canvas from a <a href="#dmarc-recipe">recipe</a>
 	(step 9). A recipe reads every report in the folder each time it runs, so
 	<strong>Run recipe again</strong> on the canvas, or <code>bi-recipe</code>
-	from cron, brings in next week&rsquo;s reports:
+	from cron, brings in next week&rsquo;s reports and finds where their new
+	addresses are:
 </p>
 <pre><code>15 6 * * * cd /opt/database-bi &amp;&amp; ./script/bi-recipe -q recipes/dmarc.recipe</code></pre>
 <p>
@@ -327,17 +333,22 @@ $csv-&gt;print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %
 
 <h3 id="dmarc-recipe">9. All of this as a recipe</h3>
 <p>
-	Steps 2, 3, 5 and 6 as one <a href="recipes.html">recipe</a>. Paste it into
-	the <strong>Recipes</strong> page and click <strong>Run</strong>, or save it
-	as <code>dmarc.recipe</code> and run <code>bi-recipe dmarc.recipe</code>. It
-	makes the canvas, and running it again brings the same canvas up to date.
-	Make the lookup file first (step 4): a recipe cannot run a program.
+	Steps 2 to 6 as one <a href="recipes.html">recipe</a>. Paste it into the
+	<strong>Recipes</strong> page and click <strong>Run</strong>, or save it as
+	<code>dmarc.recipe</code> and run <code>bi-recipe dmarc.recipe</code>. It
+	makes the lookup file, then the canvas, and running it again brings both up
+	to date. Its owners are the networks&rsquo; names from DB-IP&rsquo;s ASN file
+	(<code>DigitalOcean, LLC</code>), not <code>whois</code>&rsquo;s; the first
+	run takes about 20 seconds, while it reads the city file.
 </p>
 <pre><code># DMARC aggregate reports: who is sending mail as my domains, from where,
 # and how it changes from day to day.
 recipe &quot;DMARC reports&quot;
 
 set folder &quot;~/dmarc-archive&quot;
+# Where DB-IP&#x27;s free IP to City Lite and IP to ASN Lite files are kept
+# (https://db-ip.com/db/lite.php); a newer month&#x27;s download is found by itself.
+set dbip &quot;~/dbip&quot;
 
 # Every report in the folder, stacked into one table.
 data files &quot;$folder/*.xml&quot;
@@ -347,7 +358,12 @@ field dmarc = if(row_policy_evaluated_dkim = &#x27;pass&#x27;, &#x27;pass&#x27;,
         if(row_policy_evaluated_spf = &#x27;pass&#x27;, &#x27;pass&#x27;, &#x27;fail&#x27;))
 field day = span(report_metadata_date_range_begin, &#x27;1d&#x27;)
 
-# Where each sending address is, and who owns it (made by dmarc-ip-lookup).
+# Where each sending address is, and the network that owns it.
+addresses &quot;lookups/ip-places.csv&quot; from row_source_ip
+    ranges &quot;$dbip/dbip-city-lite*.csv.gz&quot;
+        columns -, country, region, city, latitude, longitude
+    ranges &quot;$dbip/dbip-asn-lite*.csv.gz&quot;
+        columns asn, owner
 lookup places file &quot;lookups/ip-places.csv&quot; key ip column row_source_ip
 
 canvas &quot;DMARC: who is sending as us&quot;
@@ -413,7 +429,7 @@ canvas &quot;DMARC: who is sending as us&quot;
         height 2</code></pre>
 <p>
 	To read another folder without changing the recipe, give the variable a
-	value: <code>bi-recipe --set folder=/srv/dmarc dmarc.recipe</code>. To write
+	value: <code>bi-recipe --set folder=/srv/dmarc --set dbip=/srv/dbip dmarc.recipe</code>. To write
 	the spoofing rows to a file as well, add an export at the end:
 </p>
 <pre><code>export &quot;spoofers.csv&quot; to &quot;~/reports&quot;

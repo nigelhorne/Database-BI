@@ -40,7 +40,7 @@ Readonly my %WIDTH_WORD => (
 );
 
 # The statements a line may start with, in the order the manual lists them.
-Readonly my @STATEMENTS => qw(recipe set data join stack field lookup extract group canvas export);
+Readonly my @STATEMENTS => qw(recipe set data join stack field addresses lookup extract group canvas export);
 
 Readonly my @CARD_KINDS => qw(text bar pie line scatter heatmap stacked treemap histogram map wordcloud table);
 Readonly my %CARD_KIND  => map { $_ => 1 } @CARD_KINDS;
@@ -143,13 +143,18 @@ Readonly my %MESSAGES => (
 	error_too_many_cards   => 'a canvas holds at most %d cards',
 	error_too_many_canvases => 'a recipe makes at most %d canvases',
 	error_nothing          => 'the recipe makes nothing: add a field, a lookup, an extraction, a group, a canvas or an export',
+	error_addresses        => 'write addresses "lookups/FILE.csv" from COLUMN, then a ranges "FILE" line under it',
+	error_addresses_line   => 'under addresses, a line is ranges "FILE" (with columns under it, or after it) or key NAME',
+	warn_addresses_unplaced => '%d of the %d addresses in %s are in none of the ranges files, so their columns are empty',
 	error_formula          => 'the formula for %s cannot be read: %s',
 	error_refused          => '%s: %s',
 	error_card             => 'the card "%s" cannot be drawn: %s',
 	error_server           => 'the server gave no answer it could read (status %s)',
+	error_canvas_page      => 'the canvas "%s" was saved but cannot be shown: %s',
 	step_field             => 'Save the calculated field %s',
 	step_lookup            => 'Save the lookup %s',
 	step_extract           => 'Save the extraction %s',
+	step_addresses         => 'Write %s from the addresses in %s',
 	step_group             => 'Save the group %s of %s',
 	step_canvas_new        => 'Make the canvas "%s"',
 	step_canvas_update     => 'Update the canvas "%s"',
@@ -623,6 +628,59 @@ sub _pairs {
 		}
 	}
 	return \%values;
+}
+
+# addresses "lookups/FILE.csv" from COLUMN
+#     ranges "PATTERN" [columns a, -, b]
+#         [columns a, -, b]
+#     [key NAME]
+sub _st_addresses {
+	my ($self, $node, $tokens) = @_;
+	return $self->_error($node->{line}, 'error_no_data') unless $self->{data};
+	my $file = _value($tokens);
+	my $from = _value($tokens);
+	my $col  = _value($tokens);
+	return $self->_error($node->{line}, 'error_addresses')
+		unless defined $file && length $file && defined $from && lc $from eq 'from'
+			&& defined $col && length $col && !@$tokens;
+
+	my (@ranges, $key);
+	for my $child (@{ $node->{children} }) {
+		my $t = $self->_tokens($child->{body}, $child->{line}) or return;
+		my $word = lc(_value($t) // '');
+		if ($word eq 'key') {
+			$key = _value($t);
+			return $self->_error($child->{line}, 'error_one_value', 'key') unless defined $key && !@$t;
+			return $self->_error($child->{line}, 'error_name', $key) unless $key =~ $IDENT_RE;
+			$self->_no_children($child) or return;
+			next;
+		}
+		return $self->_error($child->{line}, 'error_addresses_line') unless $word eq 'ranges';
+		my $where = _value($t);
+		return $self->_error($child->{line}, 'error_one_value', 'ranges') unless defined $where && length $where;
+		my $columns;
+		my @more = ([ $child->{line}, $t ]);
+		for my $grand (@{ $child->{children} }) {
+			return $self->_error($grand->{children}[0]{line}, 'error_children') if @{ $grand->{children} };
+			my $g = $self->_tokens($grand->{body}, $grand->{line}) or return;
+			push @more, [ $grand->{line}, $g ];
+		}
+		for my $pair (@more) {
+			my ($line, $g) = @$pair;
+			next unless @$g;
+			my $w = lc(_value($g) // '');
+			return $self->_error($line, 'error_setting', $w, 'columns') unless $w eq 'columns';
+			$columns = _list($g);
+			return $self->_error($line, 'error_list', 'columns') unless $columns && !@$g;
+		}
+		push @ranges, { file => $where, columns => $columns };
+	}
+	return $self->_error($node->{line}, 'error_addresses') unless @ranges;
+	push @{ $self->{items} }, {
+		type => 'addresses', line => $node->{line}, file => $file, column => $col,
+		key => $key, ranges => \@ranges, data => $self->_snapshot,
+	};
+	return;
 }
 
 sub _st_lookup {
@@ -1185,6 +1243,17 @@ sub run {
 				push @{ $result{steps} }, { line => $item->{line}, what => $step->{what}, done => 0, error => $problem };
 				next;
 			}
+			# An address lookup's files are checked by the route, which with
+			# dry=1 reads and writes nothing.
+			if ($item->{type} eq 'addresses') {
+				my ($status, $json) = $args->{send}->('POST', $step->{path}, form => { %{ $step->{form} }, dry => 1 });
+				unless (defined $status && $status == 200 && ref $json eq 'HASH' && !defined $json->{error}) {
+					my $why = ref $json eq 'HASH' && defined $json->{error} ? $json->{error} : _msg('error_server', $status // '?');
+					push @{ $result{errors} }, _msg('line', $item->{line}, _msg('error_refused', $step->{what}, $why));
+					push @{ $result{steps} }, { line => $item->{line}, what => $step->{what}, done => 0, error => $why };
+					next;
+				}
+			}
 			push @{ $result{steps} }, { line => $item->{line}, what => $step->{what}, done => 0 };
 			next;
 		}
@@ -1226,6 +1295,16 @@ sub _step {
 				(defined $item->{column} ? (col => $item->{column}) : ()),
 				($item->{fields} ? (fields => join(',', @{ $item->{fields} })) : ()),
 				(defined $item->{default} ? (default => $item->{default}) : ()),
+			} };
+	}
+	if ($type eq 'addresses') {
+		return { what => _msg('step_addresses', $item->{file}, $item->{column}), method => 'POST', path => '/lookups/addresses',
+			form => {
+				l => $data{l}, (@{ $data{j} } ? (j => $data{j}) : ()), (@{ $data{c} } ? (c => $data{c}) : ()),
+				col => $item->{column}, file => $item->{file},
+				(defined $item->{key} ? (key => $item->{key}) : ()),
+				ranges  => [ map { $_->{file} } @{ $item->{ranges} } ],
+				columns => [ map { $_->{columns} ? join(',', @{ $_->{columns} }) : '' } @{ $item->{ranges} } ],
 			} };
 	}
 	if ($type eq 'extract') {
@@ -1293,6 +1372,10 @@ sub _run_step {
 	}
 	push @{ $result->{steps} }, { %done, done => 1 };
 	push @{ $result->{exports} }, { line => $item->{line}, saved => $json->{saved} } if $item->{type} eq 'export';
+	if ($item->{type} eq 'addresses' && defined $json->{rows} && defined $json->{placed} && $json->{placed} < $json->{rows}) {
+		push @{ $result->{warnings} }, _msg('line', $item->{line},
+			_msg('warn_addresses_unplaced', $json->{rows} - $json->{placed}, $json->{rows}, $item->{column}));
+	}
 	return 1;
 }
 
@@ -1328,8 +1411,16 @@ sub _run_canvas {
 		created => ($status == 201 ? 1 : 0),
 	};
 
-	my (undef, undef, $page) = $send->('GET', "/a/$id", accept => 'text/html');
+	my ($page_status, undef, $page) = $send->('GET', "/a/$id", accept => 'text/html');
 	my $dom = Mojo::DOM->new($page // '');
+	if (!defined $page_status || $page_status != 200) {
+		my $why = $dom->at('.not-found-msg') // $dom->at('body');
+		push @{ $result->{warnings} }, _msg('line', $item->{line},
+			_msg('error_canvas_page', $item->{name}, $why ? $why->all_text =~ s/\s+/ /gr =~ s/\A | \z//gr : $page_status // '?'));
+	}
+	for my $note ($dom->find('.lookup-missing-note')->each) {
+		push @{ $result->{warnings} }, _msg('line', $item->{line}, $note->all_text =~ s/\s+/ /gr =~ s/\A | \z//gr);
+	}
 	for my $card ($dom->find('.visual-card[data-visual]')->each) {
 		my $err = $card->at('.visual-error') or next;
 		my $n = $card->attr('data-visual');

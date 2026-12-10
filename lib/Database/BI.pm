@@ -1359,6 +1359,18 @@ Saves a lookup.  Body: C<l=&name=&file=&key=>, plus optional C<col=>,
 C<fields=> and C<default=>.  The file is read when it is saved, so a bad one is
 a 400 at once.
 
+=item C<POST /lookups/addresses>
+
+Writes a lookup file of the IP addresses in a column, from files of address
+ranges: the recipe statement C<addresses> (see L</Statements>).  Body:
+C<l=> (and C<j=>, C<c=>, C<f=> as for C</export>), C<col=> (the column of
+addresses), C<file=lookups/E<lt>nameE<gt>.csv>, C<ranges=> (a file or a
+pattern; repeat for more) with, in the same order, C<columns=> (comma-separated
+names, C<-> to leave one out, empty to read the file's header), optional
+C<key=> (default C<ip>) and C<dry=1> (check, write nothing).  Answers
+C<{ ok, file, columns, rows, placed, not_addresses, read }>; C<403> for a file
+outside C<file_roots> or a target it did not make.
+
 =item C<POST /lookups/delete>
 
 Removes a lookup.  Body: C<l=&name=>.  Omit C<name=> to remove every lookup of
@@ -1643,6 +1655,14 @@ log says so.  A row whose key is not in the file gets C<default=>, or nothing.
 A field keeps its own name unless the dataset already has a column of that
 name; it is then called C<E<lt>nameE<gt>_E<lt>fieldE<gt>> (C<shops_region>).  A
 source column is never overwritten.
+
+When a lookup's file is no longer there, its columns stay but are empty, and
+the table, every chart page and every canvas over the data say which lookup and
+which file, above what they draw.  The columns are the ones C<fields=> names,
+or else the ones the file had when the lookup was saved (listed as
+C<seen_fields> by C</lookups/list>).  Put the file back, or change or delete the
+lookup.  Every other fault in a lookup (a key the file lacks, a file outside
+C<data_dir>) still stops the page.
 
 The table page's Lookups panel saves, lists and deletes them, and can skip one
 in the current view.  Stored lookups apply on every route, a canvas and
@@ -2503,7 +2523,9 @@ you typed when the page is reloaded.
 =item * B<Run recipe again>, on a canvas a recipe made.  The canvas keeps its
 recipe (and any C<--set> values it was run with), so this runs it once more:
 the same steps, the data read afresh.  The Recipes page also lists the recipes
-behind the saved canvases, to edit or run again.
+behind the saved canvases, to edit or run again.  B<Edit> puts one in the box,
+says so above it, and runs it with the values it was last run with; B<Cancel>
+puts back what the box held before.
 
 =item * B<script/bi-recipe> (see L</script/bi-recipe>), for cron.
 
@@ -2581,6 +2603,34 @@ under the data's, as I<Combine data> does.
 
 Saves a calculated field (see L<Database::BI::Calc>).  A long formula may go on
 over lines indented under it.
+
+=item C<addresses "lookups/FILE.csv" from COLUMN>
+
+Writes a lookup file: one row for each IP address (IPv4 or IPv6) in the
+column, saying what files of address ranges say about it, such as where it is
+and which network owns it.  Each C<ranges "FILE"> line indented under it names
+one such file, a CSV file whose lines start with the first and last address of
+a range, optionally gzipped: DB-IP's free I<IP to City Lite> and I<IP to ASN
+Lite> downloads (L<https://db-ip.com/db/lite.php>, CC BY 4.0, so credit DB-IP)
+are of this kind.  The file may be a pattern, and the last file it matches by
+name is read, so a newer month's download is used without changing the recipe.
+C<columns A, B, ...> (on the same line or indented under it) names the columns
+after the two addresses; C<-> leaves one out.  A file whose first line names
+its columns needs none.  C<key NAME> names the address column (default C<ip>).
+
+  addresses "lookups/ip-places.csv" from row_source_ip
+      ranges "~/dbip/dbip-city-lite-*.csv.gz"
+          columns -, country, region, city, latitude, longitude
+      ranges "~/dbip/dbip-asn-lite-*.csv.gz"
+          columns asn, owner
+  lookup places file "lookups/ip-places.csv" key ip column row_source_ip
+
+An address in no range gets empty columns, and the run warns how many there
+were.  The file is written only in the data folder's F<lookups> folder, and
+never over a file there that was not made this way.  The first run reads each
+ranges file once (DB-IP's city file takes about 15 seconds); the answers are
+kept in C<model_dir>, so running the recipe again reads only for addresses it
+has not seen, or after a new download.
 
 =item C<lookup NAME file "PATH" key COLUMN column COLUMN>
 
@@ -2753,8 +2803,11 @@ them.
 =head3 4. Where each address is
 
 Database::BI does not know where an IP address is, so a stored lookup (see
-L</Stored lookups>) adds it.  The lookup file has one row per address.  This
-script makes it from two free sources: the place from DB-IP's I<IP to City
+L</Stored lookups>) adds it.  The lookup file has one row per address.  The
+recipe in step 9 makes it itself, with its C<addresses> statement, from DB-IP's
+free I<IP to City Lite> and I<IP to ASN Lite> files: download both from
+L<https://db-ip.com/db/lite.php> into F<~/dbip> and there is nothing more to
+do.  Without a recipe, this script makes it from two free sources: the place from DB-IP's I<IP to City
 Lite> file (download F<dbip-city-lite-YYYY-MM.csv.gz> from
 L<https://db-ip.com/db/download/ip-to-city-lite>; licensed CC BY 4.0, so
 credit DB-IP on the canvas: see step 6), and the network that owns
@@ -2914,7 +2967,8 @@ line shows when one stops.
 
 The easy way is to make the canvas from a recipe (step 9).  A recipe reads
 every report in the folder each time it runs, so B<Run recipe again> on the
-canvas, or C<bi-recipe> from cron, brings in next week's reports:
+canvas, or C<bi-recipe> from cron, brings in next week's reports, and finds
+where their new addresses are:
 
   15 6 * * * cd /opt/database-bi && ./script/bi-recipe -q recipes/dmarc.recipe
 
@@ -2939,17 +2993,21 @@ new canvas.  Run C<dmarc-ip-lookup> again too, or new addresses have no place.
 
 =head3 9. All of this as a recipe
 
-Steps 2, 3, 5 and 6 as one recipe (see L</RECIPES>).  Paste it into the
-Recipes page and click B<Run>, or save it as F<dmarc.recipe> and run
-C<bi-recipe dmarc.recipe>.  It makes the canvas, and running it again brings
-the same canvas up to date.  Make the lookup file first (step 4); a recipe
-cannot run a program.
+Steps 2 to 6 as one recipe (see L</RECIPES>).  Paste it into the Recipes page
+and click B<Run>, or save it as F<dmarc.recipe> and run
+C<bi-recipe dmarc.recipe>.  It makes the lookup file, then the canvas, and
+running it again brings both up to date.  Its owners are the networks' names
+from DB-IP's ASN file (C<DigitalOcean, LLC>), not C<whois>'s; the first run
+takes about 20 seconds, while it reads the city file.
 
   # DMARC aggregate reports: who is sending mail as my domains, from where,
   # and how it changes from day to day.
   recipe "DMARC reports"
 
   set folder "~/dmarc-archive"
+  # Where DB-IP's free IP to City Lite and IP to ASN Lite files are kept
+  # (https://db-ip.com/db/lite.php); a newer month's download is found by itself.
+  set dbip "~/dbip"
 
   # Every report in the folder, stacked into one table.
   data files "$folder/*.xml"
@@ -2959,7 +3017,12 @@ cannot run a program.
           if(row_policy_evaluated_spf = 'pass', 'pass', 'fail'))
   field day = span(report_metadata_date_range_begin, '1d')
 
-  # Where each sending address is, and who owns it (made by dmarc-ip-lookup).
+  # Where each sending address is, and the network that owns it.
+  addresses "lookups/ip-places.csv" from row_source_ip
+      ranges "$dbip/dbip-city-lite*.csv.gz"
+          columns -, country, region, city, latitude, longitude
+      ranges "$dbip/dbip-asn-lite*.csv.gz"
+          columns asn, owner
   lookup places file "lookups/ip-places.csv" key ip column row_source_ip
 
   canvas "DMARC: who is sending as us"
@@ -3025,7 +3088,7 @@ cannot run a program.
           height 2
 
 To read another folder without changing the recipe, give the variable a value:
-C<bi-recipe --set folder=/srv/dmarc dmarc.recipe>.  To write the spoofing
+C<bi-recipe --set folder=/srv/dmarc --set dbip=/srv/dbip dmarc.recipe>.  To write the spoofing
 rows to a file as well, add an export at the end:
 
   export "spoofers.csv" to "~/reports"
@@ -3966,6 +4029,7 @@ sub startup ($self) {
 	$r->get('/dates/list')    ->to('Dashboard#dates_list');
 	$r->post('/lookups/save')  ->to('Dashboard#lookups_save');
 	$r->post('/lookups/delete')->to('Dashboard#lookups_delete');
+	$r->post('/lookups/addresses')->to('Dashboard#lookups_addresses');
 	$r->get('/lookups/list')   ->to('Dashboard#lookups_list');
 	$r->post('/extract/save')  ->to('Dashboard#extract_save');
 	$r->post('/extract/delete')->to('Dashboard#extract_delete');

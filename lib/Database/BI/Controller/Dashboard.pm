@@ -215,6 +215,8 @@ Readonly my %MESSAGES => (
 	error_lookup_col_unknown    => 'Lookup "%s": column "%s" is not in this dataset (nolk=%s skips the lookup)',
 	error_lookup_name_taken     => 'Lookup "%s": field "%s" cannot be added, because "%s" is a column already',
 	warn_lookup_duplicate_key   => 'Lookup "%s": %d duplicate key(s) in "%s"; the first row of each is used',
+	warn_lookup_missing         => 'The lookup "%s" reads "%s", which is not in the data folder, so its columns (%s) are empty. Put the file back, or change or delete the lookup.',
+	warn_lookup_missing_unnamed => 'The lookup "%s" reads "%s", which is not in the data folder, so it adds nothing. Put the file back, or change or delete the lookup.',
 	error_extract_name          => 'Extraction name "%s" is not a valid identifier',
 	error_extract_pattern       => 'Extraction "%s": %s',
 	error_extract_no_names      => 'Extraction "%s": the pattern names no group; write one as (?<name>...) for each column',
@@ -244,6 +246,14 @@ Readonly my %MESSAGES => (
 	error_recipe_table          => 'there is no table %s in the data folder',
 	error_recipe_file           => 'there is no file %s',
 	error_recipe_files_none     => 'no data file matches %s',
+	error_addresses_col         => 'col= names the column of addresses',
+	error_addresses_file        => 'An address lookup is written in the data folder\'s lookups folder, as a .csv file: "%s" is not',
+	error_addresses_not_ours    => '"%s" is already there, and was not made from addresses here, so it is left alone: delete it, or name another file',
+	error_addresses_ranges      => 'ranges= names at least one file of address ranges',
+	error_addresses_no_ranges   => 'No file of address ranges is at "%s"',
+	error_addresses_column      => 'The data has no column "%s"',
+	error_addresses_twice       => 'Two columns would be called "%s": name one another way, or leave one out with -',
+	error_addresses_none        => 'The column "%s" holds no IP addresses',
 	error_recipe_files_many     => '%s matches more than %d files',
 	error_recipe_url            => 'an address must start with http:// or https://',
 	error_recipe_mariadb        => '%s is not a MariaDB table: write SERVER/TABLE, naming a server in mariadb_servers',
@@ -4369,6 +4379,24 @@ sub _lookup_file :Protected ($self, $name, $file) {
 	return _canonical_path($path);
 }
 
+# _lookup_file_missing($self, $lookup) -> $bool
+#
+# Purpose: Whether a lookup's file is simply not there: a file name that is
+#          not a remote spec and lies inside data_dir, but with nothing at the
+#          path.  Such a lookup leaves its columns empty (with a note) rather
+#          than stopping the page; every other fault still croaks.
+sub _lookup_file_missing :Protected ($self, $lookup) {
+	my $file = $lookup->{file} // '';
+	return 0 unless length $file && CORE::index($file, "\0") < 0;
+	return 0 if $file =~ m{\A(?:[A-Za-z][A-Za-z0-9+.-]+:|/\.\./)};
+	my $data_dir = _data_dir_for($self->app);
+	my $given    = Mojo::File->new($file);
+	my $path     = $given->is_abs ? $given : $data_dir->child($file);
+	return 0 unless _inside_dir(_canonical_path($path), _canonical_path($data_dir));
+	no warnings 'newline';
+	return -e $path ? 0 : 1;
+}
+
 # _load_lookup($self, $lookup) -> \%entry
 #
 # Purpose: Read a lookup's file into a map from key to row, once per request.
@@ -4462,7 +4490,9 @@ sub _apply_lookups :Protected ($self, $records, $cols, $spec_key) {
 	my %taken   = map { $_ => 1 } grep { !$written->{$_} } @$cols;
 	for my $lookup (@lookups) {
 		my $name  = $lookup->{name};
-		my $entry = $self->_load_lookup($lookup);
+		my $entry = $self->_lookup_file_missing($lookup)
+			? $self->_missing_lookup_entry($lookup)
+			: $self->_load_lookup($lookup);
 		my $col   = length($lookup->{col} // '') ? $lookup->{col} : $lookup->{key};
 		croak $self->_i18n('error_lookup_col_unknown', $name, $col, $name)
 			unless $taken{$col} || $written->{$col};
@@ -4475,7 +4505,9 @@ sub _apply_lookups :Protected ($self, $records, $cols, $spec_key) {
 			push @out, [ $f, $as ];
 		}
 
-		my $default = $lookup->{default};
+		# A missing file fills nothing, not even the default: the default
+		# stands for "a key the file lacks", and there is no file to lack it.
+		my $default = $entry->{missing} ? undef : $lookup->{default};
 		my $map     = $entry->{map};
 		for my $i (0 .. $#$records) {
 			my $k   = _lookup_key($records->[$i]{$col});
@@ -4496,6 +4528,33 @@ sub _apply_lookups :Protected ($self, $records, $cols, $spec_key) {
 	}
 	$self->stash('_lookup_written' => $written);
 	return;
+}
+
+# _missing_lookup_entry($self, $lookup) -> \%entry
+#
+# Purpose: What _apply_lookups uses for a lookup whose file is missing: no
+#          keys, and the fields it was saved with (fields=, else the columns
+#          lookups_save found in the file then), so cards and filters naming
+#          them still find the columns, empty.
+# Side Effects: Adds the reader's note to stash lookup_notes (once a lookup a
+#          request) and logs it once.
+sub _missing_lookup_entry :Protected ($self, $lookup) {
+	my $name   = $lookup->{name};
+	my $file   = $lookup->{file} // '';
+	my @fields = grep { defined && length } @{
+		ref $lookup->{fields} eq 'ARRAY' && @{ $lookup->{fields} } ? $lookup->{fields}
+		: ref $lookup->{seen_fields} eq 'ARRAY' ? $lookup->{seen_fields} : []
+	};
+	my $told = $self->stash('_lookup_told') // {};
+	unless ($told->{$name}++) {
+		my $note = @fields
+			? $self->_i18n('warn_lookup_missing', $name, $file, join(', ', @fields))
+			: $self->_i18n('warn_lookup_missing_unnamed', $name, $file);
+		push @{ $self->stash->{lookup_notes} //= [] }, $note;
+		$self->stash('_lookup_told' => $told);
+		$self->app->log->warn($note);
+	}
+	return { map => {}, fields => \@fields, file => $file, missing => 1 };
 }
 
 # _compile_extraction($self, $name, \%definition) -> (\%compiled, \@fields)
@@ -12622,8 +12681,12 @@ sub lookups_save ($self) {
 		(@fields ? (fields => \@fields) : ()),
 		(defined $self->param('default') ? (default => $self->param('default')) : ()),
 	);
-	my $ok = eval { $self->_load_lookup({ %def, name => $name }); 1 };
+	my $entry;
+	my $ok = eval { $entry = $self->_load_lookup({ %def, name => $name }); 1 };
 	return $self->render(json => { error => _tidy_error($@) }, status => 400) unless $ok;
+	# The columns it adds, kept so that, should the file go, the columns
+	# stay (empty) and cards naming them still draw.
+	$def{seen_fields} = [ @{ $entry->{fields} } ] unless @fields;
 
 	my $models = $self->_read_models;
 	$models->{lookups}{$spec}{$name} = \%def;
@@ -12660,6 +12723,143 @@ sub lookups_list ($self) {
 
 	my $models = $self->_read_models;
 	$self->render(json => { lookups => $models->{lookups}{$spec} // {} });
+}
+
+# ---------------------------------------------------------------------------
+# Address lookups  (POST /lookups/addresses)
+# ---------------------------------------------------------------------------
+
+# lookups_addresses: POST /lookups/addresses?l=<spec>[&j=...][&c=...]&col=<col>
+#                    &file=lookups/<name>.csv[&key=<name>]
+#                    &ranges=<file>[&columns=<a,b,...>] (repeated, in pairs)[&dry=1]
+# Writes a lookup file: one row for each IP address in col (as the pipeline
+# gives it), with what each ranges file says about it (Database::BI::Addresses).
+# A ranges= may be a pattern; the last file it matches by name is read, so a
+# monthly download is found whatever its date.  The file is written only in
+# <data_dir>/lookups/, and never over a file this route did not make (models
+# address_files records each one), so a reader's own lookup is never lost.
+# Answers are kept in <model_dir>/addresses/, so a second run reads nothing
+# unless the addresses or the ranges file changed.  dry=1 checks the names
+# and the files and writes nothing.
+sub lookups_addresses ($self) {
+	my $col  = $self->param('col')  // '';
+	my $want = $self->param('file') // '';
+	my $key  = $self->param('key');
+	$key = 'ip' unless defined $key && length $key;
+	my @ranges  = grep { length } @{ $self->every_param('ranges') // [] };
+	my @columns = @{ $self->every_param('columns') // [] };
+	my $bad = sub { $self->render(json => { error => $_[0] }, status => $_[1] // 400) };
+
+	return $bad->('l= required') unless length($self->param('l') // '');
+	return $bad->($self->_i18n('error_addresses_col')) unless length $col;
+	return $bad->($self->_i18n('error_addresses_ranges')) unless @ranges;
+	return $bad->($self->_i18n('error_lookup_name', $key)) unless $key =~ $LOOKUP_NAME_RE;
+
+	# Where it goes: <data_dir>/lookups/<name>.csv, and nowhere else.
+	my $data_dir = _data_dir_for($self->app);
+	my $folder   = $data_dir->child('lookups');
+	my $target   = Mojo::File->new($want);
+	$target = $data_dir->child($want) unless $target->is_abs;
+	my $name = $target->basename;
+	return $bad->($self->_i18n('error_addresses_file', $want))
+		unless $name =~ /\A[A-Za-z0-9_][A-Za-z0-9_.-]*\.csv\z/
+			&& _canonical_path($target->dirname) eq _canonical_path($folder)
+			&& !-l $folder && (!-e $folder || -d $folder);
+	my $rel  = "lookups/$name";
+	my $dest = $folder->child($name);
+
+	# The ranges files: a pattern reads its last file by name.
+	my @read;
+	for my $i (0 .. $#ranges) {
+		my $pattern = _recipe_path($self, $ranges[$i]);
+		require File::Glob;
+		my ($file) = reverse sort grep { CORE::index($_, "\0") < 0 && -f $_ }
+			File::Glob::bsd_glob($pattern, File::Glob::GLOB_NOSORT());
+		return $bad->($self->_i18n('error_addresses_no_ranges', $ranges[$i])) unless defined $file;
+		if (my $refusal = _outside_roots($self, $file)) {
+			return $bad->($refusal, 403);
+		}
+		my $names = defined $columns[$i] && length $columns[$i]
+			? [ map { s/\A\s+|\s+\z//gr } split /,/, $columns[$i] ] : undef;
+		push @read, { file => $file, columns => $names };
+	}
+
+	my $lock   = $self->_models_lock;	# read, change and write as one step
+	my $models = $self->_read_models;
+	my $made   = ref $models->{address_files} eq 'HASH' ? $models->{address_files} : {};
+	if ((-e $dest || -l $dest) && (!$made->{$rel} || -l $dest || !-f $dest)) {
+		return $bad->($self->_i18n('error_addresses_not_ours', $rel), 403);
+	}
+	return $self->render(json => { ok => 1, dry => 1, file => $rel, ranges => [ map { $_->{file} } @read ] })
+		if $self->param('dry');
+
+	# The data is read without any stored lookup of this very file: it is
+	# being remade, and the lookup may not fit it until it is.
+	my $stored = $models->{lookups}{ canonical_spec($self->param('l')) };
+	for my $lk (sort keys %{ ref $stored eq 'HASH' ? $stored : {} }) {
+		my $f = $stored->{$lk}{file} // '';
+		next unless length $f;
+		my $path = Mojo::File->new($f)->is_abs ? Mojo::File->new($f) : $data_dir->child($f);
+		$self->req->params->append(nolk => $lk) if _canonical_path($path) eq _canonical_path($dest);
+	}
+	my ($records, $cols) = $self->_run_export_pipeline;
+	return if $self->stash('_reduce_error');
+	return $bad->('Table not found', 404) unless $records;
+	return $bad->($self->_i18n('error_addresses_column', $col)) unless grep { $_ eq $col } @$cols;
+
+	require Database::BI::Addresses;
+	my (%seen, @addresses, $others);
+	for my $row (@$records) {
+		my $v = $row->{$col};
+		next unless defined $v && !ref $v;
+		$v =~ s/\A\s+|\s+\z//g;
+		next if !length $v || $seen{$v}++;
+		if (Database::BI::Addresses->is_address($v)) { push @addresses, $v } else { $others++ }
+	}
+	return $bad->($self->_i18n('error_addresses_none', $col)) unless @addresses;
+
+	my (@names, %value_of, %taken, @lines_read);
+	$taken{$key} = 1;
+	my $ok = eval {
+		for my $r (@read) {
+			my $answer = Database::BI::Addresses->match(
+				addresses => \@addresses, file => $r->{file},
+				($r->{columns} ? (columns => $r->{columns}) : ()),
+				cache_dir => _model_dir_of($self->app)->child('addresses')->to_string,
+			);
+			for my $n (@{ $answer->{columns} }) {
+				croak $self->_i18n('error_addresses_twice', $n) if $taken{$n}++;
+			}
+			push @names, @{ $answer->{columns} };
+			for my $address (@addresses) {
+				push @{ $value_of{$address} },
+					@{ $answer->{found}{$address} // [ ('') x @{ $answer->{columns} } ] };
+			}
+			push @lines_read, $answer->{read};
+		}
+		1;
+	};
+	return $bad->(_tidy_error($@)) unless $ok;
+
+	my @rows = map {
+		my $address = $_;
+		+{ $key => $address, map { $names[$_] => $value_of{$address}[$_] } 0 .. $#names };
+	} sort @addresses;
+	my $placed = grep { my $v = $value_of{$_}; grep { defined && length } @$v } @addresses;
+	$ok = eval {
+		$folder->make_path;
+		_write_file_atomically($dest->to_string, _serialize_csv(\@rows, [ $key, @names ]));
+		$made->{$rel} = { col => $col, spec => $self->param('l'), made => time };
+		$models->{address_files} = $made;
+		$self->_write_models($models);
+		1;
+	};
+	return $self->render(json => { error => $self->_i18n('error_write_failed', _tidy_error($@)) }, status => 500)
+		unless $ok;
+	$self->render(json => {
+		ok => 1, file => $rel, columns => [ $key, @names ], rows => scalar @addresses,
+		placed => scalar $placed, not_addresses => $others // 0, read => \@lines_read,
+	});
 }
 
 # ---------------------------------------------------------------------------

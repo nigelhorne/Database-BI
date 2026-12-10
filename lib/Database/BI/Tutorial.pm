@@ -378,7 +378,7 @@ my @CHAPTERS = (
 			'Pick the Columns to add, or pick none to add them all. Type a Default for values the file does not have.',
 			'Click Save & apply.',
 		],
-		tip   => 'Click Skip in this view to see one view without a lookup. It stays saved for the others.',
+		tip   => 'Click Skip in this view to see one view without a lookup. It stays saved for the others. If its file is removed, its columns are empty and the page says why.',
 		routes => [],
 	},
 	{
@@ -1070,7 +1070,8 @@ my @CHAPTERS = (
 			'Click Select all, then Combine selected. Every report is now one table, one row for each sending address.',
 			'Click Calc fields... and save a column named dmarc. The formula is in the box below.',
 			'Save a second column named day, with the formula span(report_metadata_date_range_begin, \'1d\'). It turns the report\'s time into a date.',
-			'The program cannot tell where an address is by itself. Ask whoever runs it for the ip-places lookup file; the manual\'s Cookbook says how to make it.',
+			'The program cannot tell where an address is by itself. A lookup file says, made from DB-IP\'s free address files.',
+			'The Cookbook\'s recipe makes that file with its addresses line. Ask whoever runs the program to put the DB-IP files in place.',
 			'Click Lookups... and save a lookup named places. Use file lookups/ip-places.csv, key ip and column row_source_ip.',
 			'Each row now has a country, a city, a latitude, a longitude and the owner of the network.',
 			'Click New canvas..., type a name such as DMARC, and click Save. Open the canvas.',
@@ -1121,6 +1122,7 @@ my @CHAPTERS = (
 			'Change the recipe and click Run again. The same canvas is brought up to date, so its address stays the same.',
 			'A canvas made by a recipe has a Run recipe again button. It reads the data afresh, so new files in a folder are included.',
 			'Write a recipe in any text editor, then click Load a file to bring it in. Files often end in .recipe.',
+			'To change a recipe behind a canvas, click its Edit. Click Run to save the change, or Cancel to put back what the box held.',
 			'Whoever runs the program can also run a recipe with bi-recipe, for example every night from cron.',
 		],
 		tip   => 'A mistake is listed with its line number. Click the line number to jump to it. A line that starts with # is a note for people, and is not read.',
@@ -1134,6 +1136,7 @@ my @CHAPTERS = (
 				[ 'join table regions on region', 'Merges another table in, matching the region columns.' ],
 				[ 'stack file "PATH"', 'Adds the rows of another file below.' ],
 				[ 'field margin = price - cost', 'Saves a calculated field.' ],
+				[ 'addresses "lookups/ip.csv" from address', 'Writes a lookup file saying where each IP address is. Indent ranges "FILE" lines under it.' ],
 				[ 'lookup places file "lookups/ip.csv" key ip column address', 'Saves a lookup, as the Lookups panel does.' ],
 				[ 'canvas "Name"', 'Makes a canvas. Indent its cards under it.' ],
 				[ 'export "out.csv" to "~/reports"', 'Writes the rows to a file. Indent where and columns lines under it.' ],
@@ -1395,6 +1398,10 @@ my @FAQ = (
 	{
 		question => 'My text on a canvas is hard to read in the dark theme.',
 		answer   => 'A colour that you pick stays the same in both themes. Tick Follow the theme, or give the card a background colour too.',
+	},
+	{
+		question => 'Why are a lookup\'s columns empty, with a note above the table?',
+		answer   => 'The lookup\'s file is no longer in the data folder. The note names the lookup and the file. Put the file back, or change or delete the lookup with Lookups.',
 	},
 	{
 		question => 'My canvas does not show the new files in the folder.',
