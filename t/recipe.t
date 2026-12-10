@@ -423,7 +423,8 @@ RECIPE
 	like $t->tx->res->dom->at('.visual-card[data-visual="0"]')->all_text, qr/Bob/, 'the join reaches the card';
 	my $file = Mojo::File->new($out)->child('joined.csv');
 	ok -f $file, 'the export is written';
-	is $r->{exports}[0]{saved}, $file->realpath->to_string, 'and named';
+	# Resolve both sides alike: on Windows the reply is C:\..., realpath C:/...
+	is(Mojo::File->new($r->{exports}[0]{saved} // '')->realpath->to_string, $file->realpath->to_string, 'and named');
 	is $file->slurp =~ s/\r\n/\n/gr, "region,manager,amount\nSouth,Bob,200\n", 'with its filter and its columns';
 };
 
