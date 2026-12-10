@@ -101,9 +101,24 @@ True when it is an IPv4 address in dotted form or an IPv6 address, as written
 =cut
 
 sub is_address {
-	my ($class, $text) = @_;
+	shift if _called_on_class(@_);
+	my ($text) = @_;
 	return 0 unless defined $text && !ref $text && length $text && $text !~ /\s/;
 	return defined _pack($text) ? 1 : 0;
+}
+
+# _called_on_class(@_) -> $bool
+#
+# Whether a call came as Database::BI::Addresses->name(...) rather than
+# Database::BI::Addresses::name(...): both are allowed, so the first argument
+# is dropped only when it names this class (or one built on it).
+sub _called_on_class {
+	my ($first) = @_;
+	return 0 unless defined $first && !ref $first;
+	return 1 if $first eq __PACKAGE__;
+	return 0 unless $first =~ /\A[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z0-9_]+)+\z/;
+	local $@;
+	return eval { $first->isa(__PACKAGE__) } ? 1 : 0;
 }
 
 # _pack($text) -> the address as bytes (4 or 16), or undef
@@ -155,7 +170,7 @@ no C<columns>, or more than 100,000 addresses are asked about.
 =cut
 
 sub match {
-	my $class = shift;
+	shift if _called_on_class(@_);
 	my $raw   = Params::Get::get_params(undef, \@_) // {};
 	my $args  = validate_strict(
 		schema => {
@@ -175,7 +190,18 @@ sub match {
 	}
 	croak _msg('error_too_many', $MAX_ADDRESSES, scalar keys %want) if keys %want > $MAX_ADDRESSES;
 
-	my $file  = $args->{file};
+	my $file = $args->{file};
+	# Opened here, so a file that cannot be read is said at once, even when
+	# every answer is remembered; read only when an answer is not.
+	my $fh;
+	if ($file =~ /\.gz\z/i) {
+		require IO::Uncompress::Gunzip;
+		$fh = -f $file ? IO::Uncompress::Gunzip->new($file, BlockSize => 1_048_576) : undef;
+		croak _msg('error_ranges_open', $file, -f $file ? $IO::Uncompress::Gunzip::GunzipError : 'No such file')
+			unless $fh;
+	} else {
+		open($fh, '<', $file) or croak _msg('error_ranges_open', $file, "$!");
+	}
 	my @stat  = stat $file or croak _msg('error_ranges_open', $file, "$!");
 	my $print = join ':', $stat[7], $stat[9];
 	my $named = $args->{columns};
@@ -200,7 +226,7 @@ sub match {
 	my $read  = 0;
 	if (@asked || !defined $cache->{fields}) {
 		my ($fields, $answers);
-		($fields, $answers, $read) = _scan($file, { map { $_ => $want{$_} } @asked });
+		($fields, $answers, $read) = _scan($fh, $file, { map { $_ => $want{$_} } @asked });
 		$cache->{fields} = $fields // [];	# [] when the file has no header
 		$cache->{answers}{$_} = $answers->{$_} for @asked;	# undef: in no range
 		if ($cache_file) {
@@ -223,24 +249,17 @@ sub match {
 		my $values = $cache->{answers}{$a} or next;
 		$found{$a} = [ map { $values->[$_] } @keep ];
 	}
+	close $fh;
 	return { columns => [ @names[@keep] ], found => \%found, read => $read };
 }
 
-# _scan($file, \%want) -> (\@header_names | undef, \%answers, $lines_read)
+# _scan($fh, $file, \%want) -> (\@header_names | undef, \%answers, $lines_read)
 #
-# One pass over the file.  %want maps an address to its packed form; each
+# One pass over the open file ($file names it in messages).  %want maps an address to its packed form; each
 # answer is the list of the line's fields after the first two.
 sub _scan {
-	my ($file, $want) = @_;
+	my ($fh, $file, $want) = @_;
 	local $/ = "\n";
-	my $fh;
-	if ($file =~ /\.gz\z/i) {
-		require IO::Uncompress::Gunzip;
-		$fh = IO::Uncompress::Gunzip->new($file, BlockSize => 1_048_576)
-			or croak _msg('error_ranges_open', $file, $IO::Uncompress::Gunzip::GunzipError);
-	} else {
-		open($fh, '<', $file) or croak _msg('error_ranges_open', $file, "$!");
-	}
 	require Text::CSV;
 	my $csv = Text::CSV->new({ binary => 1 });
 
@@ -293,7 +312,6 @@ sub _scan {
 		}
 		last if $got == 0;
 	}
-	close $fh;
 	croak _msg('error_ranges_empty', $file) unless $ranges;
 	return ($header, \%answers, $lines // 0);
 }

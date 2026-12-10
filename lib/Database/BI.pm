@@ -3784,6 +3784,19 @@ sub startup ($self) {
 		);
 	});
 
+	# HTML::D3 (0.30 and before) writes a literal ellipsis into its charts'
+	# scripts (a treemap tile's or a legend's shortened name), in a file
+	# without "use utf8", so Perl holds it as three Latin-1 characters and
+	# the page encodes each one again: "Vodafone Li\x{e3}\x{20ac}\x{a6}" on
+	# screen.  The output here is already UTF-8 bytes, so the doubly encoded
+	# form is put back as the one character.  Nothing else makes those six
+	# bytes: they read as a-circumflex, the C1 control U+0080 and a broken bar.
+	$self->hook(after_render => sub {
+		my ($c, $output, $format) = @_;
+		return unless defined $$output && ($format // '') =~ /\A(?:html|json)\z/;
+		$$output =~ s/\xC3\xA2\xC2\x80\xC2\xA6/\xE2\x80\xA6/g;
+	});
+
 	# Every page names the tutorial chapter that helps with it.  The layout
 	# turns this into a "Help: ..." link beside the main Tutorial link, so a
 	# reader on the pie chart screen lands on the pie chart chapter.  It lives

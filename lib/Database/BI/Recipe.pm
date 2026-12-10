@@ -336,9 +336,10 @@ C<stacks>) as it stood at that line.
 
 =cut
 
-sub errors { return @{ $_[0]{errors} } }
-sub title  { return $_[0]{title} }
-sub items  { return @{ $_[0]{items} } }
+# An object not made by parse (an empty one) has no errors and no items.
+sub errors { return ref $_[0] ? @{ $_[0]{errors} // [] } : () }
+sub title  { return ref $_[0] ? $_[0]{title} : undef }
+sub items  { return ref $_[0] ? @{ $_[0]{items} // [] } : () }
 
 # ---------------------------------------------------------------------------
 # Reading the text
