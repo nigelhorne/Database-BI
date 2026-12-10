@@ -18,7 +18,7 @@ WriteMakefile(
 	AUTHOR		=> 'Nigel Horne <njh@nigelhorne.com>',
 	LICENSE		  => 'gpl_2',
 	MIN_PERL_VERSION => '5.028000',	# sub NAME :Attr ($sig) -- attributes before the signature -- needs 5.28
-	EXE_FILES	=> [qw(script/database-bi script/bi-extract script/bi-geocode script/bi-alert)],	# each has POD, so each gets a man page
+	EXE_FILES	=> [qw(script/database-bi script/bi-extract script/bi-geocode script/bi-alert script/bi-recipe)],	# each has POD, so each gets a man page
 	PREREQ_PM => {
 		'Carp'		=> 0,
 		'Exporter'	=> 0,		# Core

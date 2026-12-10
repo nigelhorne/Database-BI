@@ -1096,6 +1096,39 @@ without Import canvas.  With
 no canvases, the page says how to make one.  A canvas's breadcrumb leads back
 here unless its C<back=> names another page.
 
+=item C<GET /recipes>
+
+The Recipes page (the main navigation's Recipes link): a box to type or load a
+recipe, B<Check> and B<Run>, and the recipes behind the saved canvases, each
+with Edit and Run again.  See L</RECIPES>.
+
+=item C<GET /api/recipes>
+
+  { "recipes": [ { "title", "text", "set", "canvases": [ { "id", "name" } ] } ] }
+
+The recipes the saved canvases were made by, one entry per recipe name,
+holding the newest text.
+
+=item C<POST /api/recipes/run>
+
+Body C<{ "recipe": "...", "set": { "name": "value" }, "dry": false }>.  Reads
+the recipe and carries it out (or, with C<dry>, says what it would do and
+changes nothing).  The reply is C<200> when it finished without an error, else
+C<400>, with the same body:
+
+  { "ok": 1, "dry": 0, "title": "Sales",
+    "steps":    [ { "line": 4, "what": "Save the calculated field margin", "done": 1 } ],
+    "canvases": [ { "line": 6, "name": "Sales at a glance", "id": "...", "url": "/a/...", "created": 1 } ],
+    "exports":  [ { "line": 20, "saved": "/home/me/reports/out.csv" } ],
+    "errors":   [ "line 9: ..." ],
+    "warnings": [ "line 12: the card \"Typo\" cannot be drawn: Column not found: regoin" ] }
+
+Each step goes through its own route in this process, with this request's
+session.  A canvas the recipe made before (the same recipe and canvas names)
+is replaced in place, through C<PATCH /api/analyses/:id>; a canvas keeps its
+recipe as C<recipe> (C<{ title, text, set }>), which C<GET /api/analyses> lists
+by title.  See L</RECIPES>.
+
 =item C<GET /a/:id>
 
 Renders a saved canvas (analysis) as a full multi-visual page.  Accepts
@@ -2244,7 +2277,7 @@ the application does not start.
 =head1 COMMAND-LINE TOOLS
 
 The scripts in C<script/> are installed with the distribution, each with a
-manual page (C<man bi-extract>, C<man bi-geocode>, C<man bi-alert>,
+manual page (C<man bi-extract>, C<man bi-geocode>, C<man bi-alert>, C<man bi-recipe>,
 C<man database-bi>).  The maintenance scripts use the same data and model
 directories as the web application, found from the folder they are run in or
 given with C<--data-dir> and C<--model-dir>, and are safe to run from cron.
@@ -2270,6 +2303,21 @@ the place the map then asks for.
 It is idempotent: a second run against a warm cache resolves nothing and says
 so.  Exit status is 0 on success, 1 when the column is missing or no rows load,
 and 2 on bad arguments or an unopenable source.
+
+=head2 script/bi-recipe
+
+Runs a recipe (see L</RECIPES>), as the Recipes page does, through the
+application's own routes in this process:
+
+    ./script/bi-recipe [--dry-run] [--set NAME=VALUE ...] [--quiet]
+                       [--data-dir DIR] [--model-dir DIR] RECIPE-FILE
+
+It prints each step and the address of each canvas.  Exit status is 0 when
+everything was done, 1 when the recipe has a mistake or a step was refused, 2
+on bad arguments, and 3 when everything was done but some cards could not be
+drawn.  Whoever can run it can read C<database_bi.conf>, so it does not ask
+for the password; its requests never leave the process.  A canvas it makes is
+on the running server at once.
 
 =head2 script/bi-extract
 
@@ -2415,6 +2463,215 @@ C<script/database-bi> is the web application launcher: run with no arguments it
 starts the reloading development server, with the name of one database it does
 the same and shows that database, with a command word it runs that command, and C<hypnotoad script/database-bi> starts a preforking server (see
 L</SYNOPSIS>).
+
+=head1 RECIPES
+
+A recipe is a short text file that says which data to read and what to make
+from it: calculated fields, lookups, extractions and groups to keep with the
+data, canvases of charts, and files to write.  Running it again brings
+everything up to date, in place: a canvas keeps its address, and a recipe that
+reads a folder of reports reads the files added since.
+
+  recipe "Sales"
+
+  data table sales
+  field margin = amount - cost
+
+  canvas "Sales at a glance"
+      text "Sales at a glance"
+          size 20
+          bold
+      bar "Margin by region"
+          category region
+          value sum of margin
+          width half
+      table "The bigger sales"
+          columns sale_date, region, amount
+          where amount > 1000
+
+=head2 Running a recipe
+
+=over 4
+
+=item * B<The Recipes page> (C</recipes>, the main navigation's Recipes link).
+Type the recipe, paste it, or click I<Load a file>.  B<Check> reads it, finds
+its files and checks its formulas, and lists what B<Run> would do, changing
+nothing.  B<Run> carries it out and links to each canvas.  A mistake is listed
+with its line number; click the number to select the line.  The box keeps what
+you typed when the page is reloaded.
+
+=item * B<Run recipe again>, on a canvas a recipe made.  The canvas keeps its
+recipe (and any C<--set> values it was run with), so this runs it once more:
+the same steps, the data read afresh.  The Recipes page also lists the recipes
+behind the saved canvases, to edit or run again.
+
+=item * B<script/bi-recipe> (see L</script/bi-recipe>), for cron.
+
+=item * B<C<POST /api/recipes/run>> (see L</ROUTES>).
+
+=back
+
+Every step goes through the route a browser would use (C</calc/save>,
+C</lookups/save>, C</extract/save>, C</groups/save>, C</api/analyses>,
+C<POST /export>), in the server's own process.  So a recipe can do nothing a
+reader could not do in the browser: C<file_roots>, C<export_dirs>, the
+password and every check on a field, lookup or canvas apply to it.  A recipe
+cannot run a program.
+
+A step the server refuses stops the recipe there; the steps before it stay
+done.  A canvas card that cannot be drawn (a misspelt column, say) does not
+stop it: it is listed under I<Cards that could not be drawn>, with its line.
+
+=head2 How a recipe is written
+
+=over 4
+
+=item * One statement a line.  Words are separated by spaces; a value holding
+spaces goes in quotes, C<"double"> (which read C<\">, C<\\>, C<\n> and C<\t>)
+or C<'single'> (which read everything as written).  Commas separate the items
+of a list.
+
+=item * A line indented under another belongs to it: a canvas's cards under
+the canvas, a card's settings under the card.  Tabs count as spaces, to the
+next multiple of 8.
+
+=item * A line whose first character (after spaces) is C<#> is a note, and is
+not read.  A C<#> anywhere else is text: colours such as C<#aa0000> hold one.
+
+=item * C<set NAME "value"> (or C<set NAME = value>) names a value, which
+C<$NAME> or C<${NAME}> then stands for anywhere later, inside quotes too;
+C<$$> is a dollar sign.  A value given to the run (C<bi-recipe --set>) wins
+over the recipe's own C<set> line, so one recipe can serve several folders.
+
+=item * A path that starts with C<~> is in your home folder; one that is not
+absolute is in C<data_dir>, whoever runs the recipe and from wherever.
+
+=back
+
+=head2 Statements
+
+=over 4
+
+=item C<recipe "NAME">
+
+The first line.  The name finds the canvases this recipe made before: running
+it again replaces those, and only those.
+
+=item C<data SOURCE>
+
+The data the lines after it use, until the next C<data> line.  C<SOURCE> is
+one of C<table NAME> (a table in C<data_dir>), C<file "PATH"> (C<file "PATH"
+table NAME> for one table of a SQLite file), C<files "PATTERN"> (every data
+file the pattern matches, with C<*>, C<?> and C<[...]>, stacked in name
+order as Browse's I<Combine selected> does: fields and lookups are filed under
+the first), C<url "ADDRESS">, C<mariadb SERVER/TABLE> or C<spec "SPEC"> (any
+spec the routes take, such as C<redis:...>).
+
+=item C<join SOURCE on COLUMN> / C<join SOURCE on COLUMN = COLUMN>
+
+Merges another source in (Merge on a table page), matching a column of the
+data with one of its own.  A canvas or export after it has the merged columns.
+
+=item C<stack SOURCE>
+
+Adds the rows of another source (or of every file a C<files> pattern matches)
+under the data's, as I<Combine data> does.
+
+=item C<field NAME = FORMULA>
+
+Saves a calculated field (see L<Database::BI::Calc>).  A long formula may go on
+over lines indented under it.
+
+=item C<lookup NAME file "PATH" key COLUMN column COLUMN>
+
+Saves a stored lookup (see L</Stored lookups>): C<file> is under C<data_dir>,
+C<key> is the lookup file's column, C<column> the data's.  Optional
+C<fields A, B> and C<default "VALUE">.  The settings may also go on lines
+indented under it.
+
+=item C<extract NAME column COLUMN pattern "PATTERN">
+
+Saves a stored extraction (see L</Field extraction>); optional C<fields A, B>.
+
+=item C<group "NAME" of COLUMN = "VALUE", "VALUE">
+
+Saves a named group of a column's values.
+
+=item C<canvas "NAME">
+
+Makes a canvas of the cards indented under it (see L</Cards>), from the data
+as it stands at this line: its joins and stacks too.  The cards are placed
+left to right in the order written, a new row starting when one does not fit.
+
+=item C<export "FILE" to "FOLDER">
+
+Writes the data to a file (C<.csv>, C<.json> or C<.sql>), as the Export
+panel's Save does, so C<export_dirs> applies.  Indented under it: C<where>
+lines, and C<columns A, B, C> to keep those columns in that order.
+
+=back
+
+=head2 Cards
+
+A card is a line naming its kind and, in quotes, its title (for a text card,
+its text): C<bar "Sales by region">.  Its settings are on the lines indented
+under it.
+
+  Kind        Needs                         Also takes
+  text        its text                      size (8-96 points), font, colour,
+                                            background, align, bold, italic,
+                                            framed
+  bar         category                      value, measure, top, horizontal
+  pie         category                      value (rows when not given), measure
+  line        x, y                          series, measure
+  scatter     x, y                          series, size
+  heatmap     x, y                          value, measure, show values
+  stacked     category, series              value, measure
+  treemap     group                         category, value, colour, measure
+  histogram   column                        bins
+  map         place, or latitude and        size, add to each place, bounds,
+              longitude                     heat, weight, shade, shade colour,
+                                            popup, zoom
+  wordcloud   column                        top
+  table       nothing                       columns, rows
+
+Every card takes C<width> (a number of columns, 1 to 12, or C<full>, C<half>,
+C<third>, C<quarter>, C<two-thirds>, C<three-quarters>) and C<height> (rows, 1
+to 6).  A text card is a full-width row by default, a map or a table full
+width and 3 rows, any other card half width and 3 rows.  Every card but text
+takes C<where> (below) and C<scheme NAME>.
+
+C<value> (and a line's or heatmap's C<y>) is a column, C<rows> to count rows,
+or C<FUNCTION of COLUMN>: C<value sum of amount>.  The functions are those of
+the canvas's value menu: C<sum avg min max count count_distinct median stdev
+first last range>, and C<p1> to C<p100>.  C<measure FUNCTION> says the same on
+its own line.
+
+A text card's C<font> is C<arial>, C<georgia>, C<times>, C<verdana>,
+C<trebuchet> or C<courier>; C<colour> and C<background> are C<#rrggbb>;
+C<align> is C<left>, C<centre> or C<right>.  It hides its frame until pointed
+at, as a new text card does, unless it says C<framed>.  A web address in it is
+a link.  A map's C<bounds> is C<country>, C<state>, C<county>, C<city>,
+C<town> or C<neighbourhood>.
+
+Anything else a stored card holds can be set by its stored name, with
+C<encode KEY VALUE> or C<option KEY VALUE>.
+
+=head2 Where
+
+C<where COLUMN COMPARISON VALUE> keeps the rows that match.  A card or an
+export may have several; a row must match them all.
+
+  where region is North            where amount > 100
+  where region is not North        where amount between 10 and 20
+  where name contains "smith"      where region in North, "South East"
+  where code starts with GB        where note is empty
+  where shipped differs from ordered    where note is not empty
+
+C<=>, C<!=>, C<E<lt>>, C<E<lt>=>, C<E<gt>> and C<E<gt>=> may be used for
+C<is>, C<is not> and the comparisons.  Text comparisons ignore case, and dates
+are compared as dates, as the filter panel does.  The words must be separated
+by spaces: C<amount E<gt> 100>, not C<amountE<gt>100>.
 
 =head1 COOKBOOK
 
@@ -2655,8 +2912,14 @@ line shows when one stops.
 
 =head3 8. Keeping it up to date
 
-A canvas keeps the list of files it was saved with, so next week's reports
-are not on it until you add them.  This replaces the list with every report in
+The easy way is to make the canvas from a recipe (step 9).  A recipe reads
+every report in the folder each time it runs, so B<Run recipe again> on the
+canvas, or C<bi-recipe> from cron, brings in next week's reports:
+
+  15 6 * * * cd /opt/database-bi && ./script/bi-recipe -q recipes/dmarc.recipe
+
+A canvas saved by hand keeps the list of files it was saved with, so next
+week's reports are not on it until you add them.  This replaces the list with every report in
 the folder, keeping the first (under which the fields and the lookup are
 filed); give it the canvas's id, the last part of its address C</a/:id>:
 
@@ -2673,6 +2936,101 @@ filed); give it the canvas's id, the last part of its address C</a/:id>:
 With C<password_hash> set the API needs a login, so run it from a browser
 session instead: open the folder and B<Combine selected> again, then save a
 new canvas.  Run C<dmarc-ip-lookup> again too, or new addresses have no place.
+
+=head3 9. All of this as a recipe
+
+Steps 2, 3, 5 and 6 as one recipe (see L</RECIPES>).  Paste it into the
+Recipes page and click B<Run>, or save it as F<dmarc.recipe> and run
+C<bi-recipe dmarc.recipe>.  It makes the canvas, and running it again brings
+the same canvas up to date.  Make the lookup file first (step 4); a recipe
+cannot run a program.
+
+  # DMARC aggregate reports: who is sending mail as my domains, from where,
+  # and how it changes from day to day.
+  recipe "DMARC reports"
+
+  set folder "~/dmarc-archive"
+
+  # Every report in the folder, stacked into one table.
+  data files "$folder/*.xml"
+
+  # pass when the aligned DKIM or SPF check passed; fail is spoofing.
+  field dmarc = if(row_policy_evaluated_dkim = 'pass', 'pass',
+          if(row_policy_evaluated_spf = 'pass', 'pass', 'fail'))
+  field day = span(report_metadata_date_range_begin, '1d')
+
+  # Where each sending address is, and who owns it (made by dmarc-ip-lookup).
+  lookup places file "lookups/ip-places.csv" key ip column row_source_ip
+
+  canvas "DMARC: who is sending as us"
+      text "DMARC: who is sending as us"
+          size 20
+          bold
+      bar "Spoofed messages by domain"
+          category identifiers_header_from
+          value row_count
+          where dmarc is fail
+          width third
+          height 2
+      heatmap "Who spoofs which domain"
+          x identifiers_header_from
+          y owner
+          value row_count
+          where dmarc is fail
+          width two-thirds
+          height 2
+      map "Where the spoofing comes from"
+          latitude latitude
+          longitude longitude
+          size row_count
+          bounds country
+          heat
+          weight row_count
+          where dmarc is fail
+      text "IP Geolocation by DB-IP: https://db-ip.com (CC BY 4.0)"
+          size 9
+          italic
+          align right
+      stacked "Messages a day, passing and failing"
+          category day
+          series dmarc
+          value row_count
+      line "Spoofed messages a day, by reporter"
+          x day
+          y sum of row_count
+          series report_metadata_org_name
+          where dmarc is fail
+      treemap "Networks sending as you"
+          group owner
+          value row_count
+          where dmarc is fail
+      bar "Spoofed messages by country"
+          category country
+          value row_count
+          where dmarc is fail
+      pie "What receivers did with it"
+          category row_policy_evaluated_disposition
+          value row_count
+          where dmarc is fail
+          width third
+      heatmap "Campaigns and one-offs"
+          x day
+          y owner
+          value row_count
+          where dmarc is fail
+          width two-thirds
+      table "Mail that passed: is it all yours?"
+          columns day, report_metadata_org_name, row_source_ip, owner, country, city, row_count
+          where dmarc is pass
+          height 2
+
+To read another folder without changing the recipe, give the variable a value:
+C<bi-recipe --set folder=/srv/dmarc dmarc.recipe>.  To write the spoofing
+rows to a file as well, add an export at the end:
+
+  export "spoofers.csv" to "~/reports"
+      where dmarc is fail
+      columns day, row_source_ip, owner, country, row_count
 
 =head1 COMMON PITFALLS
 
@@ -3648,6 +4006,9 @@ sub startup ($self) {
 
 	# extracts, catalog, sharing, embedding, per-visual downloads
 	$r->get('/canvases')                      ->to('Dashboard#canvases_view');
+	$r->get('/recipes')               ->to('Dashboard#recipes_view');
+	$r->get('/api/recipes')           ->to('Dashboard#recipes_api');
+	$r->post('/api/recipes/run')      ->to('Dashboard#recipes_run');
 	$r->get('/catalog')                       ->to('Dashboard#catalog_view');
 	$r->get('/a/:id/visual/:n/:fmt')          ->to('Dashboard#visual_download');
 	$r->post('/api/analyses/:id/share')       ->to('Dashboard#analyses_share');

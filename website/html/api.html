@@ -30,6 +30,7 @@
 			<a href="canvas.html">Canvases</a>
 			<a href="data.html">Data</a>
 			<a href="api.html" aria-current="page">API</a>
+			<a href="recipes.html">Recipes</a>
 			<a href="cookbook.html">Cookbook</a>
 			<a href="install.html">Install</a>
 		</nav>
@@ -331,6 +332,39 @@ DELETE /api/analyses/:id/visuals/:visual</code></pre>
 	</tbody>
 </table>
 </div>
+
+<h2 id="recipes">Recipes</h2>
+<div class="table-wrap">
+<table>
+	<thead>
+		<tr><th>Method and path</th><th>Does</th><th>Answers</th></tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><code>POST /api/recipes/run</code></td>
+			<td>Reads a <a href="recipes.html">recipe</a> and carries it out.
+			Body <code>{ &quot;recipe&quot;: &quot;...&quot;, &quot;set&quot;: { &quot;name&quot;: &quot;value&quot; }, &quot;dry&quot;: false }</code>;
+			with <code>dry</code> it says what it would do and changes nothing.</td>
+			<td>200, or 400 with the same body when it stopped:
+			<code>{ ok, dry, title, steps, canvases, exports, errors, warnings }</code>.
+			Each error and warning starts <code>line N:</code>.</td>
+		</tr>
+		<tr>
+			<td><code>GET /api/recipes</code></td>
+			<td>The recipes the saved canvases were made by, with the canvases each made.</td>
+			<td><code>{ recipes: [ { title, text, set, canvases } ] }</code></td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<p>
+	Each step of a recipe goes through its own route (<code>/calc/save</code>,
+	<code>/lookups/save</code>, <code>/api/analyses</code>, <code>POST /export</code>
+	and the rest) in the server&rsquo;s process, with the caller&rsquo;s session.
+	A canvas a recipe made keeps it as <code>recipe</code>
+	(<code>{ title, text, set }</code>), and <code>GET /api/analyses</code> lists
+	its title.
+</p>
 
 <h2>Behaviour to rely on</h2>
 <ul class="plain">

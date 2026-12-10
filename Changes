@@ -5,8 +5,15 @@ Revision history for Database-BI
 	- A cookbook: worked examples in the manual, the tutorial and the
 	  website, starting with a canvas over DMARC reports that shows who is
 	  spoofing your domains, from where, and how it changes over time.
+	- Recipes: a short text file that says which data to read and what to
+	  make from it (calculated fields, lookups, extractions, groups,
+	  canvases and exported files).  Run one from the new Recipes page,
+	  with bi-recipe (for cron), or through POST /api/recipes/run; Check
+	  says what it would do and changes nothing.  Running it again updates
+	  its canvases in place, and a recipe over a folder of files reads the
+	  files added since.  A canvas made by a recipe has Run recipe again.
 	- A web address in a canvas text card is now a link, so a card can
-	  credit a data source as its licence asks.  The DMARC recipe uses one
+	  credit a data source as its licence asks.  The DMARC example uses one
 	  to credit DB-IP for the map's places.
 
 	[ Bug fixes ]
@@ -15,7 +22,8 @@ Revision history for Database-BI
 	  every card reads them all.
 
 	[ Other ]
-	- New test t/canvas-combine.t; t/canvas-text.t tests links in text cards.
+	- New tests t/canvas-combine.t and t/recipe.t; t/canvas-text.t tests
+	  links in text cards.
 
 0.025.1	Mon Dec  7 08:58:03 PM EST 2026
 	[ Bug fixes ]

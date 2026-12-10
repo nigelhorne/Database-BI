@@ -30,6 +30,7 @@
 			<a href="canvas.html">Canvases</a>
 			<a href="data.html">Data</a>
 			<a href="api.html">API</a>
+			<a href="recipes.html">Recipes</a>
 			<a href="cookbook.html" aria-current="page">Cookbook</a>
 			<a href="install.html">Install</a>
 		</nav>
@@ -43,12 +44,12 @@
 	<h1>Cookbook</h1>
 	<p class="lead">
 		Worked examples: one real job each. Every step uses a feature described
-		elsewhere on this site; the recipes show how they fit together.
+		elsewhere on this site; the examples show how they fit together.
 	</p>
 </div>
 
-<nav class="toc" aria-label="Recipes">
-	<p>Recipes</p>
+<nav class="toc" aria-label="Examples">
+	<p>Examples</p>
 	<ul>
 		<li><a href="#dmarc">Who is sending mail as your domain: DMARC reports</a></li>
 	</ul>
@@ -67,7 +68,7 @@
 	<code><em>reporter</em>!<em>domain</em>!<em>begin</em>!<em>end</em>.xml</code>.
 </p>
 <p>
-	This recipe turns that folder into one canvas that answers three questions
+	This example turns that folder into one canvas that answers three questions
 	&mdash; <strong>who</strong> is spoofing which of your domains,
 	<strong>where</strong> the spoofers are, and <strong>how it is changing</strong>
 	over time &mdash; and a few more besides.
@@ -295,8 +296,15 @@ $csv-&gt;print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %
 
 <h3 id="dmarc-refresh">8. Keeping it up to date</h3>
 <p>
-	A canvas keeps the list of files it was saved with, so next week&rsquo;s
-	reports are not on it until you add them. This replaces the list with every
+	The easy way is to make the canvas from a <a href="#dmarc-recipe">recipe</a>
+	(step 9). A recipe reads every report in the folder each time it runs, so
+	<strong>Run recipe again</strong> on the canvas, or <code>bi-recipe</code>
+	from cron, brings in next week&rsquo;s reports:
+</p>
+<pre><code>15 6 * * * cd /opt/database-bi &amp;&amp; ./script/bi-recipe -q recipes/dmarc.recipe</code></pre>
+<p>
+	A canvas saved by hand keeps the list of files it was saved with, so next
+	week&rsquo;s reports are not on it until you add them. This replaces the list with every
 	report in the folder, keeping the first (under which the fields and the
 	lookup are filed), through the <a href="api.html#canvases">canvas API</a>;
 	give it the canvas&rsquo;s id, the last part of its address
@@ -316,6 +324,101 @@ $csv-&gt;print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %
 	<strong>Combine selected</strong> again and save a new canvas. Run
 	<code>dmarc-ip-lookup</code> again too, or new addresses have no place.
 </p>
+
+<h3 id="dmarc-recipe">9. All of this as a recipe</h3>
+<p>
+	Steps 2, 3, 5 and 6 as one <a href="recipes.html">recipe</a>. Paste it into
+	the <strong>Recipes</strong> page and click <strong>Run</strong>, or save it
+	as <code>dmarc.recipe</code> and run <code>bi-recipe dmarc.recipe</code>. It
+	makes the canvas, and running it again brings the same canvas up to date.
+	Make the lookup file first (step 4): a recipe cannot run a program.
+</p>
+<pre><code># DMARC aggregate reports: who is sending mail as my domains, from where,
+# and how it changes from day to day.
+recipe &quot;DMARC reports&quot;
+
+set folder &quot;~/dmarc-archive&quot;
+
+# Every report in the folder, stacked into one table.
+data files &quot;$folder/*.xml&quot;
+
+# pass when the aligned DKIM or SPF check passed; fail is spoofing.
+field dmarc = if(row_policy_evaluated_dkim = &#x27;pass&#x27;, &#x27;pass&#x27;,
+        if(row_policy_evaluated_spf = &#x27;pass&#x27;, &#x27;pass&#x27;, &#x27;fail&#x27;))
+field day = span(report_metadata_date_range_begin, &#x27;1d&#x27;)
+
+# Where each sending address is, and who owns it (made by dmarc-ip-lookup).
+lookup places file &quot;lookups/ip-places.csv&quot; key ip column row_source_ip
+
+canvas &quot;DMARC: who is sending as us&quot;
+    text &quot;DMARC: who is sending as us&quot;
+        size 20
+        bold
+    bar &quot;Spoofed messages by domain&quot;
+        category identifiers_header_from
+        value row_count
+        where dmarc is fail
+        width third
+        height 2
+    heatmap &quot;Who spoofs which domain&quot;
+        x identifiers_header_from
+        y owner
+        value row_count
+        where dmarc is fail
+        width two-thirds
+        height 2
+    map &quot;Where the spoofing comes from&quot;
+        latitude latitude
+        longitude longitude
+        size row_count
+        bounds country
+        heat
+        weight row_count
+        where dmarc is fail
+    text &quot;IP Geolocation by DB-IP: https://db-ip.com (CC BY 4.0)&quot;
+        size 9
+        italic
+        align right
+    stacked &quot;Messages a day, passing and failing&quot;
+        category day
+        series dmarc
+        value row_count
+    line &quot;Spoofed messages a day, by reporter&quot;
+        x day
+        y sum of row_count
+        series report_metadata_org_name
+        where dmarc is fail
+    treemap &quot;Networks sending as you&quot;
+        group owner
+        value row_count
+        where dmarc is fail
+    bar &quot;Spoofed messages by country&quot;
+        category country
+        value row_count
+        where dmarc is fail
+    pie &quot;What receivers did with it&quot;
+        category row_policy_evaluated_disposition
+        value row_count
+        where dmarc is fail
+        width third
+    heatmap &quot;Campaigns and one-offs&quot;
+        x day
+        y owner
+        value row_count
+        where dmarc is fail
+        width two-thirds
+    table &quot;Mail that passed: is it all yours?&quot;
+        columns day, report_metadata_org_name, row_source_ip, owner, country, city, row_count
+        where dmarc is pass
+        height 2</code></pre>
+<p>
+	To read another folder without changing the recipe, give the variable a
+	value: <code>bi-recipe --set folder=/srv/dmarc dmarc.recipe</code>. To write
+	the spoofing rows to a file as well, add an export at the end:
+</p>
+<pre><code>export &quot;spoofers.csv&quot; to &quot;~/reports&quot;
+    where dmarc is fail
+    columns day, row_source_ip, owner, country, row_count</code></pre>
 
 </main>
 

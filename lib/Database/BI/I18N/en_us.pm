@@ -23,6 +23,10 @@ Readonly our %MESSAGES => (
 	'Database::BI::Model::DataSource' => {
 		error_backend_init => 'DataSource: failed to initialize database backend for table "%s": %s',
 	},
+	'Database::BI::Recipe' => {
+		error_align  => 'align is left, center or right',
+		error_colour => '%s needs a color such as #aa0000',
+	},
 );
 
 1;

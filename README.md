@@ -955,6 +955,43 @@ perl Makefile.PL
     no canvases, the page says how to make one.  A canvas's breadcrumb leads back
     here unless its `back=` names another page.
 
+- `GET /recipes`
+
+    The Recipes page (the main navigation's Recipes link): a box to type or load a
+    recipe, **Check** and **Run**, and the recipes behind the saved canvases, each
+    with Edit and Run again.  See ["RECIPES"](#recipes).
+
+- `GET /api/recipes`
+
+    ```
+    { "recipes": [ { "title", "text", "set", "canvases": [ { "id", "name" } ] } ] }
+    ```
+
+    The recipes the saved canvases were made by, one entry per recipe name,
+    holding the newest text.
+
+- `POST /api/recipes/run`
+
+    Body `{ "recipe": "...", "set": { "name": "value" }, "dry": false }`.  Reads
+    the recipe and carries it out (or, with `dry`, says what it would do and
+    changes nothing).  The reply is `200` when it finished without an error, else
+    `400`, with the same body:
+
+    ```
+    { "ok": 1, "dry": 0, "title": "Sales",
+      "steps":    [ { "line": 4, "what": "Save the calculated field margin", "done": 1 } ],
+      "canvases": [ { "line": 6, "name": "Sales at a glance", "id": "...", "url": "/a/...", "created": 1 } ],
+      "exports":  [ { "line": 20, "saved": "/home/me/reports/out.csv" } ],
+      "errors":   [ "line 9: ..." ],
+      "warnings": [ "line 12: the card \"Typo\" cannot be drawn: Column not found: regoin" ] }
+    ```
+
+    Each step goes through its own route in this process, with this request's
+    session.  A canvas the recipe made before (the same recipe and canvas names)
+    is replaced in place, through `PATCH /api/analyses/:id`; a canvas keeps its
+    recipe as `recipe` (`{ title, text, set }`), which `GET /api/analyses` lists
+    by title.  See ["RECIPES"](#recipes).
+
 - `GET /a/:id`
 
     Renders a saved canvas (analysis) as a full multi-visual page.  Accepts
@@ -2133,7 +2170,7 @@ the application does not start.
 ## Command-Line Tools
 
 The scripts in `script/` are installed with the distribution, each with a
-manual page (`man bi-extract`, `man bi-geocode`, `man bi-alert`,
+manual page (`man bi-extract`, `man bi-geocode`, `man bi-alert`, `man bi-recipe`,
 `man database-bi`).  The maintenance scripts use the same data and model
 directories as the web application, found from the folder they are run in or
 given with `--data-dir` and `--model-dir`, and are safe to run from cron.
@@ -2161,6 +2198,23 @@ the place the map then asks for.
 It is idempotent: a second run against a warm cache resolves nothing and says
 so.  Exit status is 0 on success, 1 when the column is missing or no rows load,
 and 2 on bad arguments or an unopenable source.
+
+### Script/Bi-Recipe
+
+Runs a recipe (see ["RECIPES"](#recipes)), as the Recipes page does, through the
+application's own routes in this process:
+
+```
+./script/bi-recipe [--dry-run] [--set NAME=VALUE ...] [--quiet]
+                   [--data-dir DIR] [--model-dir DIR] RECIPE-FILE
+```
+
+It prints each step and the address of each canvas.  Exit status is 0 when
+everything was done, 1 when the recipe has a mistake or a step was refused, 2
+on bad arguments, and 3 when everything was done but some cards could not be
+drawn.  Whoever can run it can read `database_bi.conf`, so it does not ask
+for the password; its requests never leave the process.  A canvas it makes is
+on the running server at once.
 
 ### Script/Bi-Extract
 
@@ -2316,6 +2370,202 @@ lost for the rest of the period.
 starts the reloading development server, with the name of one database it does
 the same and shows that database, with a command word it runs that command, and `hypnotoad script/database-bi` starts a preforking server (see
 ["SYNOPSIS"](#synopsis)).
+
+## Recipes
+
+A recipe is a short text file that says which data to read and what to make
+from it: calculated fields, lookups, extractions and groups to keep with the
+data, canvases of charts, and files to write.  Running it again brings
+everything up to date, in place: a canvas keeps its address, and a recipe that
+reads a folder of reports reads the files added since.
+
+```
+recipe "Sales"
+
+data table sales
+field margin = amount - cost
+
+canvas "Sales at a glance"
+    text "Sales at a glance"
+        size 20
+        bold
+    bar "Margin by region"
+        category region
+        value sum of margin
+        width half
+    table "The bigger sales"
+        columns sale_date, region, amount
+        where amount > 1000
+```
+
+### Running a Recipe
+
+- **The Recipes page** (`/recipes`, the main navigation's Recipes link).
+Type the recipe, paste it, or click _Load a file_.  **Check** reads it, finds
+its files and checks its formulas, and lists what **Run** would do, changing
+nothing.  **Run** carries it out and links to each canvas.  A mistake is listed
+with its line number; click the number to select the line.  The box keeps what
+you typed when the page is reloaded.
+- **Run recipe again**, on a canvas a recipe made.  The canvas keeps its
+recipe (and any `--set` values it was run with), so this runs it once more:
+the same steps, the data read afresh.  The Recipes page also lists the recipes
+behind the saved canvases, to edit or run again.
+- **script/bi-recipe** (see ["script/bi-recipe"](#script-bi-recipe)), for cron.
+- **`POST /api/recipes/run`** (see ["ROUTES"](#routes)).
+
+Every step goes through the route a browser would use (`/calc/save`,
+`/lookups/save`, `/extract/save`, `/groups/save`, `/api/analyses`,
+`POST /export`), in the server's own process.  So a recipe can do nothing a
+reader could not do in the browser: `file_roots`, `export_dirs`, the
+password and every check on a field, lookup or canvas apply to it.  A recipe
+cannot run a program.
+
+A step the server refuses stops the recipe there; the steps before it stay
+done.  A canvas card that cannot be drawn (a misspelt column, say) does not
+stop it: it is listed under _Cards that could not be drawn_, with its line.
+
+### How a Recipe Is Written
+
+- One statement a line.  Words are separated by spaces; a value holding
+spaces goes in quotes, `"double"` (which read `\"`, `\\`, `\n` and `\t`)
+or `'single'` (which read everything as written).  Commas separate the items
+of a list.
+- A line indented under another belongs to it: a canvas's cards under
+the canvas, a card's settings under the card.  Tabs count as spaces, to the
+next multiple of 8.
+- A line whose first character (after spaces) is `#` is a note, and is
+not read.  A `#` anywhere else is text: colours such as `#aa0000` hold one.
+- `set NAME "value"` (or `set NAME = value`) names a value, which
+`$NAME` or `${NAME}` then stands for anywhere later, inside quotes too;
+`$$` is a dollar sign.  A value given to the run (`bi-recipe --set`) wins
+over the recipe's own `set` line, so one recipe can serve several folders.
+- A path that starts with `~` is in your home folder; one that is not
+absolute is in `data_dir`, whoever runs the recipe and from wherever.
+
+### Statements
+
+- `recipe "NAME"`
+
+    The first line.  The name finds the canvases this recipe made before: running
+    it again replaces those, and only those.
+
+- `data SOURCE`
+
+    The data the lines after it use, until the next `data` line.  `SOURCE` is
+    one of `table NAME` (a table in `data_dir`), `file "PATH"` (`file "PATH"
+    table NAME` for one table of a SQLite file), `files "PATTERN"` (every data
+    file the pattern matches, with `*`, `?` and `[...]`, stacked in name
+    order as Browse's _Combine selected_ does: fields and lookups are filed under
+    the first), `url "ADDRESS"`, `mariadb SERVER/TABLE` or `spec "SPEC"` (any
+    spec the routes take, such as `redis:...`).
+
+- `join SOURCE on COLUMN` / `join SOURCE on COLUMN = COLUMN`
+
+    Merges another source in (Merge on a table page), matching a column of the
+    data with one of its own.  A canvas or export after it has the merged columns.
+
+- `stack SOURCE`
+
+    Adds the rows of another source (or of every file a `files` pattern matches)
+    under the data's, as _Combine data_ does.
+
+- `field NAME = FORMULA`
+
+    Saves a calculated field (see [Database::BI::Calc](https://metacpan.org/pod/Database%3A%3ABI%3A%3ACalc)).  A long formula may go on
+    over lines indented under it.
+
+- `lookup NAME file "PATH" key COLUMN column COLUMN`
+
+    Saves a stored lookup (see ["Stored lookups"](#stored-lookups)): `file` is under `data_dir`,
+    `key` is the lookup file's column, `column` the data's.  Optional
+    `fields A, B` and `default "VALUE"`.  The settings may also go on lines
+    indented under it.
+
+- `extract NAME column COLUMN pattern "PATTERN"`
+
+    Saves a stored extraction (see ["Field extraction"](#field-extraction)); optional `fields A, B`.
+
+- `group "NAME" of COLUMN = "VALUE", "VALUE"`
+
+    Saves a named group of a column's values.
+
+- `canvas "NAME"`
+
+    Makes a canvas of the cards indented under it (see ["Cards"](#cards)), from the data
+    as it stands at this line: its joins and stacks too.  The cards are placed
+    left to right in the order written, a new row starting when one does not fit.
+
+- `export "FILE" to "FOLDER"`
+
+    Writes the data to a file (`.csv`, `.json` or `.sql`), as the Export
+    panel's Save does, so `export_dirs` applies.  Indented under it: `where`
+    lines, and `columns A, B, C` to keep those columns in that order.
+
+### Cards
+
+A card is a line naming its kind and, in quotes, its title (for a text card,
+its text): `bar "Sales by region"`.  Its settings are on the lines indented
+under it.
+
+```
+Kind        Needs                         Also takes
+text        its text                      size (8-96 points), font, colour,
+                                          background, align, bold, italic,
+                                          framed
+bar         category                      value, measure, top, horizontal
+pie         category                      value (rows when not given), measure
+line        x, y                          series, measure
+scatter     x, y                          series, size
+heatmap     x, y                          value, measure, show values
+stacked     category, series              value, measure
+treemap     group                         category, value, colour, measure
+histogram   column                        bins
+map         place, or latitude and        size, add to each place, bounds,
+            longitude                     heat, weight, shade, shade colour,
+                                          popup, zoom
+wordcloud   column                        top
+table       nothing                       columns, rows
+```
+
+Every card takes `width` (a number of columns, 1 to 12, or `full`, `half`,
+`third`, `quarter`, `two-thirds`, `three-quarters`) and `height` (rows, 1
+to 6).  A text card is a full-width row by default, a map or a table full
+width and 3 rows, any other card half width and 3 rows.  Every card but text
+takes `where` (below) and `scheme NAME`.
+
+`value` (and a line's or heatmap's `y`) is a column, `rows` to count rows,
+or `FUNCTION of COLUMN`: `value sum of amount`.  The functions are those of
+the canvas's value menu: `sum avg min max count count_distinct median stdev
+first last range`, and `p1` to `p100`.  `measure FUNCTION` says the same on
+its own line.
+
+A text card's `font` is `arial`, `georgia`, `times`, `verdana`,
+`trebuchet` or `courier`; `colour` and `background` are `#rrggbb`;
+`align` is `left`, `centre` or `right`.  It hides its frame until pointed
+at, as a new text card does, unless it says `framed`.  A web address in it is
+a link.  A map's `bounds` is `country`, `state`, `county`, `city`,
+`town` or `neighbourhood`.
+
+Anything else a stored card holds can be set by its stored name, with
+`encode KEY VALUE` or `option KEY VALUE`.
+
+### Where
+
+`where COLUMN COMPARISON VALUE` keeps the rows that match.  A card or an
+export may have several; a row must match them all.
+
+```
+where region is North            where amount > 100
+where region is not North        where amount between 10 and 20
+where name contains "smith"      where region in North, "South East"
+where code starts with GB        where note is empty
+where shipped differs from ordered    where note is not empty
+```
+
+`=`, `!=`, `<`, `<=`, `>` and `>=` may be used for
+`is`, `is not` and the comparisons.  Text comparisons ignore case, and dates
+are compared as dates, as the filter panel does.  The words must be separated
+by spaces: `amount > 100`, not `amount>100`.
 
 ## Cookbook
 
@@ -2570,8 +2820,16 @@ Owner names from `whois` need no credit.
 
 #### 8. Keeping It Up to Date
 
-A canvas keeps the list of files it was saved with, so next week's reports
-are not on it until you add them.  This replaces the list with every report in
+The easy way is to make the canvas from a recipe (step 9).  A recipe reads
+every report in the folder each time it runs, so **Run recipe again** on the
+canvas, or `bi-recipe` from cron, brings in next week's reports:
+
+```
+15 6 * * * cd /opt/database-bi && ./script/bi-recipe -q recipes/dmarc.recipe
+```
+
+A canvas saved by hand keeps the list of files it was saved with, so next
+week's reports are not on it until you add them.  This replaces the list with every report in
 the folder, keeping the first (under which the fields and the lookup are
 filed); give it the canvas's id, the last part of its address `/a/:id`:
 
@@ -2590,6 +2848,105 @@ perl -MMojo::UserAgent -MMojo::File -E '
 With `password_hash` set the API needs a login, so run it from a browser
 session instead: open the folder and **Combine selected** again, then save a
 new canvas.  Run `dmarc-ip-lookup` again too, or new addresses have no place.
+
+#### 9. All of This as a Recipe
+
+Steps 2, 3, 5 and 6 as one recipe (see ["RECIPES"](#recipes)).  Paste it into the
+Recipes page and click **Run**, or save it as `dmarc.recipe` and run
+`bi-recipe dmarc.recipe`.  It makes the canvas, and running it again brings
+the same canvas up to date.  Make the lookup file first (step 4); a recipe
+cannot run a program.
+
+```perl
+# DMARC aggregate reports: who is sending mail as my domains, from where,
+# and how it changes from day to day.
+recipe "DMARC reports"
+
+set folder "~/dmarc-archive"
+
+# Every report in the folder, stacked into one table.
+data files "$folder/*.xml"
+
+# pass when the aligned DKIM or SPF check passed; fail is spoofing.
+field dmarc = if(row_policy_evaluated_dkim = 'pass', 'pass',
+        if(row_policy_evaluated_spf = 'pass', 'pass', 'fail'))
+field day = span(report_metadata_date_range_begin, '1d')
+
+# Where each sending address is, and who owns it (made by dmarc-ip-lookup).
+lookup places file "lookups/ip-places.csv" key ip column row_source_ip
+
+canvas "DMARC: who is sending as us"
+    text "DMARC: who is sending as us"
+        size 20
+        bold
+    bar "Spoofed messages by domain"
+        category identifiers_header_from
+        value row_count
+        where dmarc is fail
+        width third
+        height 2
+    heatmap "Who spoofs which domain"
+        x identifiers_header_from
+        y owner
+        value row_count
+        where dmarc is fail
+        width two-thirds
+        height 2
+    map "Where the spoofing comes from"
+        latitude latitude
+        longitude longitude
+        size row_count
+        bounds country
+        heat
+        weight row_count
+        where dmarc is fail
+    text "IP Geolocation by DB-IP: https://db-ip.com (CC BY 4.0)"
+        size 9
+        italic
+        align right
+    stacked "Messages a day, passing and failing"
+        category day
+        series dmarc
+        value row_count
+    line "Spoofed messages a day, by reporter"
+        x day
+        y sum of row_count
+        series report_metadata_org_name
+        where dmarc is fail
+    treemap "Networks sending as you"
+        group owner
+        value row_count
+        where dmarc is fail
+    bar "Spoofed messages by country"
+        category country
+        value row_count
+        where dmarc is fail
+    pie "What receivers did with it"
+        category row_policy_evaluated_disposition
+        value row_count
+        where dmarc is fail
+        width third
+    heatmap "Campaigns and one-offs"
+        x day
+        y owner
+        value row_count
+        where dmarc is fail
+        width two-thirds
+    table "Mail that passed: is it all yours?"
+        columns day, report_metadata_org_name, row_source_ip, owner, country, city, row_count
+        where dmarc is pass
+        height 2
+```
+
+To read another folder without changing the recipe, give the variable a value:
+`bi-recipe --set folder=/srv/dmarc dmarc.recipe`.  To write the spoofing
+rows to a file as well, add an export at the end:
+
+```
+export "spoofers.csv" to "~/reports"
+    where dmarc is fail
+    columns day, row_source_ip, owner, country, row_count
+```
 
 ## Common Pitfalls
 

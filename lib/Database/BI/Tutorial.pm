@@ -1084,8 +1084,10 @@ my @CHAPTERS = (
 			'Type IP Geolocation by DB-IP: https://db-ip.com (CC BY 4.0). A web address in a text card becomes a link.',
 			'Choose size 9, Right and Italic, and keep Hide the frame until pointed at. Click Add to canvas.',
 			'Drag the credit under the map. Shared and embedded copies of the canvas show it too.',
+			'The manual\'s Cookbook has this whole canvas as a recipe. Paste it on the Recipes page and click Run.',
+			'Click Run recipe again on the canvas to add new reports. A recipe reads every file in the folder each time.',
 		],
-		tip   => 'The dmarc formula: if(row_policy_evaluated_dkim = \'pass\', \'pass\', if(row_policy_evaluated_spf = \'pass\', \'pass\', \'fail\')). A canvas keeps the files it was saved with, so add new reports later.',
+		tip   => 'The dmarc formula: if(row_policy_evaluated_dkim = \'pass\', \'pass\', if(row_policy_evaluated_spf = \'pass\', \'pass\', \'fail\')). A canvas saved by hand keeps the files it was saved with. One made by a recipe reads the folder again each time it runs.',
 		walkthrough => {
 			title => 'Walk through: follow one sender',
 			intro => 'This example starts on the DMARC canvas. Add a treemap of row_count by owner first.',
@@ -1103,6 +1105,53 @@ my @CHAPTERS = (
 	# ---------------------------------------------------------------
 	# For maintainers
 	# ---------------------------------------------------------------
+	{
+		id    => 'recipes',
+		part  => 'Save and share',
+		title => 'Build canvases from a recipe',
+		lead  => 'A recipe is a short text that says which data to read and what to make from it. Run it again to bring everything up to date.',
+		steps => [
+			'Click Recipes at the top of any page.',
+			'Click Use this example under An example. The recipe appears in the box.',
+			'The first line names the recipe. The data line says which table to read.',
+			'A field line saves a calculated field, as the Calc fields panel does.',
+			'The canvas line starts a canvas. Each card is indented under it, and its settings are indented under the card.',
+			'Click Check. The Result lists what Run would do, and changes nothing.',
+			'Click Run. The Result links to the new canvas.',
+			'Change the recipe and click Run again. The same canvas is brought up to date, so its address stays the same.',
+			'A canvas made by a recipe has a Run recipe again button. It reads the data afresh, so new files in a folder are included.',
+			'Write a recipe in any text editor, then click Load a file to bring it in. Files often end in .recipe.',
+			'Whoever runs the program can also run a recipe with bi-recipe, for example every night from cron.',
+		],
+		tip   => 'A mistake is listed with its line number. Click the line number to jump to it. A line that starts with # is a note for people, and is not read.',
+		table => {
+			caption => 'What a recipe can say',
+			head    => [ 'Line', 'What it does' ],
+			rows    => [
+				[ 'recipe "Name"', 'Names the recipe. It is always the first line.' ],
+				[ 'set folder "~/reports"', 'Gives a name to a value. Write $folder anywhere to use it.' ],
+				[ 'data table sales', 'Reads a table. Also file "PATH", files "PATTERN", url "ADDRESS" or mariadb SERVER/TABLE.' ],
+				[ 'join table regions on region', 'Merges another table in, matching the region columns.' ],
+				[ 'stack file "PATH"', 'Adds the rows of another file below.' ],
+				[ 'field margin = price - cost', 'Saves a calculated field.' ],
+				[ 'lookup places file "lookups/ip.csv" key ip column address', 'Saves a lookup, as the Lookups panel does.' ],
+				[ 'canvas "Name"', 'Makes a canvas. Indent its cards under it.' ],
+				[ 'export "out.csv" to "~/reports"', 'Writes the rows to a file. Indent where and columns lines under it.' ],
+			],
+		},
+		walkthrough => {
+			title => 'Walk through: a card from a recipe',
+			intro => 'This example starts on the Recipes page with the example in the box.',
+			steps => [
+				{ do => 'Change value sum of amount to value avg of amount, then click Run.', see => 'The Result says the canvas was updated.' },
+				{ do => 'Click the canvas name in the Result.', see => 'The bar chart now shows the average sale for each region.' },
+				{ do => 'Go back, add the line where region is North under the bar card, and click Check.', see => 'The Result says the recipe reads well.' },
+				{ do => 'Change region to regoin in that line and click Run.', see => 'Cards that could not be drawn names the bar card and its line.' },
+			],
+			result => 'You changed a canvas by changing its recipe, and found a mistake by its line number.',
+		},
+		routes => [ '/recipes' ],
+	},
 	{
 		id    => 'alerts-panel',
 		part  => 'Save and share',
@@ -1349,7 +1398,7 @@ my @FAQ = (
 	},
 	{
 		question => 'My canvas does not show the new files in the folder.',
-		answer   => 'A canvas keeps the files it was saved with. Open the folder, click Combine selected again and save a new canvas. The manual\'s Cookbook has a script that updates one.',
+		answer   => 'A canvas keeps the files it was saved with. Make it from a recipe with data files instead, and click Run recipe again to read the folder afresh. The chapter Build canvases from a recipe shows how.',
 	},
 	{
 		question => 'I cannot find the controls on my text card.',
@@ -1400,6 +1449,14 @@ my @FAQ = (
 		question => 'Some words are not spelled the way I expected.',
 		answer   => 'The pages follow the language your browser asks for. English (United States) gets American spelling, such as color. Any other English gets British spelling, such as colour.',
 	},
+	{
+		question => 'My recipe made a second canvas instead of changing the first.',
+		answer   => 'A recipe changes only the canvases it made, found by the recipe name and the canvas name. Rename either one, and it makes a new canvas.',
+	},
+	{
+		question => 'My recipe cannot find a file.',
+		answer   => 'A path that does not start with / or ~ is read from the data folder. Write the whole path, or start it with ~/ for your home folder.',
+	},
 );
 
 my @GLOSSARY = (
@@ -1420,6 +1477,7 @@ my @GLOSSARY = (
 	{ term => 'CSV',         meaning => 'A text file with values separated by commas.' },
 	{ term => 'Data file',   meaning => 'A file with rows and columns that the program can read.' },
 	{ term => 'Delta',       meaning => 'Keep only the rows where two columns hold different values.' },
+	{ term => 'Recipe',      meaning => 'A short text that says which data to read and what canvases and files to make from it.' },
 	{ term => 'DMARC',       meaning => 'A rule a domain publishes so that mail services can spot mail that pretends to be from it. They send the owner reports.' },
 	{ term => 'Cross-filter', meaning => 'Click a bar or slice on a canvas, and the other cards show only the matching rows.' },
 	{ term => 'Duplicate',   meaning => 'A row that is exactly the same as another row.' },
@@ -1489,6 +1547,7 @@ my %ACTION_CHAPTERS = (
 	canvas_render  => 'canvas',
 	catalog_view   => 'catalog',
 	canvases_view  => 'canvas',
+	recipes_view   => 'recipes',
 	preferences    => 'preferences',
 	login_form     => 'log-in',
 );
@@ -1496,6 +1555,7 @@ my %ACTION_CHAPTERS = (
 my %EXEMPT_ROUTES = (
 	'/a/:id/visual/:n/:fmt'    => 'per-visual CSV/PNG download; not a navigable page',
 	'/api/analyses'            => 'JSON for the saved-canvas list',
+	'/api/recipes'             => 'JSON for the recipes behind the saved canvases, for scripts',
 	'/api/analyses/:id'        => 'JSON for one saved canvas',
 	'/api/analyses/:id/export' => 'JSON export of one saved canvas',
 	'/api/analyses/:id/alerts' => 'JSON for the limits and recent alerts in a canvas\'s Alerts panel',

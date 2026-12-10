@@ -45,7 +45,7 @@ use version ();
 # As many digits as a request parameter may have and still be exact in a Perl
 # number.  More than this is not a page number or a limit, it is someone probing.
 Readonly my $MAX_WHOLE_NUMBER_DIGITS => 15;
-Readonly my %ANALYSIS_KEYS => map { $_ => 1 } qw(id version created updated name datasets joins combines fields measures params visuals layout bookmarks hierarchies alerts);
+Readonly my %ANALYSIS_KEYS => map { $_ => 1 } qw(id version created updated name datasets joins combines fields measures params visuals layout bookmarks hierarchies alerts recipe);
 Readonly my $MAX_HISTOGRAM_BINS      => 200;
 
 # What a text card on a canvas may be styled with.  The fonts are ones browsers
@@ -112,6 +112,10 @@ Readonly my $REDIS_URL_RE  => qr{\Aredis://[^\s|]+\z}si;
 # mariadb_servers configuration.  A spec travels in URLs, links and saved
 # canvases, so it holds no address or password.  It has no '|', which also lets
 # it be the right side of a j= join.
+# A recipe longer than this is refused (Database::BI::Recipe says so too).
+Readonly my $RECIPE_MAX_BYTES  => 262_144;
+# The most files one "files" pattern in a recipe may name.
+Readonly my $RECIPE_MAX_FILES  => 1_000;
 Readonly my $MARIADB_SPEC_RE   => qr{\Amariadb:([A-Za-z_][A-Za-z0-9_]*)/([A-Za-z_][A-Za-z0-9_]*)\z};
 
 # A server with no table: lists its tables.
@@ -235,6 +239,15 @@ Readonly my %MESSAGES => (
 	error_text_card_colour      => 'A colour must be written #rrggbb',
 	error_text_card_align       => 'The alignment must be left, center or right',
 	error_text_card_options     => 'options must be given as an object',
+	error_recipe_body           => 'Send the recipe as JSON: { "recipe": "..." }',
+	error_recipe_stored         => 'recipe must be an object holding title, text and set',
+	error_recipe_table          => 'there is no table %s in the data folder',
+	error_recipe_file           => 'there is no file %s',
+	error_recipe_files_none     => 'no data file matches %s',
+	error_recipe_files_many     => '%s matches more than %d files',
+	error_recipe_url            => 'an address must start with http:// or https://',
+	error_recipe_mariadb        => '%s is not a MariaDB table: write SERVER/TABLE, naming a server in mariadb_servers',
+	error_recipe_spec           => '%s is not a spec: it starts table:, path:, url:, redis: or mariadb:',
 	error_text_card_columns     => 'A text card has no columns to change',
 	error_text_card_no_data     => 'A text card has no data to download',
 	error_visual_not_text       => 'Only a text card can be removed',
@@ -1109,6 +1122,7 @@ sub _crumb_label :Protected ($self, $url) {
 	}
 	return 'Catalog'  if $path eq '/catalog';
 	return 'Canvases' if $path eq '/canvases';
+	return 'Recipes'  if $path eq '/recipes';
 	return 'Tutorial' if $path eq '/tutorial';
 	return 'Preferences' if $path eq '/preferences';
 	return 'Log in'      if $path eq '/login';
@@ -5583,7 +5597,25 @@ sub _validate_analysis_parts :Protected ($self, $doc) {
 		my $aerr = _alerts_error($doc->{alerts});
 		return $aerr if $aerr;
 	}
+	if (defined $doc->{recipe}) {
+		return _message_text('error_recipe_stored') unless _stored_recipe_ok($doc->{recipe});
+	}
 	return undef;
+}
+
+# _stored_recipe_ok($recipe) -> $bool
+#
+# A canvas made by a recipe keeps it ({ title, text, set }), so Run recipe again
+# can make the canvas afresh.  Only that shape is kept: the text is run again,
+# so it must be text, and set holds plain values.
+sub _stored_recipe_ok {
+	my ($r) = @_;
+	return 0 unless ref $r eq 'HASH';
+	return 0 unless defined $r->{title} && !ref $r->{title} && length $r->{title};
+	return 0 unless defined $r->{text} && !ref $r->{text} && length($r->{text}) <= $RECIPE_MAX_BYTES;
+	return 0 if defined $r->{set} && ref $r->{set} ne 'HASH';
+	return 0 if grep { ref } values %{ $r->{set} // {} };
+	return 1;
 }
 
 # _analysis_to_url($self, \%analysis) -> $url_string_or_undef
@@ -5629,7 +5661,8 @@ sub analyses_list ($self) {
 	my @list = map {
 		my $a = $analyses->{$_};
 		{ id => $_, name => $a->{name}, datasets => $a->{datasets},
-		  updated => $a->{updated} }
+		  updated => $a->{updated},
+		  (ref $a->{recipe} eq 'HASH' && defined $a->{recipe}{title} ? (recipe => $a->{recipe}{title}) : ()) }
 	} sort keys %$analyses;
 	$self->render(json => { analyses => \@list });
 }
@@ -7757,6 +7790,8 @@ sub canvas_render ($self) {
 			title        => $a->{name},
 			canvas_id    => $id,
 			canvas_name  => $a->{name},
+			# The recipe that made this canvas, for Run recipe again.
+			canvas_recipe => (_stored_recipe_ok($a->{recipe}) ? $a->{recipe}{title} : ''),
 			# The other sites the Share panel's embed code works on.
 			embed_origins => [ Database::BI::_embed_frame_ancestors($self->app->config) ],
 			canvas_data_url  => ($self->_analysis_to_url($a) // ''),
@@ -15971,6 +16006,259 @@ sub canvases_view ($self) {
 		canvases_empty => 'There are no saved canvases yet. To make one, open a table and click New canvas..., or import a canvas from a file.',
 		language       => $language,
 	);
+}
+
+=head2 recipes_view
+
+C<GET /recipes> -- The recipe page: a box to type or load a recipe, Check and
+Run buttons, and the recipes behind the saved canvases, each with Edit and Run
+again.  The language is in L<Database::BI/RECIPES>.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+None.
+
+=head4 OUTPUT
+
+C<200> with the HTML page.
+
+=cut
+
+sub recipes_view ($self) {
+	my ($platform, $language) = $self->_resolve_template;
+	$self->render(
+		handler  => 'tt',
+		template => "$platform/$language/recipes",
+		format   => 'html',
+		title    => 'Recipes',
+		recipes  => [ map { { %$_, set_json => to_json($_->{set} // {}) } } @{ $self->_stored_recipes } ],
+		recipe_max_bytes => $RECIPE_MAX_BYTES,
+		language => $language,
+	);
+}
+
+=head2 recipes_api
+
+C<GET /api/recipes> -- The recipes the saved canvases were made by.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+None.
+
+=head4 OUTPUT
+
+  200 application/json
+    { "recipes": [ { "title", "text", "set": {...},
+                     "canvases": [ { "id", "name" }, ... ] }, ... ] }
+
+One entry per recipe name, holding the newest text that made one of its
+canvases, sorted by name.
+
+=cut
+
+sub recipes_api ($self) {
+	return $self->render(json => { recipes => $self->_stored_recipes });
+}
+
+# _stored_recipes($self) -> \@recipes   (see recipes_api)
+sub _stored_recipes :Protected ($self) {
+	my $analyses = $self->_read_analyses;
+	my %by;
+	for my $id (sort keys %$analyses) {
+		my $a = $analyses->{$id};
+		next unless ref $a eq 'HASH' && _stored_recipe_ok($a->{recipe});
+		my $r = $a->{recipe};
+		my $entry = $by{ $r->{title} } //= { title => $r->{title}, canvases => [], updated => -1 };
+		push @{ $entry->{canvases} }, { id => $id, name => $a->{name} // $id };
+		if (($a->{updated} // 0) > $entry->{updated}) {
+			@{$entry}{qw(text set updated)} = ($r->{text}, $r->{set} // {}, $a->{updated} // 0);
+		}
+	}
+	return [ map { delete $by{$_}{updated}; $by{$_} } sort { lc $a cmp lc $b } keys %by ];
+}
+
+=head2 recipes_run
+
+C<POST /api/recipes/run> -- Check or run a recipe.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+  application/json
+    {
+      "recipe": "recipe \"Sales\"\n...",   required; at most 256 KiB
+      "set":    { "folder": "/srv/x" },    optional; wins over the recipe's set lines
+      "dry":    true | false               optional; true checks and sends nothing
+    }
+
+=head4 OUTPUT
+
+  200 application/json   the result of Database::BI::Recipe's run, when it
+                         finished with no error
+  400 application/json   the same, with errors (a mistake in the recipe, or a
+                         step the server refused; steps before it stay done),
+                         or { "error" } when the body is not a recipe
+
+Each step goes through the route a browser would use (C</calc/save>,
+C</lookups/save>, C</api/analyses>, C<POST /export>, ...), in this process, with
+this request's session, so every check those routes make applies.
+
+=cut
+
+sub recipes_run ($self) {
+	my $body = eval { decode_json($self->req->body) };
+	return $self->render(json => { error => _message_text('error_recipe_body') }, status => 400)
+		unless ref $body eq 'HASH' && defined $body->{recipe} && !ref $body->{recipe};
+	my $set = ref $body->{set} eq 'HASH' ? $body->{set} : {};
+	my $result = run_recipe($self, $body->{recipe},
+		set => { map { $_ => $set->{$_} } grep { !ref $set->{$_} } keys %$set },
+		dry => $body->{dry} ? 1 : 0,
+	);
+	return $self->render(json => $result, status => ($result->{ok} ? 200 : 400));
+}
+
+=head2 run_recipe
+
+  my $result = Database::BI::Controller::Dashboard::run_recipe($c, $text, set => \%vars, dry => 0);
+
+A package function, not a route: C<POST /api/recipes/run> and
+C<script/bi-recipe> both call it.  It reads the recipe with
+L<Database::BI::Recipe> and runs it, sending each step through the
+application in this process (C<< $app->handler >>), with C<$c>'s cookies, so a
+logged-in request's session carries over.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+  $c     a controller of this application
+  $text  the recipe
+  set    hashref of variable values; optional
+  dry    boolean; optional
+
+=head4 OUTPUT
+
+The hashref C<Database::BI::Recipe::run> returns.
+
+=cut
+
+sub run_recipe {
+	my ($c, $text, %opt) = @_;
+	require Database::BI::Recipe;
+	my $recipe = Database::BI::Recipe->parse(text => $text // '', set => $opt{set} // {});
+	return $recipe->run(
+		send    => _recipe_sender($c),
+		resolve => sub { _recipe_source($c, $_[0]) },
+		formula => \&_calc_syntax_problem,
+		dry     => $opt{dry} ? 1 : 0,
+	);
+}
+
+# _recipe_sender($c) -> $code
+#
+# Sends one request through the application, in this process, and returns
+# ($status, $json, $body).  The Host is localhost, which every Host check
+# accepts; the session cookie is the caller's, so require_login lets through
+# exactly whom it let through for the recipe.
+sub _recipe_sender {
+	my ($c) = @_;
+	my $app    = $c->app;
+	my $cookie = $c->tx ? $c->req->headers->cookie : undef;
+	require Mojo::UserAgent;
+	my $ua = Mojo::UserAgent->new;
+	return sub {
+		my ($method, $path, %req) = @_;
+		# Accept-Encoding: Mojo::UserAgent asks for gzip unless told otherwise,
+		# and Buffer would compress the reply that nothing here unpacks.
+		my %headers = (
+			Host => 'localhost',
+			'Accept-Encoding' => 'identity',
+			(defined $cookie ? (Cookie => $cookie) : ()),
+			(defined $req{accept} ? (Accept => $req{accept}) : ()),
+		);
+		my @body = $req{form} ? (form => $req{form}) : $req{json} ? (json => $req{json}) : ();
+		my $tx = $ua->build_tx($method => "http://localhost$path" => \%headers => @body);
+		$app->handler($tx);
+		my $res  = $tx->res;
+		my $json = eval { $res->json };
+		return ($res->code, $json, $res->body);
+	};
+}
+
+# _recipe_path($c, $text) -> $absolute_path
+#
+# ~ is the home folder, and a path that is not absolute is in data_dir, so a
+# recipe means the same file whoever runs it and from wherever.
+sub _recipe_path {
+	my ($c, $text) = @_;
+	if ($text =~ m{\A~(?=/|\\|\z)(.*)\z}s) {
+		my $home = $ENV{HOME} // $ENV{USERPROFILE} // '';
+		return Mojo::File->new($home . $1)->to_string;
+	}
+	my $file = Mojo::File->new($text);
+	return $file->is_abs ? $file->to_string : _data_dir_for($c->app)->child($text)->to_string;
+}
+
+# _recipe_source($c, \%source) -> (\@specs, $error)
+#
+# Turns a recipe's data line into the specs the routes read.  A file is
+# refused outside file_roots here, as /open refuses it, and a pattern lists
+# only files inside them; the routes check every spec again when they read it.
+sub _recipe_source {
+	my ($c, $source) = @_;
+	my ($form, $value) = @{$source}{qw(form value)};
+
+	if ($form eq 'table') {
+		return (undef, sprintf(_message_text('error_recipe_table'), $value))
+			unless defined _table_stem(_data_dir_for($c->app), $value);
+		return (["table:$value"]);
+	}
+	if ($form eq 'url') {
+		return (undef, _message_text('error_recipe_url')) unless $value =~ m{\Ahttps?://}i;
+		return (["url:$value"]);
+	}
+	if ($form eq 'mariadb') {
+		return (undef, sprintf(_message_text('error_recipe_mariadb'), $value))
+			unless "mariadb:$value" =~ $MARIADB_SPEC_RE;
+		return (["mariadb:$value"]);
+	}
+	if ($form eq 'spec') {
+		return (["$value"]) if $value =~ m{\A(?:table|url|redis):}i || $value =~ $MARIADB_SPEC_RE;
+		if ($value =~ m{\Apath:(.+)\z}s) {
+			my ($file) = _split_path($1);
+			my $refusal = _outside_roots($c, $file);
+			return (undef, $refusal) if $refusal;
+			return ([$value]);
+		}
+		return (undef, sprintf(_message_text('error_recipe_spec'), $value));
+	}
+	if ($form eq 'file') {
+		my $path = _recipe_path($c, $value);
+		my $refusal = _outside_roots($c, $path);
+		return (undef, $refusal) if $refusal;
+		return (undef, sprintf(_message_text('error_recipe_file'), $path))
+			unless CORE::index($path, "\0") < 0 && -f $path;
+		return (['path:' . $path . (defined $source->{table} ? "#$source->{table}" : '')]);
+	}
+
+	# files: every data file the pattern matches, in name order, the first
+	# being the one fields and lookups are filed under.  No {a,b}: braces
+	# multiply, so a short pattern could ask for millions of names.
+	my $pattern = _recipe_path($c, $value);
+	require File::Glob;
+	my @files = grep {
+		CORE::index($_, "\0") < 0 && -f $_ && is_supported_file($_) && !_outside_roots($c, $_)
+	} File::Glob::bsd_glob($pattern, File::Glob::GLOB_NOSORT());
+	@files = sort @files;
+	return (undef, sprintf(_message_text('error_recipe_files_none'), $pattern)) unless @files;
+	return (undef, sprintf(_message_text('error_recipe_files_many'), $pattern, $RECIPE_MAX_FILES))
+		if @files > $RECIPE_MAX_FILES;
+	return ([ map { "path:$_" } @files ]);
 }
 
 # _share_secret($self) -> $secret_string

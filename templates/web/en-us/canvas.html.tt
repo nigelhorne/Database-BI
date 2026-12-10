@@ -1322,6 +1322,11 @@ button.ac-cs-chip-text:hover, button.ac-cs-chip-text:focus-visible { text-decora
 		<p class="ac-help" style="margin-top:0.6rem">Or keep the canvas as a file, which <a href="/canvases#cv-import">Import canvas</a> on the Canvases page reads back: <a id="share-export" href="/api/analyses/[% canvas_id | uri %]/export" download>Download as JSON</a>.</p>
 		<div class="ac-actions"><button type="button" id="share-close">Close</button></div>
 	</div>
+	[% IF canvas_recipe.length %]
+	<button id="btn-recipe-again" type="button" data-canvas-id="[% canvas_id | html %]"
+	        title="Run the recipe [% canvas_recipe | html %] again: its data, fields and cards are read afresh, so new files in its folder are included">&#x21BB; Run recipe again</button>
+	<span class="recipe-again-status" id="recipe-again-status" role="status" hidden></span>
+	[% END %]
 	<button id="btn-alerts" type="button"
 	        aria-haspopup="dialog" aria-expanded="false" aria-controls="alerts-panel"
 	        title="Set limits on the numbers in this canvas's data, check them, and see recent alerts">&#x1F514; Alerts&hellip;</button>
@@ -5502,5 +5507,52 @@ menu, so it reads without the menu being opened.</p>
 
 }());
 </script>
+[% IF canvas_recipe.length %]
+<script nonce="[% csp_nonce | html %]">
+// Run recipe again: the canvas keeps the recipe that made it, so running that
+// text again rebuilds this canvas (in place: the recipe finds it by name) from
+// the data as it is now, which takes in the files added since.
+(function () {
+	'use strict';
+	var btn = document.getElementById('btn-recipe-again');
+	var status = document.getElementById('recipe-again-status');
+	if (!btn) return;
+	function say(words, bad) {
+		status.textContent = words;
+		status.hidden = false;
+		status.style.color = bad ? 'var(--danger-fg, #c0392b)' : '';
+	}
+	btn.addEventListener('click', function () {
+		btn.disabled = true;
+		say('Running the recipe\u2026');
+		fetch('/api/analyses/' + encodeURIComponent(btn.getAttribute('data-canvas-id')), { headers: { Accept: 'application/json' } })
+			.then(function (res) { return res.json(); })
+			.then(function (doc) {
+				var r = doc && doc.recipe;
+				if (!r || !r.text) throw new Error('This canvas no longer has its recipe.');
+				return fetch('/api/recipes/run', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+					body: JSON.stringify({ recipe: r.text, set: r.set || {} })
+				});
+			})
+			.then(function (res) { return res.json(); })
+			.then(function (r) {
+				var errors = (r && (r.errors || (r.error ? [r.error] : []))) || [];
+				if (errors.length) {
+					btn.disabled = false;
+					say('The recipe stopped: ' + errors[0] + ' Open Recipes to change it.', true);
+					return;
+				}
+				location.reload();
+			})
+			.catch(function (e) {
+				btn.disabled = false;
+				say((e && e.message) || 'The recipe could not be run.', true);
+			});
+	});
+}());
+</script>
+[% END %]
 [% PROCESS "web/en/layouts/chart_export.html.tt" %]
 [%- END -%]
