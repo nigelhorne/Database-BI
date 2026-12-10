@@ -303,7 +303,9 @@ bar disables a window the data cannot answer.
 =item *
 
 B<Saved canvases> -- the "Save as Canvas" panel saves the current data
-configuration as a named multi-visual canvas (C</a/:id>).  Visuals are
+configuration as a named multi-visual canvas (C</a/:id>).  A view that stacks
+several files (Combine data, or Combine selected) keeps them all: the
+canvas's C<combines> lists every file after the first.  Visuals are
 arranged on a 12-column grid: drag a card by its header to any free cell
 (the header also takes focus, and the arrow keys move the card a cell at a
 time, Shift going to the edge), and resize it from the corner handle.  A
@@ -1112,6 +1114,9 @@ Returns C<{ analyses: [{id, name, datasets, updated}] }>.
 Creates a new analysis from a JSON request body.  Required fields: C<name>
 and C<datasets> (array; each entry must have a C<spec> starting with
 C<table:>, C<path:>, C<url:> or C<redis:>, or being C<mariadb:server/table>).
+An optional C<combines> array lists more specs whose rows are stacked under
+the first dataset, as C</combine> stacks its C<c=> sources; an entry that is
+not a spec is passed over.  Save as Canvas fills it from a stacked view.
 Returns C<201 { id, created: 1 }>.
 
 =item C<GET /api/analyses/:id>
@@ -2410,6 +2415,246 @@ C<script/database-bi> is the web application launcher: run with no arguments it
 starts the reloading development server, with the name of one database it does
 the same and shows that database, with a command word it runs that command, and C<hypnotoad script/database-bi> starts a preforking server (see
 L</SYNOPSIS>).
+
+=head1 COOKBOOK
+
+Worked examples: one real job each, from the files on disc to a finished
+canvas.  Every step uses a feature described above; the examples show how
+they fit together.
+
+=head2 Who is sending mail as your domain: DMARC reports
+
+Mail receivers such as Gmail and Outlook send the owner of a domain a daily
+DMARC I<aggregate report>: an XML file listing every address that sent mail
+claiming to be from the domain, how many messages, and whether they passed
+SPF and DKIM.  The C<dmarc-weekly.sh> and C<dmarc-report.pl> programs in
+L<Mail::Send::DKIM> fetch these reports, check them, and move each one into
+F<~/dmarc-archive>, named I<reporter>!I<domain>!I<begin>!I<end>F<.xml>:
+
+  google.com!example.org!1794355200!1794441599.xml
+  protection.outlook.com!example.org!1794528000!1794614400.xml
+
+This example turns that folder into one canvas that answers three
+questions -- who is spoofing which of your domains, where the spoofers are, and
+how it is changing over time -- and a few more besides.
+
+=head3 1. The columns of a report
+
+Each report opens as a table with no conversion.  Its repeating C<record>
+element is a row, and every value is a column named after the path to it, so
+the report's own details repeat on every row:
+
+  report_metadata_org_name          who sent the report (google.com)
+  report_metadata_date_range_begin  the day it covers, in epoch seconds
+  policy_published_domain           your domain, as the policy names it
+  policy_published_p, _pct          the policy: none, quarantine or reject
+  row_source_ip                     the address the mail came from
+  row_count                         how many messages, from that address
+  row_policy_evaluated_dkim         pass or fail, aligned with the From domain
+  row_policy_evaluated_spf          pass or fail, aligned with the From domain
+  row_policy_evaluated_disposition  what the receiver did: none, quarantine, reject
+  identifiers_header_from           the domain in the message's From: line
+  auth_results_spf_result           SPF's own result (softfail, pass ...)
+
+Reporters do not send the same fields: Microsoft adds the envelope addresses,
+Google the contact details.  When reports are stacked, a column one reporter
+lacks is blank in its rows.
+
+=head3 2. One table from the whole folder
+
+Days are what a trend is made of, and reports cover whole days in UTC.  So
+that a report lands on its own day rather than the day before, set the time
+zone in F<database_bi.conf> (see L</Time zones>) and restart:
+
+  time_zone => 'UTC',
+
+On the home page, click B<Browse your files> and go to F<~/dmarc-archive>.
+Click B<Select all>, then B<Combine selected>.  Every report is now one table,
+with a C<source_file> column naming the file each row came from.  The same
+table as a URL is C</combine> with the first report as C<l=> and every other
+as C<c=>:
+
+  /combine?l=path:/home/you/dmarc-archive/google.com!...xml
+          &c=path:/home/you/dmarc-archive/protection.outlook.com!...xml
+          &c=...&srccol=source_file
+
+=head3 3. Two calculated columns
+
+A message passes DMARC when either its aligned DKIM or its aligned SPF check
+passes.  On the stacked table, open B<Calc fields>, and save two fields:
+
+  dmarc  if(row_policy_evaluated_dkim = 'pass', 'pass',
+            if(row_policy_evaluated_spf = 'pass', 'pass', 'fail'))
+  day    span(report_metadata_date_range_begin, '1d')
+
+C<dmarc> is C<fail> for mail that claimed your domain and could not prove it:
+the spoofing.  C<day> turns the epoch seconds into a date such as
+C<2026-11-12>, so charts can bucket by day.  Saved fields are filed under the
+first report in the stack, so every view and canvas that starts from it has
+them.
+
+=head3 4. Where each address is
+
+Database::BI does not know where an IP address is, so a stored lookup (see
+L</Stored lookups>) adds it.  The lookup file has one row per address.  This
+script makes it from two free sources: the place from DB-IP's I<IP to City
+Lite> file (download F<dbip-city-lite-YYYY-MM.csv.gz> from
+L<https://db-ip.com/db/download/ip-to-city-lite>; licensed CC BY 4.0, so
+credit DB-IP if you publish a map made with it), and the network that owns
+the address from C<whois>:
+
+  #!/usr/bin/env perl
+  # dmarc-ip-lookup DBIP-CSV.gz REPORT.xml... > ip-places.csv
+  use strict;
+  use warnings;
+  use Socket qw(inet_pton AF_INET AF_INET6);
+  use Text::CSV;
+
+  my $dbip = shift or die "usage: $0 dbip-city-lite.csv.gz report.xml...\n";
+  my %ip;
+  for my $file (@ARGV) {
+      open(my $fh, '<', $file) or die "$file: $!\n";
+      local $/;
+      my $xml = <$fh>;
+      $ip{$1} = {} while($xml =~ /<source_ip>\s*([^<\s]+)\s*</g);
+  }
+  # Reports come from strangers: keep only what parses as an address.
+  # Packed addresses compare as strings within one family.
+  my %packed;
+  for my $addr (keys %ip) {
+      my $p = inet_pton($addr =~ /:/ ? AF_INET6 : AF_INET, $addr);
+      if(defined $p) { $packed{$addr} = $p } else { delete $ip{$addr} }
+  }
+  my $csv = Text::CSV->new({ binary => 1, eol => "\n" });
+  open(my $in, '-|', 'gzip', '-dc', $dbip) or die "$dbip: $!\n";
+  while(my $r = $csv->getline($in)) {
+      my ($from, $to, undef, $country, $region, $city, $lat, $lon) = @{$r};
+      my $family = $from =~ /:/ ? AF_INET6 : AF_INET;
+      my ($lo, $hi) = (inet_pton($family, $from), inet_pton($family, $to));
+      for my $addr (grep { length($packed{$_}) == length($lo) } keys %packed) {
+          next if $packed{$addr} lt $lo || $packed{$addr} gt $hi;
+          @{$ip{$addr}}{qw(country region city latitude longitude)}
+              = ($country, $region, $city, $lat, $lon);
+      }
+  }
+  for my $addr (keys %ip) {
+      my ($org, $net) = ('', '');
+      open(my $whois, '-|', 'whois', $addr) or next;    # no shell
+      while(<$whois>) {
+          $org ||= $1 if /^(?:OrgName|org-name):\s*(.+?)\s*$/i;
+          $net ||= $1 if /^netname:\s*(.+?)\s*$/i;
+      }
+      close $whois;
+      $ip{$addr}{owner} = $org || $net;
+      sleep 1;    # be gentle with the registries
+  }
+  my @cols = qw(ip country region city latitude longitude owner);
+  $csv->print(\*STDOUT, \@cols);
+  $csv->print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %ip;
+
+Run it with the output under C<data_dir> (a lookup file must be there):
+
+  dmarc-ip-lookup dbip-city-lite-2026-12.csv.gz ~/dmarc-archive/*.xml \
+      > data/lookups/ip-places.csv
+
+It reads the 80 MB file once, so it takes a minute or two, plus a second an
+address for C<whois>.  Take the place from the City Lite file, not from
+C<whois>: C<whois> gives the country the network is I<registered> in, so a
+cloud server in Frankfurt shows as C<US> because its owner is American.
+
+On the stacked table, open B<Lookups>, and save one named C<places>: file
+C<lookups/ip-places.csv>, key C<ip>, column C<row_source_ip>.  Every row gains
+C<country>, C<region>, C<city>, C<latitude>, C<longitude> and C<owner>.
+
+=head3 5. The canvas
+
+Click B<New canvas>, name it, and open it.  Then add each card with B<Add
+visual> (or open the chart from the table and add it from there), filtered on
+C<dmarc> = C<fail> except where the list says otherwise:
+
+  Card                              Kind     Columns
+  Spoofed messages by domain        bar      cat identifiers_header_from,
+                                             value row_count
+  Who spoofs which domain           heatmap  x identifiers_header_from,
+                                             y owner, value row_count
+  Where the spoofing comes from     map      lat latitude, lon longitude,
+                                             size row_count; boundaries:
+                                             country, coloured by row_count
+  Messages a day, pass and fail     stacked  cat day, series dmarc,
+    (no filter)                              value row_count
+  Spoofed messages a day,           line     x day, y row_count (Sum),
+    by reporter                              series report_metadata_org_name
+  Networks sending as you           treemap  group owner, size row_count
+  Spoofed messages by country       bar      cat country, value row_count
+  What receivers did with it        pie      cat row_policy_evaluated_disposition,
+                                             value row_count
+  Campaigns and one-offs            heatmap  x day, y owner, value row_count
+  Mail that passed (dmarc = pass)   table    day, report_metadata_org_name,
+                                             row_source_ip, owner, city,
+                                             row_count
+
+Clicking a bar, a slice or a tile filters every other card to it: click a
+network in the treemap to see which domains it forged, on which days, and
+where its servers are.  The map's country outlines need
+C<map_geocode_online> (on by default): they come from OpenStreetMap, which is
+sent each marker's rounded position, never the address.
+
+=head3 6. Reading it
+
+=over 4
+
+=item * Mail that passed should all be yours
+
+The I<Mail that passed> table should list only the servers you send from.
+Anything else there is either a service you forgot (a newsletter or a ticket
+system sending as you) or a sign that a key or a password has leaked.
+
+=item * Failing is not always spoofing
+
+A mailing list or a forward can break both checks on genuine mail.  An
+address that sends a handful of messages, from a mail provider, on the same
+days you sent to a list, is probably that.  Hundreds of messages from cloud
+servers are not.
+
+=item * Is the policy doing its job?
+
+I<What receivers did with it> is the share of spoofed mail quarantined or
+rejected.  With C<p=none> it is all C<none>: receivers report, but deliver.
+With C<pct> below 100, only that share is acted on.
+
+=item * Campaigns and one-offs
+
+In I<Campaigns and one-offs>, a network with a run of days is a campaign; a
+single cell is a one-off.  Two reporters showing the same address on the same
+day are one run of mail reaching both.
+
+=item * Quiet is not always good news
+
+A reporter that stops sending looks like a quiet week.  The I<by reporter>
+line shows when one stops.
+
+=back
+
+=head3 7. Keeping it up to date
+
+A canvas keeps the list of files it was saved with, so next week's reports
+are not on it until you add them.  This replaces the list with every report in
+the folder, keeping the first (under which the fields and the lookup are
+filed); give it the canvas's id, the last part of its address C</a/:id>:
+
+  perl -MMojo::UserAgent -MMojo::File -E '
+      my ($id, $dir) = @ARGV;
+      my $ua  = Mojo::UserAgent->new;
+      my $url = "http://127.0.0.1:3000/api/analyses/$id";
+      my $first = $ua->get($url)->result->json->{datasets}[0]{spec} =~ s/^path://r;
+      my @more = map { "path:$_" } grep { $_ ne $first }
+          Mojo::File->new($dir)->list->grep(qr/\.xml\z/)->sort->each;
+      say $ua->patch($url => json => { combines => \@more })->result->code;
+  ' ID ~/dmarc-archive
+
+With C<password_hash> set the API needs a login, so run it from a browser
+session instead: open the folder and B<Combine selected> again, then save a
+new canvas.  Run C<dmarc-ip-lookup> again too, or new addresses have no place.
 
 =head1 COMMON PITFALLS
 

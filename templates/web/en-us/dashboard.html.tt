@@ -6307,7 +6307,13 @@ function biModelPost(url, body, errEl, done) {
     var encode = table.columns.length ? { columns: table.columns } : {};
     var visuals = [{ kind: 'table', encode: encode, title: table.title }];
 
-    return { name: name, datasets: datasets, joins: joins, visuals: visuals };
+    // Files stacked under this one (Combine data, or Browse's Combine
+    // selected) go with it; a c= that is not a source is a calculated field.
+    var combines = params.getAll('c').filter(function (c) {
+      return /^(?:path|table|url|redis|mariadb):/i.test(c);
+    });
+
+    return { name: name, datasets: datasets, joins: joins, combines: combines, visuals: visuals };
   }
 
   nameInp.addEventListener('input', function() {

@@ -30,6 +30,7 @@
 			<a href="canvas.html">Canvases</a>
 			<a href="data.html">Data</a>
 			<a href="api.html" aria-current="page">API</a>
+			<a href="cookbook.html">Cookbook</a>
 			<a href="install.html">Install</a>
 		</nav>
 	</div>
@@ -70,7 +71,7 @@
 		</tr>
 		<tr>
 			<td><code>POST /api/analyses</code></td>
-			<td>Creates one. Needs <code>name</code> and <code>datasets</code>; each dataset needs a <code>spec</code> starting <code>table:</code>, <code>path:</code>, <code>url:</code> or <code>redis:</code>, or being <code>mariadb:server/table</code>.</td>
+			<td>Creates one. Needs <code>name</code> and <code>datasets</code>; each dataset needs a <code>spec</code> starting <code>table:</code>, <code>path:</code>, <code>url:</code> or <code>redis:</code>, or being <code>mariadb:server/table</code>. An optional <code>combines</code> lists more specs whose rows are stacked under the first dataset (the files of a Combine view); an entry that is not a spec is passed over.</td>
 			<td><code>201 { id, created: 1 }</code></td>
 		</tr>
 		<tr>

@@ -89,6 +89,8 @@ Readonly my $EXT_RE        => do { my $p = join '|', @SUPPORTED_EXT; qr/\.(?:$p)
 # without an unhandled croak.
 # srccol=: the name of the column that says which file a stacked row came from.
 Readonly my $SOURCE_COL_RE => qr/\A[A-Za-z_][A-Za-z0-9_]{0,63}\z/;
+# A canvas's combines entry: a source spec, as a view's stacked c= is.
+Readonly my $CANVAS_COMBINE_RE => qr/\A(?:path|table|url|redis|mariadb):/i;
 Readonly my $TABLE_NAME_RE => qr/\A[A-Za-z_][A-Za-z0-9_]*\z/;
 
 # URL spec pattern shared by _open_spec and _spec_to_url.
@@ -6287,7 +6289,8 @@ sub _cross_filter_source {
 
 # _build_canvas_pipeline($self, \%analysis) -> ($src, $records, \@cols) or ()
 #
-# Opens the first dataset from a saved analysis and chains any declared joins.
+# Opens the first dataset from a saved analysis, chains any declared joins and
+# stacks any combines (source specs) under the result.
 # Returns the base pipeline triple for _render_visual_html.
 # Returns an empty list on any error so canvas_render can respond 422.
 # _canvas_render_context($self, \%analysis, $query) -> \%ctx | { error, status }
@@ -6414,6 +6417,27 @@ sub _build_canvas_pipeline :Protected ($self, $analysis) {
 	return () if $@;
 	$records //= [];
 	my @columns = _get_columns($src, $records);
+
+	# Stack the canvas's combines under the rows, as /combine stacks its c=
+	# sources: a canvas saved from a stacked view (a folder of reports) must
+	# show every file, not the first.  Anything that is not a source spec is
+	# passed over, and _open_spec applies file_roots to each.
+	my @stack = grep { defined && !ref && /$CANVAS_COMBINE_RE/ } @{ $analysis->{combines} // [] };
+	if (@stack) {
+		my @sources = ([$records, \@columns, $left_spec]);
+		for my $cspec (@stack) {
+			my ($csrc, $clabel) = $self->_open_spec($cspec);
+			next unless $csrc;
+			my $crecs = eval { $csrc->fetch_all };
+			next unless ref $crecs eq 'ARRAY';
+			push @sources, [$crecs, [ _get_columns($csrc, $crecs) ], $clabel];
+		}
+		if (@sources > 1) {
+			($records, my $new_cols) = _combine_tables(\@sources);
+			@columns = @$new_cols;
+			$src = undef;	# a union has no single source to aggregate in SQL
+		}
+	}
 
 	return ($src, $records, \@columns);
 }

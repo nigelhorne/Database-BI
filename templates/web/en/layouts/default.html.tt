@@ -1842,8 +1842,8 @@
     return vis;
   }
 
-  /* A new canvas starts with this chart and the same datasets and joins as the
-     page it was made from. */
+  /* A new canvas starts with this chart and the same datasets, joins and
+     stacked files as the page it was made from. */
   function buildNewAnalysis(name) {
     var p = new URLSearchParams(window.location.search);
     var l = p.get('l') || '';
@@ -1862,7 +1862,11 @@
       }
     });
 
-    return { name: name, datasets: datasets, joins: joins, visuals: [buildVisualSpec()] };
+    var combines = p.getAll('c').filter(function (c) {
+      return /^(?:path|table|url|redis|mariadb):/i.test(c);
+    });
+
+    return { name: name, datasets: datasets, joins: joins, combines: combines, visuals: [buildVisualSpec()] };
   }
 
   function loadAnalyses() {

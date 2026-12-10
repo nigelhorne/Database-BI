@@ -1054,6 +1054,49 @@ my @CHAPTERS = (
 	},
 
 	# ---------------------------------------------------------------
+	# Cookbook: one real job each, from the files to a canvas.  The
+	# full recipe, with the lookup script, is the POD's COOKBOOK.
+	# ---------------------------------------------------------------
+	{
+		id    => 'dmarc',
+		part  => 'Cookbook',
+		title => 'See who is sending mail as your domain',
+		lead  => 'DMARC reports say who sent mail that claimed to be from your domain. One canvas shows who, where and when.',
+		steps => [
+			'Mail services such as Gmail send a domain\'s owner a daily DMARC report, an XML file. Keep them in one folder.',
+			'The Mail::Send::DKIM programs do this for you. They move each report into the dmarc-archive folder in your home folder.',
+			'Ask whoever runs the program to set time_zone to UTC. Reports cover whole days in UTC, so each one then lands on its own day.',
+			'On the home page, click Browse your files. Open the dmarc-archive folder.',
+			'Click Select all, then Combine selected. Every report is now one table, one row for each sending address.',
+			'Click Calc fields... and save a column named dmarc. The formula is in the box below.',
+			'Save a second column named day, with the formula span(report_metadata_date_range_begin, \'1d\'). It turns the report\'s time into a date.',
+			'The program cannot tell where an address is by itself. Ask whoever runs it for the ip-places lookup file; the manual\'s Cookbook says how to make it.',
+			'Click Lookups... and save a lookup named places. Use file lookups/ip-places.csv, key ip and column row_source_ip.',
+			'Each row now has a country, a city, a latitude, a longitude and the owner of the network.',
+			'Click New canvas..., type a name such as DMARC, and click Save. Open the canvas.',
+			'Add a bar chart of row_count by identifiers_header_from, with the filter dmarc equals fail. It shows which domains are forged.',
+			'Add a heatmap with identifiers_header_from across and owner down, summing row_count. It shows who forges which domain.',
+			'Add a map with latitude, longitude and size row_count, and country boundaries. It shows where the forged mail comes from.',
+			'Add a stacked bar chart: category day, series dmarc, value row_count. It shows good and forged mail each day.',
+			'Add a line chart of row_count by day, one line for each report_metadata_org_name. It shows the trend, and a reporter that goes quiet.',
+			'Add a table of the rows where dmarc equals pass. It should list only your own mail servers.',
+		],
+		tip   => 'The dmarc formula: if(row_policy_evaluated_dkim = \'pass\', \'pass\', if(row_policy_evaluated_spf = \'pass\', \'pass\', \'fail\')). A canvas keeps the files it was saved with, so add new reports later.',
+		walkthrough => {
+			title => 'Walk through: follow one sender',
+			intro => 'This example starts on the DMARC canvas. Add a treemap of row_count by owner first.',
+			steps => [
+				{ do => 'Click the biggest tile in the treemap.', see => 'Every other card shows only that network: its domains, its days and its places on the map.' },
+				{ do => 'Look at the heatmap of days.', see => 'A run of days is a campaign. One cell alone is a one-off.' },
+				{ do => 'Look at the pie of row_policy_evaluated_disposition.', see => 'It shows how much forged mail was put in spam or refused, and how much was delivered.' },
+				{ do => 'Click Clear on the filter chip.', see => 'Every card shows all the senders again.' },
+			],
+			result => 'You found who forged your domain, from where and on which days, without changing a report.',
+		},
+		routes => [],
+	},
+
+	# ---------------------------------------------------------------
 	# For maintainers
 	# ---------------------------------------------------------------
 	{
@@ -1301,6 +1344,10 @@ my @FAQ = (
 		answer   => 'A colour that you pick stays the same in both themes. Tick Follow the theme, or give the card a background colour too.',
 	},
 	{
+		question => 'My canvas does not show the new files in the folder.',
+		answer   => 'A canvas keeps the files it was saved with. Open the folder, click Combine selected again and save a new canvas. The manual\'s Cookbook has a script that updates one.',
+	},
+	{
 		question => 'I cannot find the controls on my text card.',
 		answer   => 'The card hides its frame and header until you point at it. Point at the text, or double-click it to open its settings.',
 	},
@@ -1369,6 +1416,7 @@ my @GLOSSARY = (
 	{ term => 'CSV',         meaning => 'A text file with values separated by commas.' },
 	{ term => 'Data file',   meaning => 'A file with rows and columns that the program can read.' },
 	{ term => 'Delta',       meaning => 'Keep only the rows where two columns hold different values.' },
+	{ term => 'DMARC',       meaning => 'A rule a domain publishes so that mail services can spot mail that pretends to be from it. They send the owner reports.' },
 	{ term => 'Cross-filter', meaning => 'Click a bar or slice on a canvas, and the other cards show only the matching rows.' },
 	{ term => 'Duplicate',   meaning => 'A row that is exactly the same as another row.' },
 	{ term => 'Export',      meaning => 'Write the rows that you see to a new file.' },
