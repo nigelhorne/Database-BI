@@ -58,6 +58,9 @@
 	box-sizing: border-box;
 	padding: 0.5rem 0.75rem;
 }
+/* A web address in the text is a link (a credit, say); it keeps the color the
+ * card chose and is told apart by its underline. */
+.text-card-text a { color: inherit; text-decoration: underline; }
 /* The frame and header come back when the card is pointed at or has focus, and
  * the header sits above the card so it never covers the words. */
 .text-card-plain {
@@ -1238,7 +1241,7 @@ button.ac-cs-chip-text:hover, button.ac-cs-chip-text:focus-visible { text-decora
 	        title="Add a title, an explanation or a label to this canvas">&#x2295; Add text</button>
 	<div class="ac-panel tx-panel" id="tx-panel" role="dialog" aria-labelledby="tx-heading" hidden>
 		<h3 id="tx-heading">Add text</h3>
-		<p class="ac-help">Plain text, for a title or an explanation. Move and size it like any other card.</p>
+		<p class="ac-help">Plain text, for a title, an explanation or a credit; a web address becomes a link. Move and size it like any other card.</p>
 		<form id="tx-form">
 			<label class="ac-field">Text
 				<textarea id="tx-text" rows="4" maxlength="[% text_max_chars %]"></textarea>

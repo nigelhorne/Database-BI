@@ -3,7 +3,7 @@ package Database::BI::Tutorial;
 use strict;
 use warnings;
 
-our $VERSION = '0.025.1';
+our $VERSION = '0.026.0';
 
 # ---------------------------------------------------------------------------
 # The tutorial that the application shows at GET /tutorial.
@@ -937,7 +937,7 @@ my @CHAPTERS = (
 			'Change what you want and click Save text. The card shows each change as you make it, and Cancel puts it back.',
 			'To remove the card, double-click the text, click Remove card and confirm.',
 		],
-		tip   => 'Text is shown exactly as you type it, so HTML tags and Markdown appear as ordinary characters. A filter never changes a text card, because a text card reads no data.',
+		tip   => 'Text is shown exactly as you type it, so HTML tags and Markdown appear as ordinary characters. A web address that starts with http:// or https:// becomes a link, which opens in a new tab. A filter never changes a text card, because a text card reads no data.',
 		table => {
 			caption => 'What you can choose for a text card',
 			head    => [ 'Setting', 'What it does' ],
@@ -1080,6 +1080,10 @@ my @CHAPTERS = (
 			'Add a stacked bar chart: category day, series dmarc, value row_count. It shows good and forged mail each day.',
 			'Add a line chart of row_count by day, one line for each report_metadata_org_name. It shows the trend, and a reporter that goes quiet.',
 			'Add a table of the rows where dmarc equals pass. It should list only your own mail servers.',
+			'The places come from DB-IP, whose free licence asks you to credit them with a link. Click Add text in the canvas toolbar.',
+			'Type IP Geolocation by DB-IP: https://db-ip.com (CC BY 4.0). A web address in a text card becomes a link.',
+			'Choose size 9, Right and Italic, and keep Hide the frame until pointed at. Click Add to canvas.',
+			'Drag the credit under the map. Shared and embedded copies of the canvas show it too.',
 		],
 		tip   => 'The dmarc formula: if(row_policy_evaluated_dkim = \'pass\', \'pass\', if(row_policy_evaluated_spf = \'pass\', \'pass\', \'fail\')). A canvas keeps the files it was saved with, so add new reports later.',
 		walkthrough => {

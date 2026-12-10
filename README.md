@@ -4,7 +4,7 @@ Database::BI - Web-based Business Intelligence viewer for data files
 
 ## Version
 
-0.025.1
+0.026.0
 
 ## Description
 
@@ -143,7 +143,7 @@ opened.  Each move is announced -- the column and row the
 card landed in, and any card the move pushed down -- and saved as you go.  The whole position and size is
 saved with the canvas, so a card put in row 4 stays in row 4 rather than
 being packed up the page.  **Add text** in the toolbar adds a card of plain
-text, for a title or an explanation, with a font, a size in points, colours and
+text, for a title, an explanation or a credit (a web address in it is a link), with a font, a size in points, colours and
 an alignment of its own; it can hide its frame and header until it is pointed
 at, and a row holding only one-row text cards is as tall as its text.  Double-click the text, or use **Edit text**, to change it or
 to remove the card.  **Add current view** in the toolbar appends another
@@ -2411,7 +2411,7 @@ Database::BI does not know where an IP address is, so a stored lookup (see
 script makes it from two free sources: the place from DB-IP's _IP to City
 Lite_ file (download `dbip-city-lite-YYYY-MM.csv.gz` from
 [https://db-ip.com/db/download/ip-to-city-lite](https://db-ip.com/db/download/ip-to-city-lite); licensed CC BY 4.0, so
-credit DB-IP if you publish a map made with it), and the network that owns
+credit DB-IP on the canvas: see step 6), and the network that owns
 the address from `whois`:
 
 ```perl
@@ -2516,7 +2516,27 @@ where its servers are.  The map's country outlines need
 `map_geocode_online` (on by default): they come from OpenStreetMap, which is
 sent each marker's rounded position, never the address.
 
-#### 6. Reading It
+#### 6. Credit DB-IP
+
+DB-IP's Lite files are free under the Creative Commons Attribution 4.0
+licence, which asks that anything showing their results credits DB-IP with a
+link to [https://db-ip.com](https://db-ip.com).  A text card does it.  Click **Add text** in the
+canvas toolbar and type:
+
+```
+IP Geolocation by DB-IP: https://db-ip.com (CC BY 4.0)
+```
+
+A web address in a text card becomes a link when the card is saved.  Choose a
+small size (9 points), _Right_ alignment and _Italic_; leave _Follow the
+theme_ ticked so the credit can be read in light and dark, and _Hide the frame
+until pointed at_, so it reads as a caption.  Click **Add to canvas**, then drag
+the card under the map and narrow it to the map's width.  It is part of the
+canvas, so a shared link and an embedded copy carry it too.
+
+Owner names from `whois` need no credit.
+
+#### 7. Reading It
 
 - Mail that passed should all be yours
 
@@ -2548,7 +2568,7 @@ sent each marker's rounded position, never the address.
     A reporter that stops sending looks like a quiet week.  The _by reporter_
     line shows when one stops.
 
-#### 7. Keeping It Up to Date
+#### 8. Keeping It Up to Date
 
 A canvas keeps the list of files it was saved with, so next week's reports
 are not on it until you add them.  This replaces the list with every report in

@@ -145,8 +145,8 @@ day    span(report_metadata_date_range_begin, '1d')</code></pre>
 	<a href="data.html#lookups">stored lookup</a> adds it. The lookup file has
 	one row per address. This script makes it from two free sources: the place
 	from DB-IP&rsquo;s <a href="https://db-ip.com/db/download/ip-to-city-lite">IP
-	to City Lite</a> file (licensed CC BY 4.0, so credit DB-IP if you publish a
-	map made with it), and the network that owns the address from
+	to City Lite</a> file (licensed CC BY 4.0, so
+	<a href="#dmarc-credit">credit DB-IP</a> on the canvas), and the network that owns the address from
 	<code>whois</code>:
 </p>
 <pre><code>#!/usr/bin/env perl
@@ -249,7 +249,27 @@ $csv-&gt;print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %
 	rounded position, never the address.
 </p>
 
-<h3 id="dmarc-reading">6. Reading it</h3>
+<h3 id="dmarc-credit">6. Credit DB-IP</h3>
+<p>
+	DB-IP&rsquo;s Lite files are free under the Creative Commons Attribution 4.0
+	licence, which asks that anything showing their results credits DB-IP with a
+	link to <a href="https://db-ip.com">db-ip.com</a>. A
+	<a href="canvas.html#text">text card</a> does it. Click
+	<strong>Add text</strong> in the canvas toolbar and type:
+</p>
+<pre><code>IP Geolocation by DB-IP: https://db-ip.com (CC BY 4.0)</code></pre>
+<p>
+	A web address in a text card becomes a link when the card is saved. Choose
+	a small size (9 points), <em>Right</em> alignment and <em>Italic</em>; leave
+	<em>Follow the theme</em> ticked so the credit can be read in light and dark,
+	and <em>Hide the frame until pointed at</em>, so it reads as a caption. Click
+	<strong>Add to canvas</strong>, then drag the card under the map and narrow
+	it to the map&rsquo;s width. It is part of the canvas, so a shared link and
+	an embedded copy carry it too. Owner names from <code>whois</code> need no
+	credit.
+</p>
+
+<h3 id="dmarc-reading">7. Reading it</h3>
 <dl class="spec">
 	<dt>Mail that passed should all be yours</dt>
 	<dd>The <em>Mail that passed</em> table should list only the servers you
@@ -273,7 +293,7 @@ $csv-&gt;print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %
 	<em>by reporter</em> line shows when one stops.</dd>
 </dl>
 
-<h3 id="dmarc-refresh">7. Keeping it up to date</h3>
+<h3 id="dmarc-refresh">8. Keeping it up to date</h3>
 <p>
 	A canvas keeps the list of files it was saved with, so next week&rsquo;s
 	reports are not on it until you add them. This replaces the list with every

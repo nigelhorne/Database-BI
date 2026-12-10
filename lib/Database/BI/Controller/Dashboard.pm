@@ -3,7 +3,7 @@ package Database::BI::Controller::Dashboard;
 use strict;
 use warnings;
 
-our $VERSION = '0.025.1';
+our $VERSION = '0.026.0';
 
 use Mojo::Base 'Mojolicious::Controller', -strict, -signatures;
 
@@ -6179,6 +6179,13 @@ sub _text_card_markup {
 	$text =~ s/^ /&#160;/mg;
 	$text =~ s/ (?= )/&#160;/g;
 	$text =~ s/\n/<br>/g;
+
+	# A web address is a link, so a credit can point where its licence asks
+	# (DB-IP's CC BY wants a link to db-ip.com).  It is found in the escaped
+	# text: an address holds no space or '<', and its only '&' is '&amp;', so
+	# '&#160;', '&#39;' and '<br>' end it.  Closing punctuation stays outside.
+	$text =~ s{\b(https?://(?:[^\s<>"&]|&amp;)+?)(?=[.,;:!?)\]]*(?:[\s<"]|&(?!amp;)|\z))}
+		{<a href="$1" rel="noopener" target="_blank">$1</a>}g;
 
 	return qq{<div class="text-card-text"$style>$text</div>};
 }

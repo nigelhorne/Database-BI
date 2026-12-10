@@ -21,8 +21,8 @@ use Database::BI::Model::DataSource;
 use Database::BI::Tutorial;
 
 # version->declare here alone: this is VERSION_FROM, and with it MakeMaker
-# writes 0.025.1 into META; a plain dotted string becomes v0.025.1 there.
-use version; our $VERSION = version->declare('0.025.1');
+# writes 0.026.0 into META; a plain dotted string becomes v0.026.0 there.
+use version; our $VERSION = version->declare('0.026.0');
 
 # The roadmap after 0.021.0, from its gap analysis (2026-11-06).
 #
@@ -135,7 +135,7 @@ Database::BI - Web-based Business Intelligence viewer for data files
 
 =head1 VERSION
 
-0.025.1
+0.026.0
 
 =head1 DESCRIPTION
 
@@ -317,7 +317,7 @@ opened.  Each move is announced -- the column and row the
 card landed in, and any card the move pushed down -- and saved as you go.  The whole position and size is
 saved with the canvas, so a card put in row 4 stays in row 4 rather than
 being packed up the page.  B<Add text> in the toolbar adds a card of plain
-text, for a title or an explanation, with a font, a size in points, colours and
+text, for a title, an explanation or a credit (a web address in it is a link), with a font, a size in points, colours and
 an alignment of its own; it can hide its frame and header until it is pointed
 at, and a row holding only one-row text cards is as tall as its text.  Double-click the text, or use B<Edit text>, to change it or
 to remove the card.  B<Add current view> in the toolbar appends another
@@ -2500,7 +2500,7 @@ L</Stored lookups>) adds it.  The lookup file has one row per address.  This
 script makes it from two free sources: the place from DB-IP's I<IP to City
 Lite> file (download F<dbip-city-lite-YYYY-MM.csv.gz> from
 L<https://db-ip.com/db/download/ip-to-city-lite>; licensed CC BY 4.0, so
-credit DB-IP if you publish a map made with it), and the network that owns
+credit DB-IP on the canvas: see step 6), and the network that owns
 the address from C<whois>:
 
   #!/usr/bin/env perl
@@ -2599,7 +2599,25 @@ where its servers are.  The map's country outlines need
 C<map_geocode_online> (on by default): they come from OpenStreetMap, which is
 sent each marker's rounded position, never the address.
 
-=head3 6. Reading it
+=head3 6. Credit DB-IP
+
+DB-IP's Lite files are free under the Creative Commons Attribution 4.0
+licence, which asks that anything showing their results credits DB-IP with a
+link to L<https://db-ip.com>.  A text card does it.  Click B<Add text> in the
+canvas toolbar and type:
+
+  IP Geolocation by DB-IP: https://db-ip.com (CC BY 4.0)
+
+A web address in a text card becomes a link when the card is saved.  Choose a
+small size (9 points), I<Right> alignment and I<Italic>; leave I<Follow the
+theme> ticked so the credit can be read in light and dark, and I<Hide the frame
+until pointed at>, so it reads as a caption.  Click B<Add to canvas>, then drag
+the card under the map and narrow it to the map's width.  It is part of the
+canvas, so a shared link and an embedded copy carry it too.
+
+Owner names from C<whois> need no credit.
+
+=head3 7. Reading it
 
 =over 4
 
@@ -2635,7 +2653,7 @@ line shows when one stops.
 
 =back
 
-=head3 7. Keeping it up to date
+=head3 8. Keeping it up to date
 
 A canvas keeps the list of files it was saved with, so next week's reports
 are not on it until you add them.  This replaces the list with every report in
