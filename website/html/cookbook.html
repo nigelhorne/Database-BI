@@ -203,7 +203,7 @@ for my $addr (keys %ip) {
 my @cols = qw(ip country region city latitude longitude owner);
 $csv-&gt;print(\*STDOUT, \@cols);
 $csv-&gt;print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %ip;</code></pre>
-<p>Run it with the output under <code>data_dir</code>, where a lookup file must be:</p>
+<p>Run it with the output under <code>data_dir</code> (a lookup file must be there, or in the temporary folder):</p>
 <pre><code>dmarc-ip-lookup dbip-city-lite-2026-12.csv.gz ~/dmarc-archive/*.xml \
     &gt; data/lookups/ip-places.csv</code></pre>
 <div class="note">
@@ -359,12 +359,14 @@ field dmarc = if(row_policy_evaluated_dkim = &#x27;pass&#x27;, &#x27;pass&#x27;,
 field day = span(report_metadata_date_range_begin, &#x27;1d&#x27;)
 
 # Where each sending address is, and the network that owns it.
-addresses &quot;lookups/ip-places.csv&quot; from row_source_ip
+# The file is made again on each run, so it lives in the temporary folder:
+# $TMPDIR needs no set line, it is the system&#x27;s (TMPDIR, TEMP or TMP, else /tmp).
+addresses &quot;$TMPDIR/ip-places.csv&quot; from row_source_ip
     ranges &quot;$dbip/dbip-city-lite*.csv.gz&quot;
         columns -, country, region, city, latitude, longitude
     ranges &quot;$dbip/dbip-asn-lite*.csv.gz&quot;
         columns asn, owner
-lookup places file &quot;lookups/ip-places.csv&quot; key ip column row_source_ip
+lookup places file &quot;$TMPDIR/ip-places.csv&quot; key ip column row_source_ip
 
 canvas &quot;DMARC: who is sending as us&quot;
     text &quot;DMARC: who is sending as us&quot;

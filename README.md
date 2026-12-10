@@ -1515,8 +1515,9 @@ POST /lookups/save  l=table:orders&name=shops&file=lookups/shops.csv
                     &key=code&col=shop&fields=city,region&default=unknown
 ```
 
-`file=` is a data file under `data_dir` (a relative path is read from there),
-of at most 8 MiB; a file outside it, a symlink that leads outside it, a URL and
+`file=` is a data file under `data_dir` (a relative path is read from there)
+or in the system's temporary folder (inside `file_roots`, when that is set),
+of at most 8 MiB; a file elsewhere, a symlink that leads elsewhere, a URL and
 a remote path are refused.  `key=` is the lookup file's key column and `col=`
 the dataset's (default: the same name).  `fields=` lists the columns to add
 (default: all but the key).  Keys are compared as text after trimming spaces,
@@ -1533,7 +1534,7 @@ which file, above what they draw.  The columns are the ones `fields=` names,
 or else the ones the file had when the lookup was saved (listed as
 `seen_fields` by `/lookups/list`).  Put the file back, or change or delete the
 lookup.  Every other fault in a lookup (a key the file lacks, a file outside
-`data_dir`) still stops the page.
+`data_dir` and the temporary folder) still stops the page.
 
 The table page's Lookups panel saves, lists and deletes them, and can skip one
 in the current view.  Stored lookups apply on every route, a canvas and
@@ -2462,6 +2463,8 @@ not read.  A `#` anywhere else is text: colours such as `#aa0000` hold one.
 `$NAME` or `${NAME}` then stands for anywhere later, inside quotes too;
 `$$` is a dollar sign.  A value given to the run (`bi-recipe --set`) wins
 over the recipe's own `set` line, so one recipe can serve several folders.
+`$TMPDIR` is set already: the system's temporary folder (the `TMPDIR`,
+`TEMP` or `TMP` environment variable, else `/tmp`).
 - A path that starts with `~` is in your home folder; one that is not
 absolute is in `data_dir`, whoever runs the recipe and from wherever.
 
@@ -2497,7 +2500,7 @@ absolute is in `data_dir`, whoever runs the recipe and from wherever.
     Saves a calculated field (see [Database::BI::Calc](https://metacpan.org/pod/Database%3A%3ABI%3A%3ACalc)).  A long formula may go on
     over lines indented under it.
 
-- `addresses "lookups/FILE.csv" from COLUMN`
+- `addresses "lookups/FILE.csv" from COLUMN` (or `"$TMPDIR/FILE.csv"`)
 
     Writes a lookup file: one row for each IP address (IPv4 or IPv6) in the
     column, saying what files of address ranges say about it, such as where it is
@@ -2512,17 +2515,21 @@ absolute is in `data_dir`, whoever runs the recipe and from wherever.
     its columns needs none.  `key NAME` names the address column (default `ip`).
 
     ```
-    addresses "lookups/ip-places.csv" from row_source_ip
+    addresses "$TMPDIR/ip-places.csv" from row_source_ip
         ranges "~/dbip/dbip-city-lite-*.csv.gz"
             columns -, country, region, city, latitude, longitude
         ranges "~/dbip/dbip-asn-lite-*.csv.gz"
             columns asn, owner
-    lookup places file "lookups/ip-places.csv" key ip column row_source_ip
+    lookup places file "$TMPDIR/ip-places.csv" key ip column row_source_ip
     ```
 
     An address in no range gets empty columns, and the run warns how many there
-    were.  The file is written only in the data folder's `lookups` folder, and
-    never over a file there that was not made this way.  The first run reads each
+    were.  The file is written only in the data folder's `lookups` folder or
+    directly in the temporary folder (`$TMPDIR`; inside `file_roots`, when that
+    is set), and never over a file there that was not made this way.  The
+    temporary folder keeps a made file out of the data, but the system may clear
+    it (often at a restart): the canvas then says the lookup's file is missing
+    until the recipe is run again.  The first run reads each
     ranges file once (DB-IP's city file takes about 15 seconds); the answers are
     kept in `model_dir`, so running the recipe again reads only for addresses it
     has not seen, or after a new download.
@@ -2771,7 +2778,8 @@ $csv->print(\*STDOUT, \@cols);
 $csv->print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %ip;
 ```
 
-Run it with the output under `data_dir` (a lookup file must be there):
+Run it with the output under `data_dir` (a lookup file must be there, or in
+the temporary folder):
 
 ```
 dmarc-ip-lookup dbip-city-lite-2026-12.csv.gz ~/dmarc-archive/*.xml \
@@ -2934,12 +2942,14 @@ field dmarc = if(row_policy_evaluated_dkim = 'pass', 'pass',
 field day = span(report_metadata_date_range_begin, '1d')
 
 # Where each sending address is, and the network that owns it.
-addresses "lookups/ip-places.csv" from row_source_ip
+# The file is made again on each run, so it lives in the temporary folder:
+# $TMPDIR needs no set line, it is the system's (TMPDIR, TEMP or TMP, else /tmp).
+addresses "$TMPDIR/ip-places.csv" from row_source_ip
     ranges "$dbip/dbip-city-lite*.csv.gz"
         columns -, country, region, city, latitude, longitude
     ranges "$dbip/dbip-asn-lite*.csv.gz"
         columns asn, owner
-lookup places file "lookups/ip-places.csv" key ip column row_source_ip
+lookup places file "$TMPDIR/ip-places.csv" key ip column row_source_ip
 
 canvas "DMARC: who is sending as us"
     text "DMARC: who is sending as us"

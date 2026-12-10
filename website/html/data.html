@@ -330,7 +330,7 @@ this_year, last_year</code></pre>
 <pre><code>POST /lookups/save  l=table:orders&amp;name=shops&amp;file=lookups/shops.csv
                     &amp;key=code&amp;col=shop&amp;fields=city,region&amp;default=unknown</code></pre>
 <p>
-	The file must be a data file under <code>data_dir</code>, of at most 8&nbsp;MiB;
+	The file must be a data file under <code>data_dir</code> or in the system&rsquo;s temporary folder, of at most 8&nbsp;MiB;
 	a URL, a remote path and a symlink leading outside are refused.
 	<code>key</code> is the lookup file's column and <code>col</code> the
 	dataset's (the same name when left out). Keys are compared as text after

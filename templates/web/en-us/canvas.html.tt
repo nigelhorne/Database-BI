@@ -149,6 +149,14 @@
  * #map is removed for canvas cards so several maps can share a page. */
 .canvas-map-wrap { width: 100%; }
 .canvas-map-wrap .canvas-map { width: 100%; height: 320px; min-height: 220px; }
+/* A map fills its card: the body becomes a column and the map takes the height
+ * the Reset button, the summary and any notes leave, so a taller card is a
+ * taller map, not white space under it.  A browser without :has keeps 320px. */
+.visual-card-body:has(> .canvas-map-wrap) { display: flex; flex-direction: column; }
+.visual-card-body > .canvas-map-wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.visual-card-body > .canvas-map-wrap > button,
+.visual-card-body > .canvas-map-wrap > input { align-self: flex-start; }
+.visual-card-body > .canvas-map-wrap > .canvas-map { flex: 1 1 auto; height: auto; }
 .canvas-map-wrap input[type="text"] {
 	margin: 0.35rem;
 	padding: 0.3rem 0.5rem;

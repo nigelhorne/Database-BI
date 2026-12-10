@@ -206,7 +206,7 @@ Readonly my %MESSAGES => (
 	error_lookup_name           => 'Lookup name "%s" is not a valid identifier',
 	error_lookup_unknown        => 'Lookup "%s" is not stored for any dataset',
 	error_lookup_remote         => 'Lookup "%s": "%s" is not a file; a lookup reads a file under data_dir (use Import for a URL)',
-	error_lookup_outside        => 'Lookup "%s": "%s" is not under data_dir',
+	error_lookup_outside        => 'Lookup "%s": "%s" is not under data_dir or the temporary folder',
 	error_lookup_not_found      => 'Lookup "%s": file "%s" not found, or not a supported data file',
 	error_lookup_too_large      => 'Lookup "%s": "%s" is %d bytes, more than a lookup may be (%d)',
 	error_lookup_unreadable     => 'Lookup "%s": cannot read "%s": %s',
@@ -247,7 +247,7 @@ Readonly my %MESSAGES => (
 	error_recipe_file           => 'there is no file %s',
 	error_recipe_files_none     => 'no data file matches %s',
 	error_addresses_col         => 'col= names the column of addresses',
-	error_addresses_file        => 'An address lookup is written in the data folder\'s lookups folder, as a .csv file: "%s" is not',
+	error_addresses_file        => 'An address lookup is written in the data folder\'s lookups folder or in the temporary folder ($TMPDIR), as a .csv file: "%s" is not',
 	error_addresses_not_ours    => '"%s" is already there, and was not made from addresses here, so it is left alone: delete it, or name another file',
 	error_addresses_ranges      => 'ranges= names at least one file of address ranges',
 	error_addresses_no_ranges   => 'No file of address ranges is at "%s"',
@@ -4352,8 +4352,9 @@ sub _lookups_of_request :Protected ($self, $spec_key) {
 # _lookup_file($self, $name, $file) -> $path
 #
 # Purpose: Resolve a lookup's file= to the file it reads.  A relative path is
-#          under data_dir; an absolute one must be, after symlinks are resolved,
-#          so a link inside data_dir cannot reach outside it.
+#          under data_dir; an absolute one must be under data_dir or the
+#          temporary folder (_lookup_place_ok), after symlinks are resolved,
+#          so a link inside either cannot reach outside it.
 # Entry:   $name names the lookup in the messages.
 # Exit:    The resolved path as a string.  Croaks error_lookup_remote (a URL or
 #          another source spec, or a remote /../host/ path), error_lookup_outside,
@@ -4370,13 +4371,42 @@ sub _lookup_file :Protected ($self, $name, $file) {
 	my $given    = Mojo::File->new($file);
 	my $path     = $given->is_abs ? $given : $data_dir->child($file);
 	croak $self->_i18n('error_lookup_outside', $name, $file)
-		unless _inside_dir(_canonical_path($path), _canonical_path($data_dir));
+		unless $self->_lookup_place_ok($path);
 	croak $self->_i18n('error_lookup_not_found', $name, $file)
 		unless -f $path && $path->basename =~ $EXT_RE;
 	my $size = -s $path // 0;
 	croak $self->_i18n('error_lookup_too_large', $name, $file, $size, $LOOKUP_MAX_BYTES)
 		if $size > $LOOKUP_MAX_BYTES;
 	return _canonical_path($path);
+}
+
+# _temp_folder() -> $canonical_path | undef
+#
+# The system's temporary folder (File::Spec's tmpdir: TMPDIR, TEMP or TMP,
+# else /tmp), resolved; undef when tmpdir falls back to the current folder
+# (it does, made absolute, when none of those is writable), which is no
+# temporary folder at all, nor is the root of the filesystem.
+sub _temp_folder {
+	my $tmp = File::Spec->tmpdir;
+	return undef unless defined $tmp && File::Spec->file_name_is_absolute($tmp) && -d $tmp;
+	my $canon = _canonical_path(Mojo::File->new($tmp));
+	return undef if $canon eq _canonical_path(Mojo::File->new(Cwd::getcwd()))
+		|| $canon eq _canonical_path(Mojo::File->new(File::Spec->rootdir));
+	return $canon;
+}
+
+# _lookup_place_ok($self, $path) -> $bool
+#
+# Purpose: Whether a lookup may read (or an address lookup write) $path: inside
+#          data_dir, or inside the temporary folder and, when file_roots is
+#          set, inside one of those too.  The temporary folder is allowed so a
+#          file a recipe makes need not sit among the data (a checkout's data/).
+sub _lookup_place_ok :Protected ($self, $path) {
+	my $canon = _canonical_path($path);
+	return 1 if _inside_dir($canon, _canonical_path(_data_dir_for($self->app)));
+	my $tmp = _temp_folder();
+	return 0 unless defined $tmp && _inside_dir($canon, $tmp);
+	return _outside_roots($self, $canon) ? 0 : 1;
 }
 
 # _lookup_file_missing($self, $lookup) -> $bool
@@ -4392,7 +4422,7 @@ sub _lookup_file_missing :Protected ($self, $lookup) {
 	my $data_dir = _data_dir_for($self->app);
 	my $given    = Mojo::File->new($file);
 	my $path     = $given->is_abs ? $given : $data_dir->child($file);
-	return 0 unless _inside_dir(_canonical_path($path), _canonical_path($data_dir));
+	return 0 unless $self->_lookup_place_ok($path);
 	no warnings 'newline';
 	return -e $path ? 0 : 1;
 }
@@ -12730,13 +12760,14 @@ sub lookups_list ($self) {
 # ---------------------------------------------------------------------------
 
 # lookups_addresses: POST /lookups/addresses?l=<spec>[&j=...][&c=...]&col=<col>
-#                    &file=lookups/<name>.csv[&key=<name>]
+#                    &file=lookups/<name>.csv|<tmpdir>/<name>.csv[&key=<name>]
 #                    &ranges=<file>[&columns=<a,b,...>] (repeated, in pairs)[&dry=1]
 # Writes a lookup file: one row for each IP address in col (as the pipeline
 # gives it), with what each ranges file says about it (Database::BI::Addresses).
 # A ranges= may be a pattern; the last file it matches by name is read, so a
 # monthly download is found whatever its date.  The file is written only in
-# <data_dir>/lookups/, and never over a file this route did not make (models
+# <data_dir>/lookups/ or directly in the temporary folder (_temp_folder; inside
+# file_roots when that is set), and never over a file this route did not make (models
 # address_files records each one), so a reader's own lookup is never lost.
 # Answers are kept in <model_dir>/addresses/, so a second run reads nothing
 # unless the addresses or the ranges file changed.  dry=1 checks the names
@@ -12755,17 +12786,27 @@ sub lookups_addresses ($self) {
 	return $bad->($self->_i18n('error_addresses_ranges')) unless @ranges;
 	return $bad->($self->_i18n('error_lookup_name', $key)) unless $key =~ $LOOKUP_NAME_RE;
 
-	# Where it goes: <data_dir>/lookups/<name>.csv, and nowhere else.
+	# Where it goes: <data_dir>/lookups/<name>.csv, or <tmpdir>/<name>.csv, and
+	# nowhere else.  $rel names it in the reply and in address_files: the path
+	# under data_dir, or the temporary file's whole path.
 	my $data_dir = _data_dir_for($self->app);
-	my $folder   = $data_dir->child('lookups');
 	my $target   = Mojo::File->new($want);
 	$target = $data_dir->child($want) unless $target->is_abs;
 	my $name = $target->basename;
+	my $in   = _canonical_path($target->dirname);
+	my $tmp  = _temp_folder();
+	my ($folder, $rel);
+	if ($in eq _canonical_path($data_dir->child('lookups'))) {
+		$folder = $data_dir->child('lookups');
+		$rel    = "lookups/$name";
+	}
+	elsif (defined $tmp && $in eq $tmp && !_outside_roots($self, $tmp)) {
+		$folder = Mojo::File->new($tmp);
+		$rel    = $folder->child($name)->to_string;
+	}
 	return $bad->($self->_i18n('error_addresses_file', $want))
-		unless $name =~ /\A[A-Za-z0-9_][A-Za-z0-9_.-]*\.csv\z/
-			&& _canonical_path($target->dirname) eq _canonical_path($folder)
+		unless defined $folder && $name =~ /\A[A-Za-z0-9_][A-Za-z0-9_.-]*\.csv\z/
 			&& !-l $folder && (!-e $folder || -d $folder);
-	my $rel  = "lookups/$name";
 	my $dest = $folder->child($name);
 
 	# The ranges files: a pattern reads its last file by name.

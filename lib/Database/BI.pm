@@ -1644,8 +1644,9 @@ one key: a shop code in the orders gains the shop's city and region.
   POST /lookups/save  l=table:orders&name=shops&file=lookups/shops.csv
                       &key=code&col=shop&fields=city,region&default=unknown
 
-C<file=> is a data file under C<data_dir> (a relative path is read from there),
-of at most 8 MiB; a file outside it, a symlink that leads outside it, a URL and
+C<file=> is a data file under C<data_dir> (a relative path is read from there)
+or in the system's temporary folder (inside C<file_roots>, when that is set),
+of at most 8 MiB; a file elsewhere, a symlink that leads elsewhere, a URL and
 a remote path are refused.  C<key=> is the lookup file's key column and C<col=>
 the dataset's (default: the same name).  C<fields=> lists the columns to add
 (default: all but the key).  Keys are compared as text after trimming spaces,
@@ -1662,7 +1663,7 @@ which file, above what they draw.  The columns are the ones C<fields=> names,
 or else the ones the file had when the lookup was saved (listed as
 C<seen_fields> by C</lookups/list>).  Put the file back, or change or delete the
 lookup.  Every other fault in a lookup (a key the file lacks, a file outside
-C<data_dir>) still stops the page.
+C<data_dir> and the temporary folder) still stops the page.
 
 The table page's Lookups panel saves, lists and deletes them, and can skip one
 in the current view.  Stored lookups apply on every route, a canvas and
@@ -2565,6 +2566,8 @@ not read.  A C<#> anywhere else is text: colours such as C<#aa0000> hold one.
 C<$NAME> or C<${NAME}> then stands for anywhere later, inside quotes too;
 C<$$> is a dollar sign.  A value given to the run (C<bi-recipe --set>) wins
 over the recipe's own C<set> line, so one recipe can serve several folders.
+C<$TMPDIR> is set already: the system's temporary folder (the C<TMPDIR>,
+C<TEMP> or C<TMP> environment variable, else F</tmp>).
 
 =item * A path that starts with C<~> is in your home folder; one that is not
 absolute is in C<data_dir>, whoever runs the recipe and from wherever.
@@ -2605,7 +2608,7 @@ under the data's, as I<Combine data> does.
 Saves a calculated field (see L<Database::BI::Calc>).  A long formula may go on
 over lines indented under it.
 
-=item C<addresses "lookups/FILE.csv" from COLUMN>
+=item C<addresses "lookups/FILE.csv" from COLUMN> (or C<"$TMPDIR/FILE.csv">)
 
 Writes a lookup file: one row for each IP address (IPv4 or IPv6) in the
 column, saying what files of address ranges say about it, such as where it is
@@ -2619,16 +2622,20 @@ C<columns A, B, ...> (on the same line or indented under it) names the columns
 after the two addresses; C<-> leaves one out.  A file whose first line names
 its columns needs none.  C<key NAME> names the address column (default C<ip>).
 
-  addresses "lookups/ip-places.csv" from row_source_ip
+  addresses "$TMPDIR/ip-places.csv" from row_source_ip
       ranges "~/dbip/dbip-city-lite-*.csv.gz"
           columns -, country, region, city, latitude, longitude
       ranges "~/dbip/dbip-asn-lite-*.csv.gz"
           columns asn, owner
-  lookup places file "lookups/ip-places.csv" key ip column row_source_ip
+  lookup places file "$TMPDIR/ip-places.csv" key ip column row_source_ip
 
 An address in no range gets empty columns, and the run warns how many there
-were.  The file is written only in the data folder's F<lookups> folder, and
-never over a file there that was not made this way.  The first run reads each
+were.  The file is written only in the data folder's F<lookups> folder or
+directly in the temporary folder (C<$TMPDIR>; inside C<file_roots>, when that
+is set), and never over a file there that was not made this way.  The
+temporary folder keeps a made file out of the data, but the system may clear
+it (often at a restart): the canvas then says the lookup's file is missing
+until the recipe is run again.  The first run reads each
 ranges file once (DB-IP's city file takes about 15 seconds); the answers are
 kept in C<model_dir>, so running the recipe again reads only for addresses it
 has not seen, or after a new download.
@@ -2863,7 +2870,8 @@ the address from C<whois>:
   $csv->print(\*STDOUT, \@cols);
   $csv->print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %ip;
 
-Run it with the output under C<data_dir> (a lookup file must be there):
+Run it with the output under C<data_dir> (a lookup file must be there, or in
+the temporary folder):
 
   dmarc-ip-lookup dbip-city-lite-2026-12.csv.gz ~/dmarc-archive/*.xml \
       > data/lookups/ip-places.csv
@@ -3019,12 +3027,14 @@ takes about 20 seconds, while it reads the city file.
   field day = span(report_metadata_date_range_begin, '1d')
 
   # Where each sending address is, and the network that owns it.
-  addresses "lookups/ip-places.csv" from row_source_ip
+  # The file is made again on each run, so it lives in the temporary folder:
+  # $TMPDIR needs no set line, it is the system's (TMPDIR, TEMP or TMP, else /tmp).
+  addresses "$TMPDIR/ip-places.csv" from row_source_ip
       ranges "$dbip/dbip-city-lite*.csv.gz"
           columns -, country, region, city, latitude, longitude
       ranges "$dbip/dbip-asn-lite*.csv.gz"
           columns asn, owner
-  lookup places file "lookups/ip-places.csv" key ip column row_source_ip
+  lookup places file "$TMPDIR/ip-places.csv" key ip column row_source_ip
 
   canvas "DMARC: who is sending as us"
       text "DMARC: who is sending as us"
@@ -3783,19 +3793,6 @@ sub startup ($self) {
 			# Names only: the rest of an entry is credentials.
 			mariadb_server_names => [ sort keys %{ $c->app->config('mariadb_servers') // {} } ],
 		);
-	});
-
-	# HTML::D3 (0.30 and before) writes a literal ellipsis into its charts'
-	# scripts (a treemap tile's or a legend's shortened name), in a file
-	# without "use utf8", so Perl holds it as three Latin-1 characters and
-	# the page encodes each one again: "Vodafone Li\x{e3}\x{20ac}\x{a6}" on
-	# screen.  The output here is already UTF-8 bytes, so the doubly encoded
-	# form is put back as the one character.  Nothing else makes those six
-	# bytes: they read as a-circumflex, the C1 control U+0080 and a broken bar.
-	$self->hook(after_render => sub {
-		my ($c, $output, $format) = @_;
-		return unless defined $$output && ($format // '') =~ /\A(?:html|json)\z/;
-		$$output =~ s/\xC3\xA2\xC2\x80\xC2\xA6/\xE2\x80\xA6/g;
 	});
 
 	# Every page names the tutorial chapter that helps with it.  The layout

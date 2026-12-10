@@ -14,6 +14,7 @@ our $VERSION = '0.026.0';
 
 use Carp qw(croak);
 use Readonly;
+use File::Spec;
 use Params::Get ();
 use Params::Validate::Strict qw(validate_strict);
 use Mojo::JSON qw(encode_json);
@@ -143,7 +144,7 @@ Readonly my %MESSAGES => (
 	error_too_many_cards   => 'a canvas holds at most %d cards',
 	error_too_many_canvases => 'a recipe makes at most %d canvases',
 	error_nothing          => 'the recipe makes nothing: add a field, a lookup, an extraction, a group, a canvas or an export',
-	error_addresses        => 'write addresses "lookups/FILE.csv" from COLUMN, then a ranges "FILE" line under it',
+	error_addresses        => 'write addresses "lookups/FILE.csv" (or "$TMPDIR/FILE.csv") from COLUMN, then a ranges "FILE" line under it',
 	error_addresses_line   => 'under addresses, a line is ranges "FILE" (with columns under it, or after it) or key NAME',
 	warn_addresses_unplaced => '%d of the %d addresses in %s are in none of the ranges files, so their columns are empty',
 	error_formula          => 'the formula for %s cannot be read: %s',
@@ -253,7 +254,10 @@ sub parse {
 		text     => $args->{text},
 		title    => undef,
 		given    => \%given,
-		vars     => { %given },
+		# $TMPDIR is the system's temporary folder (File::Spec's tmpdir: the
+		# TMPDIR, TEMP or TMP environment variable, else /tmp), unless the
+		# recipe or its caller sets it.
+		vars     => { TMPDIR => File::Spec->tmpdir, %given },
 		items    => [],
 		errors   => [],
 		canvases => 0,

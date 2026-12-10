@@ -263,8 +263,8 @@ subtest 'the canvas add-view panel offers the colours' => sub {
 	like $body, qr/options\.scheme\s*=\s*comboSchemeSel\.value/, 'sent as options.scheme';
 };
 
-# HTML::D3 0.30 writes a literal ellipsis into its script (a tile's shortened
-# name) from a file without "use utf8", so it reached the page encoded twice:
+# HTML::D3 before 0.31 wrote a literal ellipsis into its script (a tile's
+# shortened name) from a file without "use utf8", so it reached the page encoded twice:
 # "Vodafone Li" followed by a-tilde, the euro sign and a broken bar.
 subtest 'a shortened tile name ends in an ellipsis, not three odd characters' => sub {
 	my $DOUBLE = "\xC3\xA2\xC2\x80\xC2\xA6";	# the ellipsis's UTF-8, encoded again

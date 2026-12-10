@@ -170,13 +170,16 @@ subtest 'the route writes a lookup file of every address' => sub {
 };
 
 subtest 'the route refuses what it must not do' => sub {
+	# A temporary folder of its own: the data folder is a temporary folder
+	# made directly in the system's, where ../places.csv may be written.
+	local $ENV{TMPDIR} = tempdir(CLEANUP => 1);
 	my $post = sub { $t->post_ok('/lookups/addresses' => form => { %BUILD, @_ }) };
 	$post->(l => '')->status_is(400)->json_is('/error', 'l= required');
 	$post->(col => '')->status_is(400)->json_like('/error', qr/col= names/);
 	$post->(ranges => [])->status_is(400)->json_like('/error', qr/at least one file/);
 	$post->(key => '1x')->status_is(400);
 	for my $where ('places.csv', 'lookups/places.txt', '../places.csv', 'lookups/sub/places.csv', '/tmp/lookups/places.csv', 'lookups/.places.csv') {
-		$post->(file => $where)->status_is(400)->json_like('/error', qr/lookups folder, as a \.csv file/, "not $where");
+		$post->(file => $where)->status_is(400)->json_like('/error', qr/lookups folder or in the temporary folder \(\$TMPDIR\), as a \.csv file/, "not $where");
 	}
 	$data->child('lookups', 'mine.csv')->spew("ip,city\n192.0.2.7,Home\n");
 	$post->(file => 'lookups/mine.csv')->status_is(403)->json_like('/error', qr/was not made from addresses here/);
@@ -219,7 +222,7 @@ RECIPE
 	], 'each ranges file, with its columns when named';
 
 	my $first = sub { (Database::BI::Recipe->parse(text => qq{recipe "R"\ndata table hits\n$_[0]})->errors)[0] // '' };
-	like $first->('addresses "x.csv" ip'), qr/write addresses "lookups\/FILE\.csv" from COLUMN/, 'from is needed';
+	like $first->('addresses "x.csv" ip'), qr/write addresses "lookups\/FILE\.csv" \(or "\$TMPDIR\/FILE\.csv"\) from COLUMN/, 'from is needed';
 	like $first->('addresses "x.csv" from ip'), qr/write addresses/, 'and a ranges line';
 	like $first->(qq{addresses "x.csv" from ip\n    cheese 1}), qr/a line is ranges "FILE"/, 'other lines are refused';
 	like $first->(qq{addresses "x.csv" from ip\n    ranges "a"\n        columns}), qr/columns needs a list/, 'columns needs names';
@@ -260,6 +263,64 @@ RECIPE
 
 	$t->post_ok('/api/recipes/run' => json => { recipe => $text =~ s/\Q$owners\E/$dir\/nowhere.csv/r, dry => 1 })
 		->status_is(400)->json_like('/errors/0', qr/\Aline 3: .*No file of address ranges/, 'checking finds a missing ranges file');
+};
+
+subtest 'a recipe can keep the lookup file in $TMPDIR, out of the data' => sub {
+	my $tmp = Mojo::File->new(tempdir(CLEANUP => 1));
+	local $ENV{TMPDIR} = $tmp->to_string;	# File::Spec reads it on each call
+	my $text = <<"RECIPE";
+recipe "Places"
+data table hits
+addresses "\$TMPDIR/places.csv" from ip
+    ranges '$city'
+        columns -, country, region, city, latitude, longitude
+    ranges '$owners'
+lookup places file "\$TMPDIR/places.csv" key ip column ip
+canvas "Where the hits are, from a temporary file"
+    table "Hits"
+        columns id, ip, city, owner
+RECIPE
+	my $file = $tmp->child('places.csv');
+	my $in_data = $data->child('lookups', 'places.csv');
+	my $before  = -e $in_data ? join(':', (stat $in_data)[7, 9]) . $in_data->slurp : '';
+	$t->post_ok('/api/recipes/run' => json => { recipe => $text, dry => 1 })->status_is(200)->json_is('/ok', 1);
+	ok !-e $file, 'checking writes nothing';
+
+	$t->post_ok('/api/recipes/run' => json => { recipe => $text })->status_is(200)->json_is('/ok', 1)
+		->json_like('/steps/0/what', qr/\AWrite \Q$tmp\E.places\.csv from the addresses in ip\z/, '$TMPDIR is the temporary folder');
+	ok -f $file, 'the file is written there';
+	is((-e $in_data ? join(':', (stat $in_data)[7, 9]) . $in_data->slurp : ''), $before, 'and not in the data folder');
+	my $id = $t->tx->res->json->{canvases}[0]{id};
+	$t->get_ok("/a/$id" => { Accept => 'text/html' })->status_is(200)
+		->content_like(qr{<td[^>]*>London, City of</td>}, 'the lookup reads it')
+		->element_exists_not('.lookup-missing-note');
+
+	$t->post_ok('/api/recipes/run' => json => { recipe => $text })->status_is(200)
+		->json_is('/ok', 1, 'running again rewrites the file it made');
+
+	$file->remove;
+	$t->get_ok("/a/$id" => { Accept => 'text/html' })->status_is(200)
+		->element_exists('.lookup-missing-note', 'a temporary file cleared away is a missing lookup, with its note');
+
+	# Only directly in the temporary folder, only a file it made, and only
+	# inside file_roots when they are set.
+	my $post = sub {
+		$t->post_ok('/lookups/addresses' => form => { l => 'table:hits', col => 'ip', ranges => $owners->to_string, @_ });
+	};
+	$tmp->child('deeper')->make_path;
+	$post->(file => $tmp->child('deeper', 'x.csv')->to_string)->status_is(400)
+		->json_like('/error', qr/lookups folder or in the temporary folder/, 'not a folder inside it');
+	$tmp->child('theirs.csv')->spew("ip,x\n1.2.3.4,y\n");
+	$post->(file => $tmp->child('theirs.csv')->to_string)->status_is(403)
+		->json_like('/error', qr/was not made from addresses here/, 'and not over a file it did not make');
+
+	my $roots = Test::Mojo->new('Database::BI', {
+		data_dir => $data->to_string, model_dir => tempdir(CLEANUP => 1), file_roots => [ $data->to_string ],
+	});
+	$roots->post_ok('/lookups/addresses' => form => { l => 'table:hits', col => 'ip', ranges => $owners->to_string,
+		file => $tmp->child('r.csv')->to_string })->status_is(400, 'file_roots without the temporary folder refuse it');
+	$roots->post_ok('/lookups/save' => form => { l => 'table:hits', name => 'tmpl', file => $tmp->child('theirs.csv')->to_string, key => 'ip' })
+		->json_like('/error', qr/not under data_dir or the temporary folder/, 'and so does a lookup');
 };
 
 done_testing;

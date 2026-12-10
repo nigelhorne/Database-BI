@@ -3572,6 +3572,10 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 	};
 
 	subtest 'the lookup store and its messages' => sub {
+		# Every tempdir is in the temporary folder, where a lookup may now be;
+		# these are tests of the data_dir rule, so the app has none.
+		no warnings qw(redefine once);
+		local *Database::BI::Controller::Dashboard::_temp_folder = sub { undef };
 		my $tm   = unit_app();
 		my $data = tempdir(CLEANUP => 1);
 		$tm->app->config->{data_dir} = $data;

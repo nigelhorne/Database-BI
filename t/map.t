@@ -416,6 +416,12 @@ subtest 'A saved map visual renders on a canvas with unique Leaflet ids' => sub 
 		'which is the outermost thing it does');
 	like($body, qr/class="canvas-map"/, 'the map element carries the card class');
 	unlike($body, qr/L\.map\('map'\)/, 'the shared HTML::OSM id is not left behind');
+	# The map fills its card rather than sitting 320px high in it: the body is
+	# a column and the map takes the height the rest leaves.
+	like($body, qr/\.visual-card-body:has\(> \.canvas-map-wrap\) \{ display: flex; flex-direction: column; \}/,
+		'a map card\'s body is a column');
+	like($body, qr/\.visual-card-body > \.canvas-map-wrap > \.canvas-map \{ flex: 1 1 auto; height: auto; \}/,
+		'and its map grows to fill it');
 	like($body, qr/Plotting 2 markers for 3 of 5 rows/, 'the card reports its plotted rows');
 };
 

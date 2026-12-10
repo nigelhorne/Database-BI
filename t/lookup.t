@@ -27,6 +27,15 @@ my $data_dir  = Mojo::File->new(File::Temp::tempdir(CLEANUP => 1));
 my $model_dir = Mojo::File->new(File::Temp::tempdir(CLEANUP => 1))->to_string;
 my $outside   = Mojo::File->new(File::Temp::tempdir(CLEANUP => 1));
 
+# Every tempdir is in the system's temporary folder, where a lookup may also
+# be (Dashboard::_temp_folder).  These are tests of the data_dir rule, so the
+# app has no temporary folder; t/addresses.t tests the one it has.
+{
+	require Database::BI::Controller::Dashboard;
+	no warnings qw(redefine once);
+	*Database::BI::Controller::Dashboard::_temp_folder = sub { undef };
+}
+
 # orders: who bought what, by a shop code.  ZZ is in no lookup row, and " NY "
 # carries spaces that the lookup must trim.
 $data_dir->child('orders.csv')->spew(join("\n",
