@@ -391,6 +391,13 @@ subtest 'a canvas saves itself as one picture' => sub {
 	# saved copy leaves behind: the area under each line came out black.
 	like($b, qr/copyStyles\(svg, clone, SHAPE, SHAPE_STYLES\)/, 'saved charts keep the paint of their shapes');
 	like($b, qr/SHAPE_STYLES = \['fill', /, 'their fill among it');
+
+	# A recipe's canvas starts with a text card holding its name, which was
+	# then in the picture twice; and a plain text card's unseen header left
+	# a line above it.
+	like($b, qr/withTitle = titleShown\(cards\);/, 'the name heads the picture only when no text card says it');
+	like($b, qr/sameWords\(text\.textContent, CANVAS_TITLE\)/, 'compared as words, whatever the spacing or case');
+	like($b, qr/parseFloat\(hs\.opacity\) > 0 && hs\.visibility !== 'hidden'/, 'a header that is not seen is not drawn');
 	like($b, qr/#bm-panel,\s*#image-panel \{ display: none !important; \}/, 'the panel is not printed');
 };
 
