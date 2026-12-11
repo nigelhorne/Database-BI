@@ -43,7 +43,7 @@ WriteMakefile(
 		'Statistics::LineFit'	=> '0.06',	# the line graph's trend line
 		'Statistics::Lite'	=> '3.62',	# the line graph's min, max and mean when not pushed to SQL
 		'IPC::System::Simple' => 0,	# For autodie (:all) in DataSource.pm at runtime
-		'HTML::D3' => '0.33',	# 0.33 turns stacked and combo x axis names that do not fit and keeps a stacked chart's colours steady; 0.32 keeps a heatmap's long row names and the y axis title clear of each other; 0.31 writes the ellipsis on a shortened name as an escape (it was doubly encoded); 0.30 puts a Content-Security-Policy nonce on its scripts; 0.29 colours treemap tiles by a measure, takes a combo scheme and escapes tooltip text; 0.27 stops a label ending the script it is written into; 0.20 added radius_range support for render_scatter_chart_snippet; 0.19 added scatter/stacked/combo/treemap/histogram snippets
+		'HTML::D3' => '0.34',	# 0.34 turns a heatmap's column names that do not fit; 0.33 turns stacked and combo x axis names that do not fit and keeps a stacked chart's colours steady; 0.32 keeps a heatmap's long row names and the y axis title clear of each other; 0.31 writes the ellipsis on a shortened name as an escape (it was doubly encoded); 0.30 puts a Content-Security-Policy nonce on its scripts; 0.29 colours treemap tiles by a measure, takes a combo scheme and escapes tooltip text; 0.27 stops a label ending the script it is written into; 0.20 added radius_range support for render_scatter_chart_snippet; 0.19 added scatter/stacked/combo/treemap/histogram snippets
 		'HTML::TagCloud' => '0.38',	# word cloud page (/wordcloud)
 		'HTML::TableExtract'	=> 0,
 		'HTTP::Request'			=> 0,		# Used by Ask.pm and Summary.pm for LLM API calls (ships with libwww-perl but not core)
