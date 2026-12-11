@@ -2735,13 +2735,14 @@ the address from `whois`:
 # dmarc-ip-lookup DBIP-CSV.gz REPORT.xml... > ip-places.csv
 use strict;
 use warnings;
+use Carp qw(croak);
 use Socket qw(inet_pton AF_INET AF_INET6);
 use Text::CSV;
 
-my $dbip = shift or die "usage: $0 dbip-city-lite.csv.gz report.xml...\n";
+my $dbip = shift or croak "usage: $0 dbip-city-lite.csv.gz report.xml...";
 my %ip;
 for my $file (@ARGV) {
-    open(my $fh, '<', $file) or die "$file: $!\n";
+    open(my $fh, '<', $file) or croak "$file: $!";
     local $/;
     my $xml = <$fh>;
     $ip{$1} = {} while($xml =~ /<source_ip>\s*([^<\s]+)\s*</g);

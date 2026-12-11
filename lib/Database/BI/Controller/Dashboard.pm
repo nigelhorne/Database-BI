@@ -3509,7 +3509,7 @@ sub _grouped_totals :Protected ($self, $pipeline, $spec) {
 	# See: https://rt.cpan.org/Ticket/Display.html?id=181946
 	# Skip the push path whenever any 'by' column has a blank or undef value so
 	# DBD::CSV/SQL::Statement is never asked to GROUP BY a null key.
-	# TODO: remove this guard once SQL-Statement RT#181946 is fixed (last checked: 1.414, still the latest release, 2026-11-06).
+	# TODO: remove this guard once SQL-Statement RT#181946 is fixed (last checked: 1.414, still the latest release, 2026-12-11).
 	my $has_null_by_key = @$by && do {
 		my $found;
 		KEY_SCAN: for my $row (@$records) {

@@ -1754,7 +1754,7 @@ Never croaks.
 =head3 EXAMPLE
 
     my ($text) = Database::BI::Model::Geocode->place_text($param)
-        or die "Not one short line\n";
+        or croak "Not one short line";
     my ($places, $name) = Database::BI::Model::Geocode->place_rows($rows, [ 'County' ], $text);
 
 =cut

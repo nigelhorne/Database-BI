@@ -129,8 +129,12 @@ sub put {
 	# wrote.  Conclusion: write beside it and rename, so $p is the whole extract
 	# or what it was before, and a failure removes its own temporary file.
 	my $temp = "$p.$$.tmp";
-	my $ok = eval { Mojo::File->new($temp)->spurt($bytes); rename $temp, $p or die "$!\n"; 1 };
+	my $ok = eval { Mojo::File->new($temp)->spurt($bytes); 1 };
 	my $why = $@;
+	if ($ok && !rename $temp, $p) {
+		$ok = 0;
+		$why = "$!\n";
+	}
 	unless ($ok) {
 		unlink $temp;
 		croak "Cannot write extract '$p': $why";

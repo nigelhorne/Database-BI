@@ -1297,7 +1297,7 @@ Database::BI::Calc - Safe recursive-descent expression evaluator for Database::B
         columns => [qw(amount qty)],
     );
 
-    die $calc->error if $calc->error;
+    croak $calc->error if $calc->error;
 
     for my $row (@rows) {
         my $val = $calc->evaluate($row);   # undef on runtime error
