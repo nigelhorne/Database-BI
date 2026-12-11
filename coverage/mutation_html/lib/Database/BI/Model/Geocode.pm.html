@@ -1132,7 +1132,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 </span><span class="">  752: 	# A hashref cache is set on the object afterwards: Object::Configure (run by
 </span><span class="">  753: 	# Geo::Coder::List-&gt;new) now refuses anything but an object with get/set,
 </span><span class="">  754: 	# though Geo::Coder::List still reads a hashref.
-</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  755: 	my $list_cache = sub { my $l = Geo::Coder::List-&gt;new((blessed($cache)) ? (cache =&gt; $cache) : ()); $l-&gt;{cache} = $cache unless blessed($cache); $l };
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  755: 	my $list_cache = sub { my $l = Geo::Coder::List-&gt;new((blessed($cache)) ? (cache =&gt; $cache) : ()); $l-&gt;{cache} = $cache unless blessed($cache); $l };
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
