@@ -90,7 +90,19 @@ sub parse_number {
 	$text = "-$text" if $is_accounting && $text =~ /\A\d/;
 	return undef unless $text =~ /\A-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?\z/;
 
+	local $!;	# a conversion that overflows sets ERANGE, here and in strtod
 	my $number = $text + 0;
+
+	# Perl's own conversion before 5.29.2, on a build whose numbers are
+	# doubles, overflows to infinity for the largest doubles themselves
+	# (1.7976931348623157e308; an OpenBSD 5.28.3 CPAN tester, t/domain.t).  The C
+	# library's strtod reads them right, so an infinity is asked of it again;
+	# only the whole text read counts, else a comma-decimal locale's part read
+	# would pass.
+	if (abs($number) > $LARGEST_NUMBER) {
+		my ($again, $unread) = POSIX::strtod($text);
+		$number = $again if defined $unread && $unread == 0;
+	}
 
 	# 1e999 spells a number, but one past a double's range is infinity in the
 	# browser, which is no use to a total or an axis -- on every perl.

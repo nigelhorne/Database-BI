@@ -27,6 +27,8 @@ Revision history for Database-BI
 	  media post.  Charts, tables, text and maps are all in it.
 
 	[ Bug fixes ]
+	- On Perl before 5.30, the largest numbers a cell can hold (about
+	  1.8e308) were taken as text, so did not sort or total as numbers.
 	- A line chart with a line per series (by reporter, say) was saved
 	  with the area under each line filled black, in SVG, PNG and PDF.
 	- The column names of a table card on a canvas were white on a pale
