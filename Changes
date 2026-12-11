@@ -22,8 +22,15 @@ Revision history for Database-BI
 	- A web address in a canvas text card is now a link, so a card can
 	  credit a data source as its licence asks.  The DMARC example uses one
 	  to credit DB-IP for the map's places.
+	- Save image on a canvas saves the whole canvas as one PNG picture:
+	  as on screen, or fitted into 1200 x 630 or 1080 x 1080 for a social
+	  media post.  Charts, tables, text and maps are all in it.
 
 	[ Bug fixes ]
+	- A line chart with a line per series (by reporter, say) was saved
+	  with the area under each line filled black, in SVG, PNG and PDF.
+	- The column names of a table card on a canvas were white on a pale
+	  grey header, so could not be read in the light theme.
 	- A map card fills its card: it was 320 pixels high whatever the
 	  card's size, leaving white space under it.  A map zoomed out now
 	  shows the world once, filling the map, not repeated (HTML::OSM 0.20,

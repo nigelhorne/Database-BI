@@ -914,6 +914,7 @@ my @CHAPTERS = (
 				{ do => 'Click Edit cross-row in a card header and click one of its columns.', see => 'The chip puts its column, function and name back in the fields, ready to change.' },
 				{ do => 'Click Bookmarks, type a name and click Save.', see => 'A link to this exact view appears under the button.' },
 				{ do => 'Click Print.', see => 'The browser print window opens with the canvas ready for paper or PDF.' },
+				{ do => 'Click Save image, choose a size and click Save image in the panel.', see => 'The whole canvas is saved as one PNG picture, ready to post.' },
 				{ do => 'To save just one chart, use the SVG, PNG or PDF button in its card header.', see => 'Chrome and Edge ask where to save it, with a file name based on the card. Other browsers save it in the downloads folder.' },
 			],
 			result => 'You filtered and arranged one dashboard, and saved a named view without changing any data file.',
@@ -1338,6 +1339,10 @@ my @FAQ = (
 	{
 		question => 'Can I show a canvas on another web site?',
 		answer   => 'Only on the sites that whoever runs the program has listed. The Share panel names them. On any other site the canvas is refused, so send the share link instead.',
+	},
+	{
+		question => 'How do I post a canvas on social media?',
+		answer   => 'Click Save image and choose 1200 x 630 or the square size. The PNG holds every card as the canvas shows it. Attach it to your post.',
 	},
 	{
 		question => 'Can someone on another computer open it?',

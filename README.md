@@ -159,7 +159,10 @@ Median, Std dev, First, Last, Range or a Percentile with its level, so a card
 can show a median, a spread or a percentile where the chart pages behind it
 could only sum.  Canvases support
 cross-filtering, drill-through hierarchies, parameterisation, bookmarks
-with undo/redo, per-visual SVG, PNG and PDF download, and print to PDF/paper.
+with undo/redo, per-visual SVG, PNG and PDF download, print to PDF/paper,
+and Save image: the whole canvas as one PNG, as on screen or at
+1200 x 630 or 1080 x 1080 for a social media post (map tiles are
+included when the tile server allows it).
 - **Drag-and-drop upload** -- any supported data file can be dropped directly
 onto the application.  The file is opened immediately; when the "Combine
 data" panel is open the dropped file populates the right-table path field.
