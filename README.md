@@ -920,9 +920,8 @@ perl Makefile.PL
     lists every shade by size, the largest totals at the top, so it runs from the
     strongest red down to the strongest green.  It then stands for the markers'
     colours as well, so the markers' own key of those colours is left out while the outlines are
-    shown.  With [HTML::OSM](https://metacpan.org/pod/HTML%3A%3AOSM) 0.19 it comes back when the reader hides the outlines
-    with their checkbox, and goes again when they are shown; an older HTML::OSM
-    leaves it out throughout.  The markers' key always stays when the shade is of
+    shown.  It comes back when the reader hides the outlines with their checkbox,
+    and goes again when they are shown.  The markers' key always stays when the shade is of
     another column or of one colour, where nothing else says what the marker
     colours mean.  Give `shade_color=` to shade
     every outline in one colour as before.
@@ -939,9 +938,10 @@ perl Makefile.PL
     the [HTML::OSM](https://metacpan.org/pod/HTML%3A%3AOSM) Nominatim search box (`search => 0` is always passed), so
     nothing typed on the map is sent anywhere.  With `loc=`, a place the local
     data does not know is sent to Nominatim, as the place name alone; set
-    `map_geocode_online` to 0 to keep every lookup local.  [HTML::OSM](https://metacpan.org/pod/HTML%3A%3AOSM) 0.14 or
+    `map_geocode_online` to 0 to keep every lookup local.  [HTML::OSM](https://metacpan.org/pod/HTML%3A%3AOSM) 0.20 or
     later is the renderer; an older optional install still returns the page with a
-    warning.
+    warning.  A map cannot zoom out past the world filling it, so the world shows
+    once rather than repeated side by side.
 
 - `GET /line`
 
@@ -2087,7 +2087,7 @@ itself.
 An inline script runs only if it carries the request's nonce, a random value
 made for each request and named in the policy (`'nonce-...'`).  Every
 `<script>` the templates write carries it, and so do those that
-[HTML::D3](https://metacpan.org/pod/HTML%3A%3AD3) (0.30 or later) and [HTML::OSM](https://metacpan.org/pod/HTML%3A%3AOSM) (0.14 or later) write, because
+[HTML::D3](https://metacpan.org/pod/HTML%3A%3AD3) (0.30 or later) and [HTML::OSM](https://metacpan.org/pod/HTML%3A%3AOSM) (0.20 or later) write, because
 the application passes it to them.  A script that came in with a cell's text
 cannot know it, so it does not run; nor does an `onclick` or `onerror`
 attribute, which no nonce can cover, so the pages use none.  Style attributes

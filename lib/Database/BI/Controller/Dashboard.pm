@@ -34,7 +34,6 @@ use File::Temp		qw(tempfile tempdir);
 use Time::HiRes		();
 use Readonly;
 use Sub::Protected;
-use version ();
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -127,7 +126,7 @@ Readonly my $MARIADB_SERVER_RE => qr{\Amariadb:([A-Za-z_][A-Za-z0-9_]*)\z};
 # because the [...] notation would be ambiguous in the path syntax).
 Readonly my $REMOTE_HOST_RE => qr/\A(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\@)?[a-zA-Z0-9][a-zA-Z0-9._-]*\z/;
 
-# The tile layer HTML::OSM 0.10 hardcodes.  HTML::OSM >= 0.14 is required;
+# The tile layer HTML::OSM 0.10 hardcodes.  HTML::OSM >= 0.20 is required;
 # 0.12 introduced search => 0, max_zoom, and tile_url (0.11), 0.13 the scale
 # bar, the key on the map and fit, and 0.14 the nonce on its scripts.
 Readonly my $DEFAULT_TILE_URL => 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -144,7 +143,7 @@ Readonly my $DEFAULT_LANGUAGE => 'en';
 # 0.13 draws the scale bar and the key on the map, listing only what is in view
 # (scale, legend, and group on each marker), and opens on every marker (fit).
 # 0.14 puts the Content-Security-Policy nonce on its scripts (nonce).
-Readonly my $MIN_HTML_OSM_VERSION => '0.14';
+Readonly my $MIN_HTML_OSM_VERSION => '0.20';
 
 # ---------------------------------------------------------------------------
 # I18N message dictionary for all user-visible strings in this controller.
@@ -269,9 +268,9 @@ Readonly my %MESSAGES => (
 	error_map_coordinate_range  => 'Column "%s" holds only values outside the range of %s; check that lat= and lon= are not swapped',
 	error_map_coordinate_numeric => 'Columns "%s" and "%s" hold no numeric coordinate pairs; a map needs numbers, or loc=<column> to geocode places',
 	error_map_no_markers        => 'No row has a location that could be plotted',
-	error_map_renderer_missing  => 'Drawing a map needs HTML::OSM 0.14 or later, and it is not installed',
+	error_map_renderer_missing  => 'Drawing a map needs HTML::OSM 0.20 or later, and it is not installed',
 	error_map_renderer_failed   => 'The map could not be drawn; the server log has the reason',
-	error_map_renderer_old      => 'Drawing a map needs HTML::OSM 0.14 or later, but the installed HTML::OSM is %s',
+	error_map_renderer_old      => 'Drawing a map needs HTML::OSM 0.20 or later, but the installed HTML::OSM is %s',
 	warn_join_schema_mismatch   => 'Column "%s" has type %s in %s but %s in %s; the join keeps both columns, so check which one a calculation uses',
 	warn_map_coordinate_rows    => 'Plotted %d of %d rows; %d hold no usable coordinate',
 	warn_map_markers_capped     => 'Showing the first %d of %d markers; add f= filters to see the rest',
@@ -14253,9 +14252,6 @@ Readonly my $DEFAULT_SHADE_COLOR => '#d94801';
 # $KEY_ROUND_FROM up; smaller ones are short enough as they are.
 Readonly my $KEY_FIGURES    => 2;
 Readonly my $KEY_ROUND_FROM => 100;
-# The HTML::OSM whose marker key can leave an entry out while a layer is shown
-# (a legend entry's unless_layer).
-Readonly my $OSM_KEY_WAITS_VERSION => '0.19';
 
 # _map_outline_layers($self, $outlines, \@markers, $records, $weight_col)
 #     -> list of { features, colour, weight, opacity }
@@ -15047,15 +15043,12 @@ sub _map_data :Protected ($self, $records, $columns, $encode, $options, $spec_ke
 			my $shade_covers = length($color_col) && $outlines && @{ $outlines->{features} }
 				&& !ref($options->{shade} // '') && ($options->{shade} // '') eq $color_col
 				&& !defined($options->{shade_color});
-			# HTML::OSM 0.19 can leave a key entry out while a layer is shown and
-			# bring it back when the reader hides the layer, so the markers are
-			# never left without a key; an older copy cannot, and gets no colour
-			# entries at all.
-			my $key_waits = $shade_covers
-				&& eval { version->parse($osm_version) >= version->parse($OSM_KEY_WAITS_VERSION) };
-			my %key = $self->_map_key((($shade_covers && !$key_waits) ? '' : $color_col), $color_rules,
+			# So the colour entries are left out of the key while the outlines
+			# are shown, and come back when the reader hides them (HTML::OSM
+			# 0.19's unless_layer), so the markers are never left without a key.
+			my %key = $self->_map_key($color_col, $color_rules,
 				$color_default, defined($options->{scheme}), $size_col, $size_range);
-			if ($key_waits) {
+			if ($shade_covers) {
 				my $layer = $self->_i18n('map_bounds_layer', ucfirst $self->_map_outline_noun($outlines, $bounds_level));
 				$_->{unless_layer} = $layer for grep { defined $_->{group} } @{ $key{legend} // [] };
 			}
@@ -17845,7 +17838,7 @@ C<geocode=wait>, waits for the lookups as before.
 
 The map page never shows the L<HTML::OSM> Nominatim search box: C<search => 0>
 is always passed, so nothing typed on the page leaves the reader's machine.
-L<HTML::OSM> 0.14 or later is the renderer; with an older optional install (or
+L<HTML::OSM> 0.20 or later is the renderer; with an older optional install (or
 none at all) the page still renders the marker count and a warning, rather than
 failing.
 
