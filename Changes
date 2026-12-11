@@ -29,7 +29,11 @@ Revision history for Database-BI
 	  shows the world once, filling the map, not repeated (HTML::OSM 0.20,
 	  now the recommended minimum for drawing a map).
 	- On a heatmap, long row names show in full and the y axis title no
-	  longer sits on top of them (HTML::D3 0.32, now the minimum).
+	  longer sits on top of them (HTML::D3 0.32).
+	- Dates and other long names along the x axis of a stacked bar or
+	  combo chart ran into each other; they are now drawn at an angle when
+	  they do not fit.  A stacked chart's colours no longer swap between
+	  loads (HTML::D3 0.33, now the minimum).
 	- A treemap tile or legend name too long to show in full ended in
 	  three odd characters instead of an ellipsis (fixed in HTML::D3 0.31).
 	- A canvas saved from a stacked view (Combine data, or Combine

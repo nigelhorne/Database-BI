@@ -22,7 +22,7 @@ requires 'File::Spec', '3.40';
 requires 'File::Temp';   # Core
 requires 'FindBin';   # Core; the scripts' lib path
 requires 'Getopt::Long';   # Core; the scripts' options
-requires 'HTML::D3', '0.32';   # 0.32 keeps a heatmap's long row names and the y axis title clear of each other; 0.31 writes the ellipsis on a shortened name as an escape (it was doubly encoded); 0.30 puts a Content-Security-Policy nonce on its scripts; 0.29 colours treemap tiles by a measure, takes a combo scheme and escapes tooltip text; 0.27 stops a label ending the script it is written into; 0.20 added radius_range support for render_scatter_chart_snippet; 0.19 added scatter/stacked/combo/treemap/histogram snippets
+requires 'HTML::D3', '0.33';   # 0.33 turns stacked and combo x axis names that do not fit and keeps a stacked chart's colours steady; 0.32 keeps a heatmap's long row names and the y axis title clear of each other; 0.31 writes the ellipsis on a shortened name as an escape (it was doubly encoded); 0.30 puts a Content-Security-Policy nonce on its scripts; 0.29 colours treemap tiles by a measure, takes a combo scheme and escapes tooltip text; 0.27 stops a label ending the script it is written into; 0.20 added radius_range support for render_scatter_chart_snippet; 0.19 added scatter/stacked/combo/treemap/histogram snippets
 requires 'HTML::TableExtract';
 requires 'HTML::TagCloud', '0.38';   # word cloud page (/wordcloud)
 requires 'HTTP::Message';   # HTTP::Response, for SafeUA's refusals (the dist HTTP::Request comes from)
