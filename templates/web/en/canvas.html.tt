@@ -2882,6 +2882,7 @@ menu, so it reads without the menu being opened.</p>
 		var SCALE    = 2;
 		var MAX_SIDE = 8000;
 		var TITLE_H  = 40;
+		var ROOM     = 12;
 		var titleH   = TITLE_H;
 		var withTitle = true;
 		var PAD      = 16;
@@ -3003,11 +3004,15 @@ menu, so it reads without the menu being opened.</p>
 			} else if (map) {
 				plan.parts.push(planMap(map, origin));
 			} else if (table) {
-				plan.parts.push(planTable(table, origin));
+				var tablePart = planTable(table, origin);
+				plan.parts.push(tablePart);
+				plan.ends = tablePart.cells.reduce(function (end, c) { return Math.max(end, c.box.y + c.box.h); }, bodyBox.y);
 			} else {
 				var textEl = body.querySelector('.text-card-text') || body.querySelector('.visual-error') || body;
 				var s = getComputedStyle(textEl);
-				plan.parts.push({ kind: 'text', box: rectIn(textEl, origin), text: textEl.innerText || '',
+				var textBox = rectIn(textEl, origin);
+				if (textEl !== body) plan.ends = textBox.y + textBox.h;
+				plan.parts.push({ kind: 'text', box: textBox, text: textEl.innerText || '',
 					font: fontOf(s), colour: s.color, bg: s.backgroundColor, align: s.textAlign,
 					lineH: parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.4,
 					pad: parseFloat(s.paddingLeft) || 8 });
@@ -3210,6 +3215,27 @@ menu, so it reads without the menu being opened.</p>
 			}
 		}
 
+		/* Where the picture can end.  A card is as tall as the canvas made it,
+		 * so a table of four rows three grid rows high left half the picture
+		 * empty.  The cards at the bottom of the canvas are cut to just below
+		 * what they hold, when they hold rows or text (plan.ends); a chart or a
+		 * map fills its card, and any card higher up stays whole.  Returns the
+		 * new bottom, having shortened the cards that reach past it. */
+		function trimBottom(plans) {
+			var lowest = plans.reduce(function (end, p) { return Math.max(end, p.box.y + p.box.h); }, 0);
+			var cut = plans.reduce(function (end, p) {
+				var bottom = p.box.y + p.box.h;
+				var last   = bottom > lowest - 2;
+				return Math.max(end, last && p.ends != null ? Math.min(bottom, p.ends + ROOM) : bottom);
+			}, 0);
+			plans.forEach(function (p) {
+				if (p.box.y + p.box.h <= cut) return;
+				p.box.h = Math.max(0, cut - p.box.y);
+				if (p.body) p.body.h = Math.max(0, cut - p.body.y);
+			});
+			return cut;
+		}
+
 		function fileName() {
 			var name = (CANVAS_TITLE || 'canvas').replace(/[^A-Za-z0-9_\- ]/g, '_').trim();
 			return (name || 'canvas') + '.png';
@@ -3260,7 +3286,7 @@ menu, so it reads without the menu being opened.</p>
 			var plans = window.biTheme.asLight(function () {
 				return cards.map(function (card) { return planCard(card, origin); });
 			});
-			var width = origin.width + 2 * PAD, height = origin.height + titleH + PAD;
+			var width = origin.width + 2 * PAD, height = trimBottom(plans) + PAD;
 			saveBtn.disabled = true;
 			say(statusEl, 'Drawing the canvas\u2026');
 			load(plans).then(function (refused) {

@@ -398,6 +398,9 @@ subtest 'a canvas saves itself as one picture' => sub {
 	like($b, qr/withTitle = titleShown\(cards\);/, 'the name heads the picture only when no text card says it');
 	like($b, qr/sameWords\(text\.textContent, CANVAS_TITLE\)/, 'compared as words, whatever the spacing or case');
 	like($b, qr/parseFloat\(hs\.opacity\) > 0 && hs\.visibility !== 'hidden'/, 'a header that is not seen is not drawn');
+	like($b, qr/height = trimBottom\(plans\) \+ PAD/, 'the picture ends below the last content, not the last card');
+	like($b, qr/last && p\.ends != null \? Math\.min\(bottom, p\.ends \+ ROOM\) : bottom/,
+		'only cards at the bottom holding rows or text are shortened, never past their own end');
 	like($b, qr/#bm-panel,\s*#image-panel \{ display: none !important; \}/, 'the panel is not printed');
 };
 
