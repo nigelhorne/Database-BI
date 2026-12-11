@@ -233,7 +233,7 @@ $csv-&gt;print(\*STDOUT, [ $_, @{$ip{$_}}{@cols[1 .. $#cols]} ]) for sort keys %
 <table>
 	<thead><tr><th>Card</th><th>Kind</th><th>Columns</th><th>Filter</th></tr></thead>
 	<tbody>
-		<tr><td>Spoofed messages by domain</td><td>bar</td><td>cat <code>identifiers_header_from</code>, value <code>row_count</code></td><td><code>dmarc</code> = <code>fail</code></td></tr>
+		<tr><td>Messages by domain, pass and fail</td><td>stacked</td><td>cat <code>identifiers_header_from</code>, series <code>dmarc</code>, value <code>row_count</code></td><td>&mdash;</td></tr>
 		<tr><td>Who spoofs which domain</td><td>heatmap</td><td>x <code>identifiers_header_from</code>, y <code>owner</code>, value <code>row_count</code></td><td><code>dmarc</code> = <code>fail</code></td></tr>
 		<tr><td>Where the spoofing comes from</td><td>map</td><td>lat <code>latitude</code>, lon <code>longitude</code>, size <code>row_count</code>; country boundaries coloured by <code>row_count</code></td><td><code>dmarc</code> = <code>fail</code></td></tr>
 		<tr><td>Messages a day, pass and fail</td><td>stacked</td><td>cat <code>day</code>, series <code>dmarc</code>, value <code>row_count</code></td><td>&mdash;</td></tr>
@@ -372,10 +372,10 @@ canvas &quot;DMARC: who is sending as us&quot;
     text &quot;DMARC: who is sending as us&quot;
         size 20
         bold
-    bar &quot;Spoofed messages by domain&quot;
+    stacked &quot;Messages by domain, passing and failing&quot;
         category identifiers_header_from
+        series dmarc
         value row_count
-        where dmarc is fail
         width third
         height 2
     heatmap &quot;Who spoofs which domain&quot;

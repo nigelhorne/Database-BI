@@ -2895,8 +2895,8 @@ visual> (or open the chart from the table and add it from there), filtered on
 C<dmarc> = C<fail> except where the list says otherwise:
 
   Card                              Kind     Columns
-  Spoofed messages by domain        bar      cat identifiers_header_from,
-                                             value row_count
+  Messages by domain, pass and     stacked  cat identifiers_header_from,
+    fail (no filter)                         series dmarc, value row_count
   Who spoofs which domain           heatmap  x identifiers_header_from,
                                              y owner, value row_count
   Where the spoofing comes from     map      lat latitude, lon longitude,
@@ -3043,10 +3043,10 @@ takes about 20 seconds, while it reads the city file.
       text "DMARC: who is sending as us"
           size 20
           bold
-      bar "Spoofed messages by domain"
+      stacked "Messages by domain, passing and failing"
           category identifiers_header_from
+          series dmarc
           value row_count
-          where dmarc is fail
           width third
           height 2
       heatmap "Who spoofs which domain"

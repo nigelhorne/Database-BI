@@ -2806,8 +2806,8 @@ visual** (or open the chart from the table and add it from there), filtered on
 
 ```
 Card                              Kind     Columns
-Spoofed messages by domain        bar      cat identifiers_header_from,
-                                           value row_count
+Messages by domain, pass and     stacked  cat identifiers_header_from,
+  fail (no filter)                         series dmarc, value row_count
 Who spoofs which domain           heatmap  x identifiers_header_from,
                                            y owner, value row_count
 Where the spoofing comes from     map      lat latitude, lon longitude,
@@ -2958,10 +2958,10 @@ canvas "DMARC: who is sending as us"
     text "DMARC: who is sending as us"
         size 20
         bold
-    bar "Spoofed messages by domain"
+    stacked "Messages by domain, passing and failing"
         category identifiers_header_from
+        series dmarc
         value row_count
-        where dmarc is fail
         width third
         height 2
     heatmap "Who spoofs which domain"
