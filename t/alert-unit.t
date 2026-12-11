@@ -268,6 +268,23 @@ subtest 'save_state: every way a write can fail' => sub {
 	ok -f File::Spec->catfile($dir, 'bare.json'), 'which is where it is';
 };
 
+# Windows CI: C:\...\state.json lost its drive, so the folder was made on the
+# current drive (D:) and the rename to C: failed.  Here File::Spec is given
+# Windows' rules and the folder that would be made is recorded.
+subtest 'save_state keeps the drive of a Windows path' => sub {
+	require File::Spec::Win32;
+	my @made;
+	{
+		no warnings qw(redefine once);
+		local @File::Spec::ISA = ('File::Spec::Win32');
+		local *Database::BI::Alert::make_path = sub { push @made, $_[0]; return };
+		save_state('C:\\Users\\x\\new\\state.json', {});
+		save_state('\\\\server\\share\\bi\\state.json', {});
+	}
+	is_deeply \@made, [ 'C:\\Users\\x\\new\\', '\\\\server\\share\\bi\\' ],
+		'the folder made is on the drive, or the server, the path names';
+};
+
 subtest 'load_log and append_log' => sub {
 	is_deeply [ load_log(undef) ], [], 'no path: no events';
 	my $path = File::Spec->catfile($dir, 'log.json');

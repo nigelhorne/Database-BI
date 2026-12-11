@@ -372,8 +372,14 @@ sub save_state {
 sub _write_json {
 	my ($path, $data, $what) = @_;
 	return (0, "cannot write a $what: no path given") unless defined $path && length $path;
-	my (undef, $dirs) = File::Spec->splitpath($path);
-	my $dir = length $dirs ? $dirs : '.';
+	# The volume is kept: on Windows, C:\x\state.json without its drive is \x\
+	# on the current drive, so the file was written on another drive and the
+	# rename into place failed (Windows CI, t/alert-unit.t).  A network path
+	# keeps its server the same way.
+	my ($volume, $dirs) = File::Spec->splitpath($path);
+	my $dir = length $dirs ? File::Spec->catpath($volume, $dirs, '')
+		: length $volume ? $volume
+		: '.';
 	unless (-d $dir) {
 		eval { make_path($dir) };
 		return (0, "cannot create $what directory '$dir': " . ($@ || $!)) unless -d $dir;
