@@ -98,8 +98,10 @@ sub parse_number {
 	# (1.7976931348623157e308; an OpenBSD 5.28.3 CPAN tester, t/domain.t).  The C
 	# library's strtod reads them right, so an infinity is asked of it again;
 	# only the whole text read counts, else a comma-decimal locale's part read
-	# would pass.
-	if (abs($number) > $LARGEST_NUMBER) {
+	# would pass.  Later perls read them right, and must not ask: on a
+	# threaded Windows perl 5.38 POSIX::strtod panics ("Trying to lock locale
+	# incompatibly", Windows CI, t/function.t).
+	if ($] < 5.029002 && abs($number) > $LARGEST_NUMBER) {
 		my ($again, $unread) = POSIX::strtod($text);
 		$number = $again if defined $unread && $unread == 0;
 	}
