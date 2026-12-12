@@ -25,177 +25,177 @@ https://pjcj.net
 <div><br/></div>
 <table>
 <tr><th>line</th><th>%</th><th colspan="2">coverage</th><th>branch</th></tr>
-<tr><td class="h"><a id="L3435">3435</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $DISC_CACHE_DRIVER{$driver}</td></tr>
-<tr><td class="h"><a id="L3436">3436</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $cache_conf-&gt;{&#39;root_dir&#39;}</td></tr>
-<tr><td class="h"><a id="L3441">3441</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $model_dir-&gt;is_abs</td></tr>
-<tr><td class="h"><a id="L3479">3479</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($alert_every)</td></tr>
-<tr><td class="h"><a id="L3484">3484</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless $weak</td></tr>
-<tr><td class="h"><a id="L3486">3486</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless $ok</td></tr>
-<tr><td class="h"><a id="L3490">3490</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;config(&quot;ai_calls_per_hour&quot;) and not $self-&gt;config(&quot;ai_calls_per_hour&quot;) =~ /\A[0-9]+\z/u</td></tr>
-<tr><td class="h"><a id="L3505">3505</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless length($ENV{&#39;MOJO_LISTEN&#39;} // &quot;&quot;)</td></tr>
-<tr><td class="h"><a id="L3513">3513</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $secrets eq &#39;ARRAY&#39; &amp;&amp; @{$secrets;} ? :</td></tr>
-<tr><td class="h"><a id="L3541">3541</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$home &amp;&amp; -d &quot;$home/Downloads&quot; ? :</td></tr>
-<tr><td class="h"><a id="L3544">3544</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $exports eq &quot;ARRAY&quot; and @{$exports;})</td></tr>
-<tr><td class="h"><a id="L3546">3546</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">&#39;File::Spec&#39;-&gt;file_name_is_absolute($first) ? :</td></tr>
-<tr><td class="h"><a id="L3548">3548</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">-e &quot;$dir&quot; ? :</td></tr>
-<tr><td class="h"><a id="L3572">3572</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($page_cache_dir)</td></tr>
-<tr><td class="h"><a id="L3578">3578</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $default-&gt;is_abs</td></tr>
-<tr><td class="h"><a id="L3603">3603</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$page_chi ? :</td></tr>
-<tr><td class="h"><a id="L3645">3645</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $c-&gt;req-&gt;method =~ /\A(?:GET|HEAD)\z/u</td></tr>
-<tr><td class="h"><a id="L3653">3653</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $nonce</td></tr>
-<tr><td class="h"><a id="L3677">3677</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;Referrer-Policy&quot;)</td></tr>
-<tr><td class="h"><a id="L3682">3682</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined(my $features = _permissions_policy($c-&gt;app-&gt;config)))</td></tr>
-<tr><td class="h"><a id="L3683">3683</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;Permissions-Policy&quot;)</td></tr>
-<tr><td class="h"><a id="L3689">3689</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined(my $hsts = _strict_transport_security($c)))</td></tr>
-<tr><td class="h"><a id="L3690">3690</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless defined $headers-&gt;header(&quot;Strict-Transport-Security&quot;)</td></tr>
-<tr><td class="h"><a id="L3698">3698</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;X-Content-Type-Options&quot;)</td></tr>
-<tr><td class="h"><a id="L3701">3701</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($headers-&gt;content_type // &quot;&quot;) =~ m[\Atext/html\b]iu</td></tr>
-<tr><td class="h"><a id="L3708">3708</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;X-Frame-Options&quot;)</td></tr>
-<tr><td class="h"><a id="L3714">3714</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined(my $coop = _cross_origin_opener_policy($c-&gt;app-&gt;config)))</td></tr>
-<tr><td class="h"><a id="L3715">3715</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;Cross-Origin-Opener-Policy&quot;)</td></tr>
-<tr><td class="h"><a id="L3721">3721</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $framers eq &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L3725">3725</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$report_only ? :</td></tr>
-<tr><td class="h"><a id="L3726">3726</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $policy and not defined $headers-&gt;header($name)</td></tr>
-<tr><td class="h"><a id="L3734">3734</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@{$framers;})</td></tr>
-<tr><td class="h"><a id="L3735">3735</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$report_only ? :</td></tr>
-<tr><td class="h"><a id="L3736">3736</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $enforced and $enforced =~ /(?:\A|;)\s*frame-ancestors\b/iu</td></tr>
-<tr><td class="h"><a id="L3759">3759</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $c-&gt;res-&gt;code</td></tr>
-<tr><td class="h"><a id="L3797">3797</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$jtype =~ /\A(?:left|inner|outer)\z/u ? :</td></tr>
+<tr><td class="h"><a id="L3436">3436</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $DISC_CACHE_DRIVER{$driver}</td></tr>
+<tr><td class="h"><a id="L3437">3437</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $cache_conf-&gt;{&#39;root_dir&#39;}</td></tr>
+<tr><td class="h"><a id="L3442">3442</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $model_dir-&gt;is_abs</td></tr>
+<tr><td class="h"><a id="L3480">3480</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($alert_every)</td></tr>
+<tr><td class="h"><a id="L3485">3485</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless $weak</td></tr>
+<tr><td class="h"><a id="L3487">3487</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless $ok</td></tr>
+<tr><td class="h"><a id="L3491">3491</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;config(&quot;ai_calls_per_hour&quot;) and not $self-&gt;config(&quot;ai_calls_per_hour&quot;) =~ /\A[0-9]+\z/u</td></tr>
+<tr><td class="h"><a id="L3506">3506</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless length($ENV{&#39;MOJO_LISTEN&#39;} // &quot;&quot;)</td></tr>
+<tr><td class="h"><a id="L3514">3514</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $secrets eq &#39;ARRAY&#39; &amp;&amp; @{$secrets;} ? :</td></tr>
+<tr><td class="h"><a id="L3542">3542</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$home &amp;&amp; -d &quot;$home/Downloads&quot; ? :</td></tr>
+<tr><td class="h"><a id="L3545">3545</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $exports eq &quot;ARRAY&quot; and @{$exports;})</td></tr>
+<tr><td class="h"><a id="L3547">3547</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">&#39;File::Spec&#39;-&gt;file_name_is_absolute($first) ? :</td></tr>
+<tr><td class="h"><a id="L3549">3549</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">-e &quot;$dir&quot; ? :</td></tr>
+<tr><td class="h"><a id="L3573">3573</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($page_cache_dir)</td></tr>
+<tr><td class="h"><a id="L3579">3579</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $default-&gt;is_abs</td></tr>
+<tr><td class="h"><a id="L3604">3604</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$page_chi ? :</td></tr>
+<tr><td class="h"><a id="L3646">3646</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $c-&gt;req-&gt;method =~ /\A(?:GET|HEAD)\z/u</td></tr>
+<tr><td class="h"><a id="L3654">3654</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $nonce</td></tr>
+<tr><td class="h"><a id="L3678">3678</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;Referrer-Policy&quot;)</td></tr>
+<tr><td class="h"><a id="L3683">3683</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined(my $features = _permissions_policy($c-&gt;app-&gt;config)))</td></tr>
+<tr><td class="h"><a id="L3684">3684</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;Permissions-Policy&quot;)</td></tr>
+<tr><td class="h"><a id="L3690">3690</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined(my $hsts = _strict_transport_security($c)))</td></tr>
+<tr><td class="h"><a id="L3691">3691</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless defined $headers-&gt;header(&quot;Strict-Transport-Security&quot;)</td></tr>
+<tr><td class="h"><a id="L3699">3699</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;X-Content-Type-Options&quot;)</td></tr>
+<tr><td class="h"><a id="L3702">3702</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($headers-&gt;content_type // &quot;&quot;) =~ m[\Atext/html\b]iu</td></tr>
+<tr><td class="h"><a id="L3709">3709</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;X-Frame-Options&quot;)</td></tr>
+<tr><td class="h"><a id="L3715">3715</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined(my $coop = _cross_origin_opener_policy($c-&gt;app-&gt;config)))</td></tr>
+<tr><td class="h"><a id="L3716">3716</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $headers-&gt;header(&quot;Cross-Origin-Opener-Policy&quot;)</td></tr>
+<tr><td class="h"><a id="L3722">3722</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $framers eq &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L3726">3726</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$report_only ? :</td></tr>
+<tr><td class="h"><a id="L3727">3727</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $policy and not defined $headers-&gt;header($name)</td></tr>
+<tr><td class="h"><a id="L3735">3735</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@{$framers;})</td></tr>
+<tr><td class="h"><a id="L3736">3736</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$report_only ? :</td></tr>
+<tr><td class="h"><a id="L3737">3737</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $enforced and $enforced =~ /(?:\A|;)\s*frame-ancestors\b/iu</td></tr>
+<tr><td class="h"><a id="L3760">3760</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $c-&gt;res-&gt;code</td></tr>
+<tr><td class="h"><a id="L3798">3798</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$jtype =~ /\A(?:left|inner|outer)\z/u ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$c-&gt;param(&#39;d&#39;) ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">($c-&gt;param(&#39;srccol&#39;) // &#39;&#39;) =~ /\A[A-Za-z_][A-Za-z0-9_]{0,63}\z/u ? :</td></tr>
-<tr><td class="h"><a id="L3816">3816</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless $language =~ /\A[a-z]{2}(?:[-_][A-Za-z]{2})?\z/u and -d $c-&gt;app-&gt;home-&gt;child(&quot;templates/$platform/$language&quot;)</td></tr>
-<tr><td class="h"><a id="L3830">3830</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $args-&gt;{&#39;text&#39;} and $status == 400 || $status == 403 and $c-&gt;req-&gt;method eq &quot;GET&quot; and ($c-&gt;req-&gt;headers-&gt;accept // &quot;&quot;) =~ m[\btext/html\b]u and not $c-&gt;req-&gt;url-&gt;path-&gt;to_string =~ m[\A/api/]u)</td></tr>
-<tr><td class="h"><a id="L3837">3837</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$status == 403 ? :</td></tr>
-<tr><td class="h"><a id="L3849">3849</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $args-&gt;{&#39;text&#39;} and not defined $c-&gt;stash(&quot;format&quot;)</td></tr>
-<tr><td class="h"><a id="L3852">3852</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">length($c-&gt;app-&gt;config(&#39;ai_api_key&#39;) // &#39;&#39;) ? :</td></tr>
+<tr><td class="h"><a id="L3817">3817</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless $language =~ /\A[a-z]{2}(?:[-_][A-Za-z]{2})?\z/u and -d $c-&gt;app-&gt;home-&gt;child(&quot;templates/$platform/$language&quot;)</td></tr>
+<tr><td class="h"><a id="L3831">3831</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $args-&gt;{&#39;text&#39;} and $status == 400 || $status == 403 and $c-&gt;req-&gt;method eq &quot;GET&quot; and ($c-&gt;req-&gt;headers-&gt;accept // &quot;&quot;) =~ m[\btext/html\b]u and not $c-&gt;req-&gt;url-&gt;path-&gt;to_string =~ m[\A/api/]u)</td></tr>
+<tr><td class="h"><a id="L3838">3838</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$status == 403 ? :</td></tr>
+<tr><td class="h"><a id="L3850">3850</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $args-&gt;{&#39;text&#39;} and not defined $c-&gt;stash(&quot;format&quot;)</td></tr>
+<tr><td class="h"><a id="L3853">3853</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">length($c-&gt;app-&gt;config(&#39;ai_api_key&#39;) // &#39;&#39;) ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $c-&gt;stash(&quot;ai_available&quot;)</td></tr>
-<tr><td class="h"><a id="L3859">3859</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $d3_url &amp;&amp; !ref($d3_url) &amp;&amp; length $d3_url ? :</td></tr>
-<tr><td class="h"><a id="L3868">3868</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (($args-&gt;{&#39;template&#39;} // &quot;&quot;) =~ m[/dashboard\z]u)</td></tr>
-<tr><td class="h"><a id="L3875">3875</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $active eq &quot;HASH&quot; and not grep({$_ eq $active-&gt;{&#39;col&#39;};} @time)</td></tr>
-<tr><td class="h"><a id="L3887">3887</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (($args-&gt;{&#39;template&#39;} // &quot;&quot;) =~ /\Anot_found\.\w+\z/u and (($args-&gt;{&#39;format&#39;} // $c-&gt;stash(&quot;format&quot;)) // &quot;html&quot;) eq &quot;html&quot;)</td></tr>
-<tr><td class="h"><a id="L3897">3897</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $c-&gt;stash(&quot;trail&quot;))</td></tr>
-<tr><td class="h"><a id="L3904">3904</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $c-&gt;stash(&quot;preferences_url&quot;))</td></tr>
-<tr><td class="h"><a id="L3909">3909</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $c-&gt;stash(&quot;tutorial_chapter&quot;)</td></tr>
-<tr><td class="h"><a id="L3912">3912</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $chapter</td></tr>
-<tr><td class="h"><a id="L3935">3935</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $data_path-&gt;is_abs</td></tr>
-<tr><td class="h"><a id="L3954">3954</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (exists $opts{&#39;url&#39;})</td></tr>
-<tr><td class="h"><a id="L3962">3962</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">exists $opts{&#39;html_table_index&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L3967">3967</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (exists $opts{&#39;redis&#39;})</td></tr>
-<tr><td class="h"><a id="L3976">3976</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (exists $opts{&#39;mariadb&#39;})</td></tr>
-<tr><td class="h"><a id="L3983">3983</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">exists $opts{&#39;directory&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L3992">3992</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">exists $opts{&#39;host&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L3860">3860</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $d3_url &amp;&amp; !ref($d3_url) &amp;&amp; length $d3_url ? :</td></tr>
+<tr><td class="h"><a id="L3869">3869</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (($args-&gt;{&#39;template&#39;} // &quot;&quot;) =~ m[/dashboard\z]u)</td></tr>
+<tr><td class="h"><a id="L3876">3876</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $active eq &quot;HASH&quot; and not grep({$_ eq $active-&gt;{&#39;col&#39;};} @time)</td></tr>
+<tr><td class="h"><a id="L3888">3888</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (($args-&gt;{&#39;template&#39;} // &quot;&quot;) =~ /\Anot_found\.\w+\z/u and (($args-&gt;{&#39;format&#39;} // $c-&gt;stash(&quot;format&quot;)) // &quot;html&quot;) eq &quot;html&quot;)</td></tr>
+<tr><td class="h"><a id="L3898">3898</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $c-&gt;stash(&quot;trail&quot;))</td></tr>
+<tr><td class="h"><a id="L3905">3905</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $c-&gt;stash(&quot;preferences_url&quot;))</td></tr>
+<tr><td class="h"><a id="L3910">3910</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $c-&gt;stash(&quot;tutorial_chapter&quot;)</td></tr>
+<tr><td class="h"><a id="L3913">3913</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $chapter</td></tr>
+<tr><td class="h"><a id="L3936">3936</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $data_path-&gt;is_abs</td></tr>
+<tr><td class="h"><a id="L3955">3955</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (exists $opts{&#39;url&#39;})</td></tr>
+<tr><td class="h"><a id="L3963">3963</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">exists $opts{&#39;html_table_index&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L3968">3968</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (exists $opts{&#39;redis&#39;})</td></tr>
+<tr><td class="h"><a id="L3977">3977</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (exists $opts{&#39;mariadb&#39;})</td></tr>
+<tr><td class="h"><a id="L3984">3984</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">exists $opts{&#39;directory&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L3993">3993</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">exists $opts{&#39;host&#39;} ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">exists $opts{&#39;file_ext&#39;} ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">exists $opts{&#39;internal_table&#39;} ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">exists $opts{&#39;column_order&#39;} ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$c-&gt;app-&gt;config(&#39;json_flatten&#39;) ? :</td></tr>
-<tr><td class="h"><a id="L4116">4116</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $dir and not ref $dir and length $dir</td></tr>
-<tr><td class="h"><a id="L4120">4120</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$path-&gt;is_abs ? :</td></tr>
-<tr><td class="h"><a id="L4132">4132</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -d $uploads_dir</td></tr>
-<tr><td class="h"><a id="L4139">4139</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $mtime &gt;= $cutoff</td></tr>
-<tr><td class="h"><a id="L4140">4140</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (-d $entry) { }</td></tr>
+<tr><td class="h"><a id="L4117">4117</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $dir and not ref $dir and length $dir</td></tr>
+<tr><td class="h"><a id="L4121">4121</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$path-&gt;is_abs ? :</td></tr>
+<tr><td class="h"><a id="L4133">4133</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -d $uploads_dir</td></tr>
+<tr><td class="h"><a id="L4140">4140</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $mtime &gt;= $cutoff</td></tr>
+<tr><td class="h"><a id="L4141">4141</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (-d $entry) { }</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">elsif (-f $entry) { }</td></tr>
-<tr><td class="h"><a id="L4158">4158</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4159">4159</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value or not length $value or $value eq 0</td></tr>
-<tr><td class="h"><a id="L4160">4160</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$COOP_VALUES{$value} ? :</td></tr>
-<tr><td class="h"><a id="L4170">4170</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not defined $value or not ref $value and !length($value) || $value eq &#39;0&#39; || $COOP_VALUES{$value}</td></tr>
-<tr><td class="h"><a id="L4171">4171</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value ? :</td></tr>
-<tr><td class="h"><a id="L4186">4186</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4187">4187</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value or not length $value or $value eq 0</td></tr>
-<tr><td class="h"><a id="L4188">4188</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$value =~ /\A[\x20-\x7e]+\z/u ? :</td></tr>
-<tr><td class="h"><a id="L4199">4199</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not defined $value or not ref $value and $value =~ /\A(?:[\x20-\x7e]*)\z/u</td></tr>
-<tr><td class="h"><a id="L4221">4221</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $c-&gt;req-&gt;is_secure</td></tr>
-<tr><td class="h"><a id="L4224">4224</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $host eq &quot;&quot; or $host eq &quot;localhost&quot; or $host =~ /\.localhost\z/u or $host =~ /\A\d{1,3}(?:\.\d{1,3}){3}\z/u or $host =~ /:/u or $host =~ /\A\[/u</td></tr>
-<tr><td class="h"><a id="L4228">4228</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4229">4229</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value or not length $value or $value eq 0</td></tr>
-<tr><td class="h"><a id="L4230">4230</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$value =~ /$HSTS_RE/u ? :</td></tr>
-<tr><td class="h"><a id="L4240">4240</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not defined $value or not ref $value and !length($value) || $value eq &#39;0&#39;</td></tr>
-<tr><td class="h"><a id="L4241">4241</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not ref $value and $value =~ /$HSTS_RE/u</td></tr>
-<tr><td class="h"><a id="L4242">4242</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value ? :</td></tr>
-<tr><td class="h"><a id="L4257">4257</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $hash and not ref $hash and length $hash</td></tr>
-<tr><td class="h"><a id="L4258">4258</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $dirs eq &quot;ARRAY&quot; and @{$dirs;}</td></tr>
-<tr><td class="h"><a id="L4273">4273</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $hash and ref $hash || length $hash)</td></tr>
-<tr><td class="h"><a id="L4275">4275</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless Database::BI::Password::is_password_hash($hash)</td></tr>
-<tr><td class="h"><a id="L4278">4278</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $expiration and ref $expiration || !($expiration =~ /\A[0-9]+\z/u) || $expiration &lt; 60</td></tr>
-<tr><td class="h"><a id="L4298">4298</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $hash and length $hash</td></tr>
-<tr><td class="h"><a id="L4304">4304</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if $ENV{&#39;HYPNOTOAD_APP&#39;} and ref $hypnotoad eq &quot;HASH&quot; and ref $hypnotoad-&gt;{&#39;listen&#39;} eq &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L4307">4307</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $host eq &quot;localhost&quot; or $host =~ /\A127\./u or $host eq &quot;[::1]&quot; or $host eq &quot;::1&quot;</td></tr>
-<tr><td class="h"><a id="L4327">4327</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4328">4328</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L4331">4331</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $name and not ref $name and $name =~ /\A(?:\*\.)?[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+\z/u</td></tr>
-<tr><td class="h"><a id="L4350">4350</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4351">4351</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;HASH&quot;</td></tr>
-<tr><td class="h"><a id="L4355">4355</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $ok</td></tr>
-<tr><td class="h"><a id="L4368">4368</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $command)</td></tr>
-<tr><td class="h"><a id="L4369">4369</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $command</td></tr>
-<tr><td class="h"><a id="L4371">4371</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $every and ref $every || length $every</td></tr>
-<tr><td class="h"><a id="L4372">4372</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ref $every</td></tr>
-<tr><td class="h"><a id="L4374">4374</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $seconds</td></tr>
-<tr><td class="h"><a id="L4375">4375</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $seconds &lt; 60</td></tr>
-<tr><td class="h"><a id="L4389">4389</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value and ref $value || length $value</td></tr>
-<tr><td class="h"><a id="L4390">4390</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value</td></tr>
-<tr><td class="h"><a id="L4391">4391</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $value eq &quot;BI_DEFAULT_INSECURE_SECRET&quot;</td></tr>
-<tr><td class="h"><a id="L4393">4393</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if length $value &lt; 16</td></tr>
-<tr><td class="h"><a id="L4408">4408</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4409">4409</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L4411">4411</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $root and not ref $root and length $root</td></tr>
-<tr><td class="h"><a id="L4413">4413</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">&#39;File::Spec&#39;-&gt;file_name_is_absolute($root) ? :</td></tr>
-<tr><td class="h"><a id="L4414">4414</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -d $dir</td></tr>
-<tr><td class="h"><a id="L4428">4428</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4429">4429</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L4431">4431</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $dir and not ref $dir and length $dir</td></tr>
-<tr><td class="h"><a id="L4433">4433</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">&#39;File::Spec&#39;-&gt;file_name_is_absolute($dir) ? :</td></tr>
-<tr><td class="h"><a id="L4434">4434</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -d $path</td></tr>
-<tr><td class="h"><a id="L4437">4437</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $roots eq &quot;ARRAY&quot; and @{$roots;})</td></tr>
-<tr><td class="h"><a id="L4440">4440</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless Database::BI::Controller::Dashboard::_inside_any($path, @real)</td></tr>
-<tr><td class="h"><a id="L4444">4444</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if /\A\./u and $_ ne &quot;.&quot;</td></tr>
+<tr><td class="h"><a id="L4159">4159</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4160">4160</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value or not length $value or $value eq 0</td></tr>
+<tr><td class="h"><a id="L4161">4161</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$COOP_VALUES{$value} ? :</td></tr>
+<tr><td class="h"><a id="L4171">4171</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not defined $value or not ref $value and !length($value) || $value eq &#39;0&#39; || $COOP_VALUES{$value}</td></tr>
+<tr><td class="h"><a id="L4172">4172</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value ? :</td></tr>
+<tr><td class="h"><a id="L4187">4187</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4188">4188</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value or not length $value or $value eq 0</td></tr>
+<tr><td class="h"><a id="L4189">4189</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$value =~ /\A[\x20-\x7e]+\z/u ? :</td></tr>
+<tr><td class="h"><a id="L4200">4200</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not defined $value or not ref $value and $value =~ /\A(?:[\x20-\x7e]*)\z/u</td></tr>
+<tr><td class="h"><a id="L4222">4222</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $c-&gt;req-&gt;is_secure</td></tr>
+<tr><td class="h"><a id="L4225">4225</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $host eq &quot;&quot; or $host eq &quot;localhost&quot; or $host =~ /\.localhost\z/u or $host =~ /\A\d{1,3}(?:\.\d{1,3}){3}\z/u or $host =~ /:/u or $host =~ /\A\[/u</td></tr>
+<tr><td class="h"><a id="L4229">4229</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4230">4230</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value or not length $value or $value eq 0</td></tr>
+<tr><td class="h"><a id="L4231">4231</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$value =~ /$HSTS_RE/u ? :</td></tr>
+<tr><td class="h"><a id="L4241">4241</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not defined $value or not ref $value and !length($value) || $value eq &#39;0&#39;</td></tr>
+<tr><td class="h"><a id="L4242">4242</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not ref $value and $value =~ /$HSTS_RE/u</td></tr>
+<tr><td class="h"><a id="L4243">4243</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value ? :</td></tr>
+<tr><td class="h"><a id="L4258">4258</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $hash and not ref $hash and length $hash</td></tr>
+<tr><td class="h"><a id="L4259">4259</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $dirs eq &quot;ARRAY&quot; and @{$dirs;}</td></tr>
+<tr><td class="h"><a id="L4274">4274</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $hash and ref $hash || length $hash)</td></tr>
+<tr><td class="h"><a id="L4276">4276</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless Database::BI::Password::is_password_hash($hash)</td></tr>
+<tr><td class="h"><a id="L4279">4279</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $expiration and ref $expiration || !($expiration =~ /\A[0-9]+\z/u) || $expiration &lt; 60</td></tr>
+<tr><td class="h"><a id="L4299">4299</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $hash and length $hash</td></tr>
+<tr><td class="h"><a id="L4305">4305</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if $ENV{&#39;HYPNOTOAD_APP&#39;} and ref $hypnotoad eq &quot;HASH&quot; and ref $hypnotoad-&gt;{&#39;listen&#39;} eq &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L4308">4308</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $host eq &quot;localhost&quot; or $host =~ /\A127\./u or $host eq &quot;[::1]&quot; or $host eq &quot;::1&quot;</td></tr>
+<tr><td class="h"><a id="L4328">4328</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4329">4329</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L4332">4332</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $name and not ref $name and $name =~ /\A(?:\*\.)?[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+\z/u</td></tr>
+<tr><td class="h"><a id="L4351">4351</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4352">4352</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;HASH&quot;</td></tr>
+<tr><td class="h"><a id="L4356">4356</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $ok</td></tr>
+<tr><td class="h"><a id="L4369">4369</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $command)</td></tr>
+<tr><td class="h"><a id="L4370">4370</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $command</td></tr>
+<tr><td class="h"><a id="L4372">4372</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $every and ref $every || length $every</td></tr>
+<tr><td class="h"><a id="L4373">4373</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ref $every</td></tr>
+<tr><td class="h"><a id="L4375">4375</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $seconds</td></tr>
+<tr><td class="h"><a id="L4376">4376</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $seconds &lt; 60</td></tr>
+<tr><td class="h"><a id="L4390">4390</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value and ref $value || length $value</td></tr>
+<tr><td class="h"><a id="L4391">4391</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value</td></tr>
+<tr><td class="h"><a id="L4392">4392</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $value eq &quot;BI_DEFAULT_INSECURE_SECRET&quot;</td></tr>
+<tr><td class="h"><a id="L4394">4394</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if length $value &lt; 16</td></tr>
+<tr><td class="h"><a id="L4409">4409</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4410">4410</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L4412">4412</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $root and not ref $root and length $root</td></tr>
+<tr><td class="h"><a id="L4414">4414</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">&#39;File::Spec&#39;-&gt;file_name_is_absolute($root) ? :</td></tr>
+<tr><td class="h"><a id="L4415">4415</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -d $dir</td></tr>
+<tr><td class="h"><a id="L4429">4429</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4430">4430</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L4432">4432</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $dir and not ref $dir and length $dir</td></tr>
+<tr><td class="h"><a id="L4434">4434</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">&#39;File::Spec&#39;-&gt;file_name_is_absolute($dir) ? :</td></tr>
+<tr><td class="h"><a id="L4435">4435</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -d $path</td></tr>
+<tr><td class="h"><a id="L4438">4438</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $roots eq &quot;ARRAY&quot; and @{$roots;})</td></tr>
+<tr><td class="h"><a id="L4441">4441</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless Database::BI::Controller::Dashboard::_inside_any($path, @real)</td></tr>
+<tr><td class="h"><a id="L4445">4445</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if /\A\./u and $_ ne &quot;.&quot;</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if grep {$_ ne &quot;..&quot; if /\A\./u and $_ ne &quot;.&quot;;} &quot;File::Spec&quot;-&gt;splitdir(&quot;Mojo::File&quot;-&gt;new($path)-&gt;realpath-&gt;to_string)</td></tr>
-<tr><td class="h"><a id="L4459">4459</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4460">4460</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L4463">4463</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $name and not ref $name and $name =~ /\A(?:\*|(?:\*\.)?[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*)\z/u</td></tr>
-<tr><td class="h"><a id="L4481">4481</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4483">4483</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value ? :</td></tr>
+<tr><td class="h"><a id="L4460">4460</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4461">4461</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $value eq &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L4464">4464</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $name and not ref $name and $name =~ /\A(?:\*|(?:\*\.)?[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*)\z/u</td></tr>
+<tr><td class="h"><a id="L4482">4482</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4484">4484</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value eq &#39;ARRAY&#39; ? :</td></tr>
-<tr><td class="h"><a id="L4484">4484</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @locations</td></tr>
-<tr><td class="h"><a id="L4487">4487</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $location and not ref $location and $location =~ m[\Ahttps?://[^\s,]+\z]u</td></tr>
-<tr><td class="h"><a id="L4506">4506</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $hypnotoad eq &quot;HASH&quot;</td></tr>
-<tr><td class="h"><a id="L4549">4549</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $nonce and $nonce =~ /$NONCE_RE/u</td></tr>
-<tr><td class="h"><a id="L4552">4552</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $set and not ref $set)</td></tr>
-<tr><td class="h"><a id="L4553">4553</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless length $set and $set ne 0</td></tr>
-<tr><td class="h"><a id="L4561">4561</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $url and not ref $url and length $url</td></tr>
-<tr><td class="h"><a id="L4573">4573</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $_ eq &#39;HASH&#39; ? :</td></tr>
+<tr><td class="h"><a id="L4485">4485</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @locations</td></tr>
+<tr><td class="h"><a id="L4488">4488</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $location and not ref $location and $location =~ m[\Ahttps?://[^\s,]+\z]u</td></tr>
+<tr><td class="h"><a id="L4507">4507</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $hypnotoad eq &quot;HASH&quot;</td></tr>
+<tr><td class="h"><a id="L4550">4550</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $nonce and $nonce =~ /$NONCE_RE/u</td></tr>
+<tr><td class="h"><a id="L4553">4553</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $set and not ref $set)</td></tr>
+<tr><td class="h"><a id="L4554">4554</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless length $set and $set ne 0</td></tr>
+<tr><td class="h"><a id="L4562">4562</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $url and not ref $url and length $url</td></tr>
+<tr><td class="h"><a id="L4574">4574</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $_ eq &#39;HASH&#39; ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $sources eq &#39;HASH&#39; ? :</td></tr>
-<tr><td class="h"><a id="L4578">4578</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if defined $_</td></tr>
-<tr><td class="h"><a id="L4581">4581</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">defined $nonce ? :</td></tr>
-<tr><td class="h"><a id="L4614">4614</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $value &amp;&amp; !ref($value) ? :</td></tr>
+<tr><td class="h"><a id="L4579">4579</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if defined $_</td></tr>
+<tr><td class="h"><a id="L4582">4582</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">defined $nonce ? :</td></tr>
+<tr><td class="h"><a id="L4615">4615</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $value &amp;&amp; !ref($value) ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value eq &#39;ARRAY&#39; ? :</td></tr>
-<tr><td class="h"><a id="L4616">4616</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if defined $_</td></tr>
-<tr><td class="h"><a id="L4626">4626</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
-<tr><td class="h"><a id="L4627">4627</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value and ref $value ne &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L4629">4629</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value ? :</td></tr>
-<tr><td class="h"><a id="L4630">4630</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined _frame_origin($entry)</td></tr>
-<tr><td class="h"><a id="L4649">4649</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $entry and not ref $entry</td></tr>
-<tr><td class="h"><a id="L4650">4650</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my($scheme, $host, $port) = $entry =~ m[
+<tr><td class="h"><a id="L4617">4617</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if defined $_</td></tr>
+<tr><td class="h"><a id="L4627">4627</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value</td></tr>
+<tr><td class="h"><a id="L4628">4628</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $value and ref $value ne &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L4630">4630</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $value ? :</td></tr>
+<tr><td class="h"><a id="L4631">4631</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined _frame_origin($entry)</td></tr>
+<tr><td class="h"><a id="L4650">4650</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $entry and not ref $entry</td></tr>
+<tr><td class="h"><a id="L4651">4651</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my($scheme, $host, $port) = $entry =~ m[
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\A\s*(https?)://
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;((?:\*\.)?[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*)
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(?::(\d{1,5}))?
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/?\s*\z
 &#12;&nbsp;&nbsp;&nbsp;]iux</td></tr>
-<tr><td class="h"><a id="L4656">4656</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $port and $port == 0 || $port &gt; 65535</td></tr>
-<tr><td class="h"><a id="L4657">4657</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $port ? :</td></tr>
-<tr><td class="h"><a id="L4675">4675</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $url and not ref $url and length $url</td></tr>
-<tr><td class="h"><a id="L4677">4677</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($url =~ m[\A(?:[A-Za-z][A-Za-z0-9+.-]*:)?//]u)</td></tr>
-<tr><td class="h"><a id="L4679">4679</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$url =~ /\A[A-Za-z][A-Za-z0-9+.-]*:/u ? :</td></tr>
-<tr><td class="h"><a id="L4683">4683</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if length $scheme and not $scheme =~ /\Ahttps?\z/u</td></tr>
-<tr><td class="h"><a id="L4684">4684</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">length $scheme ? :</td></tr>
+<tr><td class="h"><a id="L4657">4657</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $port and $port == 0 || $port &gt; 65535</td></tr>
+<tr><td class="h"><a id="L4658">4658</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $port ? :</td></tr>
+<tr><td class="h"><a id="L4676">4676</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $url and not ref $url and length $url</td></tr>
+<tr><td class="h"><a id="L4678">4678</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($url =~ m[\A(?:[A-Za-z][A-Za-z0-9+.-]*:)?//]u)</td></tr>
+<tr><td class="h"><a id="L4680">4680</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$url =~ /\A[A-Za-z][A-Za-z0-9+.-]*:/u ? :</td></tr>
+<tr><td class="h"><a id="L4684">4684</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if length $scheme and not $scheme =~ /\Ahttps?\z/u</td></tr>
 <tr><td class="h"><a id="L4685">4685</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">length $scheme ? :</td></tr>
-<tr><td class="h"><a id="L4688">4688</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless my($host, $port) = $authority =~ /\A([^:]+)(?::(.*))?\z/u</td></tr>
-<tr><td class="h"><a id="L4691">4691</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @labels &gt; 1 and $labels[0] =~ /\{/u</td></tr>
-<tr><td class="h"><a id="L4693">4693</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $i == 0 and $labels[0] eq &quot;*&quot;</td></tr>
-<tr><td class="h"><a id="L4694">4694</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $labels[$i] =~ /\A[A-Za-z0-9-]+\z/u</td></tr>
-<tr><td class="h"><a id="L4696">4696</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $port)</td></tr>
-<tr><td class="h"><a id="L4697">4697</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $port =~ /\A(?:\d{1,5}|\{[^}]*\})\z/u</td></tr>
-<tr><td class="h"><a id="L4698">4698</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$port =~ /\{/u ? :</td></tr>
-<tr><td class="h"><a id="L4700">4700</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $port ? :</td></tr>
+<tr><td class="h"><a id="L4686">4686</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">length $scheme ? :</td></tr>
+<tr><td class="h"><a id="L4689">4689</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless my($host, $port) = $authority =~ /\A([^:]+)(?::(.*))?\z/u</td></tr>
+<tr><td class="h"><a id="L4692">4692</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @labels &gt; 1 and $labels[0] =~ /\{/u</td></tr>
+<tr><td class="h"><a id="L4694">4694</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $i == 0 and $labels[0] eq &quot;*&quot;</td></tr>
+<tr><td class="h"><a id="L4695">4695</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $labels[$i] =~ /\A[A-Za-z0-9-]+\z/u</td></tr>
+<tr><td class="h"><a id="L4697">4697</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $port)</td></tr>
+<tr><td class="h"><a id="L4698">4698</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $port =~ /\A(?:\d{1,5}|\{[^}]*\})\z/u</td></tr>
+<tr><td class="h"><a id="L4699">4699</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$port =~ /\{/u ? :</td></tr>
+<tr><td class="h"><a id="L4701">4701</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $port ? :</td></tr>
 </table>
 </body>
 </html>
