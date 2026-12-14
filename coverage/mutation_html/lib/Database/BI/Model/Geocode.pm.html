@@ -381,7 +381,7 @@ Approximate LCSAJ segments: 253<br>
 </span><span class="">   40: use Params::Get			();
 </span><span class="">   41: use Params::Validate::Strict	qw(validate_strict);
 </span><span class="">   42: 
-</span><span class="">   43: our $VERSION = &#39;0.026.0&#39;;
+</span><span class="">   43: our $VERSION = &#39;0.026.1&#39;;
 </span><span class="">   44: 
 </span><span class="">   45: # The version of Geo::Coder::Free this module asks for: 0.46 added valid_location()
 </span><span class="">   46: # and on_error =&gt; &#39;undef&#39;, 0.47 added geocode_many(), and 0.48 added the
@@ -525,7 +525,7 @@ Approximate LCSAJ segments: 253<br>
 </span><span class="">  184: 
 </span><span class="">  185: =head1 VERSION
 </span><span class="">  186: 
-</span><span class="">  187: 0.026.0
+</span><span class="">  187: 0.026.1
 </span><span class="">  188: 
 </span><span class="">  189: =head1 SYNOPSIS
 </span><span class="">  190: 
@@ -1132,7 +1132,7 @@ is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
 </span><span class="">  752: 	# A hashref cache is set on the object afterwards: Object::Configure (run by
 </span><span class="">  753: 	# Geo::Coder::List-&gt;new) now refuses anything but an object with get/set,
 </span><span class="">  754: 	# though Geo::Coder::List still reads a hashref.
-</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths.">  755: 	my $list_cache = sub { my $l = Geo::Coder::List-&gt;new((blessed($cache)) ? (cache =&gt; $cache) : ()); $l-&gt;{cache} = $cache unless blessed($cache); $l };
+</span><span class="survived-2 tooltip" data-tooltip="Boolean logic mutation survived. Add tests covering both true and false paths. Return value mutation survived. Add tests asserting exact return values.">  755: 	my $list_cache = sub { my $l = Geo::Coder::List-&gt;new((blessed($cache)) ? (cache =&gt; $cache) : ()); $l-&gt;{cache} = $cache unless blessed($cache); $l };
 </span>
 					<details class="mutant-details">
 					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
