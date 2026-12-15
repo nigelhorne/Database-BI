@@ -1,5 +1,16 @@
 Revision history for Database-BI
 
+0.027.0
+	[ Enhancements ]
+	- Save image has a landscape mode: the cards are dealt into side-by-side
+	  columns so the picture is wider than tall, instead of one long column.
+	  The original, as on screen, is now called portrait mode.
+	[ Bug fixes ]
+	- Save image on a tall or wide canvas no longer gives a blank or striped
+	  picture: it is made in memory rather than on the graphics card, kept
+	  to a size every browser can draw, and drawn again smaller if the
+	  browser still hands back an empty one.
+
 0.026.1	Mon Dec 14 07:31:35 AM EST 2026
 	[ Tests ]
 	- The CodeQL4Perl baseline now accepts three findings in t/function.t:

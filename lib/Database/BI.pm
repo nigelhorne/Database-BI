@@ -21,8 +21,8 @@ use Database::BI::Model::DataSource;
 use Database::BI::Tutorial;
 
 # version->declare here alone: this is VERSION_FROM, and with it MakeMaker
-# writes 0.026.1 into META; a plain dotted string becomes v0.026.1 there.
-use version; our $VERSION = version->declare('0.026.1');
+# writes 0.027.0 into META; a plain dotted string becomes v0.027.0 there.
+use version; our $VERSION = version->declare('0.027.0');
 
 # The roadmap after 0.021.0, from its gap analysis (2026-11-06).
 #
@@ -135,7 +135,7 @@ Database::BI - Web-based Business Intelligence viewer for data files
 
 =head1 VERSION
 
-0.026.1
+0.027.0
 
 =head1 DESCRIPTION
 
@@ -334,7 +334,7 @@ can show a median, a spread or a percentile where the chart pages behind it
 could only sum.  Canvases support
 cross-filtering, drill-through hierarchies, parameterisation, bookmarks
 with undo/redo, per-visual SVG, PNG and PDF download, print to PDF/paper,
-and Save image: the whole canvas as one PNG, as on screen or at
+and Save image: the whole canvas as one PNG, as on screen (portrait mode, or landscape mode with the cards in columns) or at
 1200 x 630 or 1080 x 1080 for a social media post (map tiles are
 included when the tile server allows it).
 
