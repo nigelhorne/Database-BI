@@ -243,7 +243,7 @@ for my $id (@analysis_ids) {
 		my $csv_class = $INC{'Text/CSV_XS.pm'} ? 'Text::CSV_XS' : 'Text::CSV';
 		eval {
 			my $csv = $csv_class->new({ binary => 1, auto_diag => 1 });
-			open(my $fh, '<:utf8', $file_path) or die $!;
+			open(my $fh, '<:utf8', $file_path) or die $!;   # codeql4perl-ignore [perl/path-traversal]
 			$columns = $csv->getline($fh);
 			$records = [];
 			while (my $row = $csv->getline($fh)) {

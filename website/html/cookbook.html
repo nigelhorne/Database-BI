@@ -74,6 +74,18 @@
 	over time &mdash; and a few more besides.
 </p>
 
+<figure style="margin: 1.5rem 0">
+	<a href="../img/dmarc-canvas.png"><img src="../img/dmarc-canvas.png" width="2400" height="1697"
+		style="display: block; max-width: 100%; height: auto; border: 1px solid #ccc; background: #fff"
+		alt="A canvas titled DMARC: who is sending as us. A world map of where spoofed mail comes from, a treemap of the networks sending it, bar charts of messages by domain, by country and by day, a line of spoofed messages a day by reporter, a pie of what receivers did, two heatmaps of which network spoofed which domain and on which days, and a table of the mail that passed."></a>
+	<figcaption>
+		The finished canvas, over about a month of reports, saved with
+		<strong>Save image</strong> in landscape mode. Select it to see it full size.
+		The <a href="#dmarc-recipe">recipe</a> in step 9 makes it, and
+		<a href="#dmarc-again">step 10</a> says how to make it again.
+	</figcaption>
+</figure>
+
 <h3 id="dmarc-columns">1. The columns of a report</h3>
 <p>
 	Each report opens as a table with no conversion. Its repeating
@@ -437,6 +449,47 @@ canvas &quot;DMARC: who is sending as us&quot;
 <pre><code>export &quot;spoofers.csv&quot; to &quot;~/reports&quot;
     where dmarc is fail
     columns day, row_source_ip, owner, country, row_count</code></pre>
+
+<h3 id="dmarc-again">10. Making the picture again</h3>
+<p>
+	The canvas above has twelve cards, two saved fields and a lookup. Made by
+	hand, it is a long list of clicks that is easy to get slightly wrong the
+	second time. The recipe is that list written down: one short text file that
+	can be read, kept under version control, sent to someone else and run again.
+	It holds none of the report data, so it can be shared without the reports.
+</p>
+<p>To make the picture, on this computer or another:</p>
+<ol>
+	<li>Put the reports in <code>~/dmarc-archive</code> and DB-IP&rsquo;s two Lite
+	files in <code>~/dbip</code>.</li>
+	<li>Set <code>time_zone =&gt; 'UTC'</code> in <code>database_bi.conf</code>
+	(step 2). It is a setting of the server, so the recipe cannot set it.</li>
+	<li>Check the recipe, which changes nothing, then run it:
+<pre><code>bi-recipe --dry-run dmarc.recipe
+bi-recipe dmarc.recipe</code></pre></li>
+	<li>Open the canvas, click <strong>Save image</strong>, choose
+	<em>landscape mode</em> and save. The recipe lists the cards from top to
+	bottom; landscape mode deals them into the side-by-side columns you see
+	above. <code>bi-recipe</code> makes the canvas, not the picture, so this
+	step is by hand.</li>
+</ol>
+<p>What stays the same from run to run, and what changes:</p>
+<dl class="spec">
+	<dt>The cards</dt>
+	<dd>The same cards, columns, filters and sizes every time. The canvas is
+	updated in place, found by the recipe&rsquo;s name and its own, so links to it
+	keep working. A card you move or resize by hand goes back to the
+	recipe&rsquo;s place on the next run: to keep a change, make it in the recipe.</dd>
+	<dt>The numbers</dt>
+	<dd>They follow the reports in the folder. To get an old picture back, keep a
+	copy of that day&rsquo;s reports and point the recipe at it:
+	<code>bi-recipe --set folder=~/dmarc-2026-12 dmarc.recipe</code>.</dd>
+	<dt>Places and owners</dt>
+	<dd>They come from the newest DB-IP files in the folder, and addresses change
+	hands. Keep the old files too if the map must match exactly
+	(<code>--set dbip=...</code>). The map&rsquo;s background is drawn by
+	OpenStreetMap, and changes as that map does.</dd>
+</dl>
 
 </main>
 
