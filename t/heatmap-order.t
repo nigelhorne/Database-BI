@@ -6,6 +6,7 @@ use warnings;
 
 use File::Temp qw(tempdir);
 use Mojo::File qw(path);
+use Mojo::JSON qw(from_json);
 use Test::Mojo;
 use Test::Most;
 
@@ -21,27 +22,40 @@ my $t = Test::Mojo->new('Database::BI');
 $t->app->config->{data_dir}  = $dir;
 $t->app->config->{model_dir} = tempdir(CLEANUP => 1);
 
-# The x labels of the heatmap on a page, in the order they are drawn
-sub x_labels {
-	my ($html) = @_;
+# The labels of one axis of the heatmap on a page, in the order drawn
+sub labels {
+	my ($html, $axis) = @_;
 	my ($json) = $html =~ /var data = (\[.*?\]);\s*\n/s;
 	my %seen;
-	return [ grep { !$seen{$_}++ } ($json // '') =~ /"x":"([^"]*)"/g ];
+	return [ grep { !$seen{$_}++ } map { $_->{$axis} } @{ from_json($json // '[]') } ];
 }
 
 my %want = (
 	day   => [ '2026-11-10', '2026-11-14', '2026-12-13' ],
 	year  => [ '9', '100', '2010' ],
-	sent  => [ '12\/1\/2025', '1\/15\/2026', '2\/1\/2026' ],
+	sent  => [ '12/1/2025', '1/15/2026', '2/1/2026' ],
 	month => [ 'Jan', 'Feb', 'Mar' ],
 );
 
+# Each column as the x axis, then as the y axis
 for my $col (sort keys %want) {
-	$t->get_ok("/heatmap?l=table:mail&x=$col&y=owner")->status_is(200);
-	my $got = x_labels($t->tx->res->text);
-	s{\\?/}{\\/}g for @{$got};
-	is_deeply($got, $want{$col}, "heatmap page: $col");
+	for my $axis (qw(x y)) {
+		my $other = $axis eq 'x' ? 'y' : 'x';
+		$t->get_ok("/heatmap?l=table:mail&$axis=$col&$other=owner")->status_is(200);
+		is_deeply(labels($t->tx->res->text, $axis), $want{$col}, "heatmap page: $col on $axis");
+	}
 }
+
+# A time span puts a cell that is not a date in its own bucket, after the dates
+path($dir, 'odd.csv')->spurt("day,owner\nsoon,a\n2026-12-13,a\n2026-11-10,b\n");
+$t->get_ok('/heatmap?l=table:odd&x=day&y=owner&span=1d')->status_is(200);
+is_deeply(labels($t->tx->res->text, 'x'),
+	[ '2026-11-10', '2026-12-13', '(unparseable)' ], 'unparseable goes last');
+
+# Dates mixed with other text are not sorted at all
+$t->get_ok('/heatmap?l=table:odd&x=day&y=owner')->status_is(200);
+is_deeply(labels($t->tx->res->text, 'x'),
+	[ 'soon', '2026-12-13', '2026-11-10' ], 'a mixed axis keeps the data order');
 
 # A canvas card draws its own heatmap
 $t->post_ok('/api/recipes/run' => json => { recipe => <<'RECIPE' })->status_is(200);
@@ -54,6 +68,6 @@ canvas "Order"
 RECIPE
 my ($id) = map { $_->{id} } @{ $t->get_ok('/api/analyses')->tx->res->json->{analyses} };
 $t->get_ok("/a/$id")->status_is(200);
-is_deeply(x_labels($t->tx->res->text), $want{day}, 'canvas card: day');
+is_deeply(labels($t->tx->res->text, 'x'), $want{day}, 'canvas card: day');
 
 done_testing();

@@ -368,7 +368,8 @@ set dbip &quot;~/dbip&quot;
 # Every report in the folder, stacked into one table.
 data files &quot;$folder/*.xml&quot;
 
-# pass when the aligned DKIM or SPF check passed; fail could not prove it is ours.
+# pass when the aligned DKIM or SPF check passed; fail could not prove
+# it is ours.
 field dmarc = if(row_policy_evaluated_dkim = &#x27;pass&#x27;, &#x27;pass&#x27;,
         if(row_policy_evaluated_spf = &#x27;pass&#x27;, &#x27;pass&#x27;, &#x27;fail&#x27;))
 field day = span(report_metadata_date_range_begin, &#x27;1d&#x27;)

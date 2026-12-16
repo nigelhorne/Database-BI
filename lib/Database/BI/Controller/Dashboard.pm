@@ -2017,6 +2017,74 @@ sub _time_columns {
 	return \@found;
 }
 
+# _axis_order(@labels) -> @labels
+#
+# Purpose:        Put a heatmap axis in order.  Its labels arrive in the order
+#                 the rows first name them, which for a stack of files is no
+#                 order at all: a day only one late file holds came last.
+# Entry criteria: Distinct, non-empty labels.
+# Exit status:    All numbers, or all dates: sorted.  Anything else (names,
+#                 Jan and Feb) as given.  "(unparseable)", the bucket a time
+#                 span puts other cells in, goes after the sorted labels.
+# Side effects:   None.
+sub _axis_order (@labels) {
+	my (@known, @rest);
+	push @{ $_ eq '(unparseable)' ? \@rest : \@known }, $_ for @labels;
+
+	# One key a label, worked out once rather than at every comparison
+	my %key     = map { $_ => Database::BI::Util::parse_number($_) } @known;
+	my $numeric = !grep { !defined } values %key;
+	if (!$numeric) {
+		for my $label (@known) {
+			# A bare month (2026-11) is already its own key
+			$key{$label} = $label =~ /\A[0-9]{4}-[0-9]{2}\z/
+				? $label
+				: _date_key(_to_iso_date($label), 19);
+			return @labels unless defined $key{$label};
+		}
+	}
+	my @sorted = $numeric
+		? sort { $key{$a} <=> $key{$b} } @known
+		: sort { $key{$a} cmp $key{$b} } @known;
+	return (@sorted, @rest);
+}
+
+# _heatmap_axes($records, $x_col, $y_col) -> (\@x_labels, \@y_labels)
+#
+# Purpose:        The labels of both axes, for the heatmap page and card alike.
+# Entry criteria: Rows as the pipeline gives them; two column names.
+# Exit status:    Each distinct label once, in _axis_order.  A row empty in
+#                 either column adds to neither axis.
+# Side effects:   None.
+sub _heatmap_axes ($records, $x_col, $y_col) {
+	my (@x, @y, %seen_x, %seen_y);
+	for my $row (@{$records}) {
+		my ($x, $y) = map { $row->{$_} // '' } $x_col, $y_col;
+		next unless length($x) && length($y);
+		push @x, $x unless $seen_x{$x}++;
+		push @y, $y unless $seen_y{$y}++;
+	}
+	return ([ _axis_order(@x) ], [ _axis_order(@y) ]);
+}
+
+# _heatmap_triples($totals, $x_col, $y_col, $x_labels, $y_labels) -> \@triples
+#
+# Purpose:        The full grid HTML::D3 draws, one [x, y, value] a cell.
+# Entry criteria: Rows of _grouped_totals with the total in "value"; the axes
+#                 from _heatmap_axes.
+# Exit status:    Cells column by column, 0 where no row had the pair.
+# Side effects:   None.
+sub _heatmap_triples ($totals, $x_col, $y_col, $x_labels, $y_labels) {
+	my %grid;
+	$grid{ $_->{$x_col} }{ $_->{$y_col} } = $_->{value} for @{$totals};
+
+	# Totals are looked up by the cells as stored, and drawn decoded
+	return [ map {
+		my ($raw_x, $x) = ($_, _decode_cell($_));
+		map { [ $x, _decode_cell($_), $grid{$raw_x}{$_} // 0 ] } @{$y_labels}
+	} @{$x_labels} ];
+}
+
 # _date_key($value, $precision) -> comparable key | undef
 #
 # Purpose: Put a cell and a filter bound on the same footing so that a
@@ -2026,33 +2094,6 @@ sub _time_columns {
 #          day, and to the second when the bound carries a time.  A value that
 #          is not date-shaped at all returns undef, and the caller keeps the
 #          raw cell instead.
-# _axis_order(@labels) -> @labels
-#
-# The order of a heatmap axis.  The labels arrive in the order the rows first
-# name them, which for a stack of files is no order at all: a day only one late
-# file holds came after the newest.  Numbers and dates are sorted; names, and
-# months such as Jan and Feb, stay as the data has them.  "(unparseable)", the
-# bucket a time span puts other cells in, goes after the dates.
-sub _axis_order (@labels) {
-	my @known = grep { $_ ne '(unparseable)' } @labels;
-	return @labels unless @known;
-	my @rest = grep { $_ eq '(unparseable)' } @labels;
-
-	if (!grep { !defined Database::BI::Util::parse_number($_) } @known) {
-		return ((sort { Database::BI::Util::parse_number($a) <=> Database::BI::Util::parse_number($b) } @known), @rest);
-	}
-
-	my %key;
-	for my $label (@known) {
-		my $key = $label =~ /\A[0-9]{4}-[0-9]{2}\z/
-			? $label
-			: _date_key(_to_iso_date($label), 19);
-		return @labels unless defined $key;
-		$key{$label} = $key;
-	}
-	return ((sort { $key{$a} cmp $key{$b} } @known), @rest);
-}
-
 sub _date_key {
 	my ($value, $precision) = @_;
 	return undef unless defined $value;
@@ -7028,15 +7069,7 @@ sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vi
 		return { error => "Column not found: $val_col" }
 			if length($val_col) && !$col_set{$val_col};
 
-		my (@x_order, @y_order, %seen_x, %seen_y);
-		for my $row (@$vis_recs) {
-			my $xv = $row->{$x_col} // ''; next unless length $xv;
-			my $yv = $row->{$y_col} // ''; next unless length $yv;
-			push @x_order, $xv unless $seen_x{$xv}++;
-			push @y_order, $yv unless $seen_y{$yv}++;
-		}
-		@x_order = _axis_order(@x_order);
-		@y_order = _axis_order(@y_order);
+		my ($x_labels, $y_labels) = _heatmap_axes($vis_recs, $x_col, $y_col);
 		my $m = _visual_measure($agg_fn, $val_col);
 		return { error => $m->{error} } if $m->{error};
 
@@ -7047,20 +7080,13 @@ sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vi
 			  val => $m->{val},
 			  as  => 'value' },
 		);
-		my %grid;
-		for my $r (@$agg) {
-			$grid{$r->{$x_col}}{$r->{$y_col}} = $r->{value};
-		}
-		my @triples = map {
-			my ($raw_x, $xv) = ($_, _decode_cell($_));
-			map { [$xv, _decode_cell($_), $grid{$raw_x}{$_} // 0] } @y_order
-		} @x_order;
-		return { error => 'No plottable data' } unless @triples;
+		my $triples = _heatmap_triples($agg, $x_col, $y_col, $x_labels, $y_labels);
+		return { error => 'No plottable data' } unless @{$triples};
 
 		$title ||= "$m->{label} by $x_col and $y_col";
 		my $scheme = _sequential_scheme($options->{scheme});
 		my $sn = HTML::D3->new(nonce => $self->csp_nonce, title => $title, width => 480, height => 320, responsive => 1)
-			->render_heatmap_snippet(\@triples, {
+			->render_heatmap_snippet($triples, {
 				x_label      => $x_col,
 				y_label      => $y_col,
 				val_label    => $m->{label},
@@ -11117,6 +11143,10 @@ Accepts the same C<l=>, C<j=>, C<f=> pipeline params as C</join>, plus:
   show_val=1   Overlay the numeric value inside each cell
   back=<url>   URL for the "Back to table" breadcrumb link
 
+An axis whose labels are all numbers, or all dates, is in order, with
+C<(unparseable)> after them.  Any other axis (names, month names) is in the
+order the rows first name its labels.  Canvas heatmap cards do the same.
+
 =head3 API SPECIFICATION
 
 =head4 INPUT
@@ -11195,19 +11225,9 @@ sub heatmap_view ($self) {
 	# A heatmap's time dimension is its x axis, which is the one span= buckets.
 	$x_col = $span->{col} if $span;
 
-	# Each axis's labels, taken from the filtered source rows: the aggregate
-	# returns groups ordered by (x,y) as text, so the order is settled here,
-	# the same for every backend (see _axis_order).
-	my (@x_order, @y_order, %seen_x, %seen_y);
-	for my $row (@$records) {
-		my $x = $row->{$x_col} // next;
-		my $y = $row->{$y_col} // next;
-		next unless length($x) && length($y);
-		push @x_order, $x unless $seen_x{$x}++;
-		push @y_order, $y unless $seen_y{$y}++;
-	}
-	@x_order = _axis_order(@x_order);
-	@y_order = _axis_order(@y_order);
+	# The aggregate returns groups ordered by (x,y) as text, so the axes come
+	# from the filtered rows: the same order whatever the backend.
+	my ($x_labels, $y_labels) = _heatmap_axes($records, $x_col, $y_col);
 
 	# Aggregate with _grouped_totals (push or Perl fold).
 	my $agg_rows = $self->_grouped_totals(
@@ -11220,21 +11240,12 @@ sub heatmap_view ($self) {
 		},
 	);
 
-	# Index aggregate rows by [x][y] for O(1) lookup.
-	my %grid;
-	for my $row (@$agg_rows) {
-		$grid{$row->{$x_col}}{$row->{$y_col}} = $row->{value};
-	}
-
-	my @triples = map {
-		my ($raw_x, $xv) = ($_, _decode_cell($_));
-		map { [$xv, _decode_cell($_), $grid{$raw_x}{$_} // 0] } @y_order
-	} @x_order;
+	my $triples = _heatmap_triples($agg_rows, $x_col, $y_col, $x_labels, $y_labels);
 
 	return $self->render(
 		text   => 'No plottable data: check that x and y columns contain values.',
 		status => 200,
-	) unless @triples;
+	) unless @{$triples};
 
 	my ($source_url, $source_accessed) = $self->_url_attribution;
 
@@ -11242,7 +11253,7 @@ sub heatmap_view ($self) {
 	my $title   = length($val_col) ? "$val_col by $x_col and $y_col"
 	                                : "Count by $x_col and $y_col";
 	my $snippet = HTML::D3->new(nonce => $self->csp_nonce, title => $title, width => 900, height => 500)
-		->render_heatmap_snippet(\@triples, {
+		->render_heatmap_snippet($triples, {
 			x_label      => $x_col,
 			y_label      => $y_col,
 			val_label    => (length($val_col) ? $val_col : 'Count'),
@@ -11269,7 +11280,7 @@ sub heatmap_view ($self) {
 		chart_html       => $chart_html,
 		chart            => \%chart_spec,
 		chart_json       => $self->_chart_json(\%chart_spec),
-		cell_count       => scalar @triples,
+		cell_count       => scalar @{$triples},
 		back_url         => ($back2 // $back),
 		back_label       => ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
 		($back2 ? (back2_url => $back, back2_label => 'Back to table') : ()),

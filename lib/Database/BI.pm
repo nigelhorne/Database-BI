@@ -2753,8 +2753,8 @@ F<~/dmarc-archive>, named I<reporter>!I<domain>!I<begin>!I<end>F<.xml>:
   protection.outlook.com!example.org!1794528000!1794614400.xml
 
 This example turns that folder into one canvas that answers three
-questions -- who is sending mail as which of your domains, where it comes from, and
-how it is changing over time -- and a few more besides.
+questions -- who is sending mail as which of your domains, where it comes
+from, and how it is changing over time -- and a few more besides.
 
 =head3 1. The columns of a report
 
@@ -2918,8 +2918,7 @@ C<dmarc> = C<fail> except where the list says otherwise:
 
 Clicking a bar, a slice or a tile filters every other card to it: click a
 network in the treemap to see which domains its failing mail claimed, on
-which days, and
-where its servers are.  The map's country outlines need
+which days, and where its servers are.  The map's country outlines need
 C<map_geocode_online> (on by default): they come from OpenStreetMap, which is
 sent each marker's rounded position, never the address.
 
@@ -2966,8 +2965,8 @@ With C<pct> below 100, only that share is acted on.
 
 =item * Failing mail by network and day
 
-In I<Failing mail by network and day>, a network with a run of days is a campaign; a
-single cell is a one-off.  Two reporters showing the same address on the same
+In I<Failing mail by network and day>, a network with a run of days is a
+campaign; a single cell is a one-off.  Two reporters showing the same address on the same
 day are one run of mail reaching both.
 
 =item * Quiet is not always good news
@@ -3026,7 +3025,8 @@ takes about 20 seconds, while it reads the city file.
   # Every report in the folder, stacked into one table.
   data files "$folder/*.xml"
 
-  # pass when the aligned DKIM or SPF check passed; fail could not prove it is ours.
+  # pass when the aligned DKIM or SPF check passed; fail could not prove
+  # it is ours.
   field dmarc = if(row_policy_evaluated_dkim = 'pass', 'pass',
           if(row_policy_evaluated_spf = 'pass', 'pass', 'fail'))
   field day = span(report_metadata_date_range_begin, '1d')
@@ -3104,8 +3104,8 @@ takes about 20 seconds, while it reads the city file.
           height 2
 
 To read another folder without changing the recipe, give the variable a value:
-C<bi-recipe --set folder=/srv/dmarc --set dbip=/srv/dbip dmarc.recipe>.  To write the failing
-rows to a file as well, add an export at the end:
+C<bi-recipe --set folder=/srv/dmarc --set dbip=/srv/dbip dmarc.recipe>.  To
+write the failing rows to a file as well, add an export at the end:
 
   export "failing.csv" to "~/reports"
       where dmarc is fail
