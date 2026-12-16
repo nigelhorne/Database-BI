@@ -9,7 +9,7 @@ use Mojo::Base 'Mojolicious::Controller', -strict, -signatures;
 
 use Carp		qw(croak carp);
 use Cwd			qw(realpath);
-use List::Util		qw(min max sum);
+use List::Util		qw(all min max sum);
 use CGI::Info;
 use CGI::Lingua;
 use Database::BI::I18N ();
@@ -43,6 +43,8 @@ use Sub::Protected;
 # .sql, .sqlite, and .sqlite3 are all SQLite databases; .db is Berkeley DB.
 # As many digits as a request parameter may have and still be exact in a Perl
 # number.  More than this is not a page number or a limit, it is someone probing.
+# The bucket for a cell that a time span or a calculated field cannot read
+Readonly my $UNPARSEABLE => '(unparseable)';
 Readonly my $MAX_WHOLE_NUMBER_DIGITS => 15;
 Readonly my %ANALYSIS_KEYS => map { $_ => 1 } qw(id version created updated name datasets joins combines fields measures params visuals layout bookmarks hierarchies alerts recipe);
 Readonly my $MAX_HISTOGRAM_BINS      => 200;
@@ -2017,7 +2019,7 @@ sub _time_columns {
 	return \@found;
 }
 
-# _axis_order(@labels) -> @labels
+# _axis_order(\@labels) -> \@ordered
 #
 # Purpose:        Put a heatmap axis in order.  Its labels arrive in the order
 #                 the rows first name them, which for a stack of files is no
@@ -2027,35 +2029,49 @@ sub _time_columns {
 #                 Jan and Feb) as given.  "(unparseable)", the bucket a time
 #                 span puts other cells in, goes after the sorted labels.
 # Side effects:   None.
-sub _axis_order (@labels) {
-	my (@known, @rest);
-	push @{ $_ eq '(unparseable)' ? \@rest : \@known }, $_ for @labels;
+#
+# Major premise:  Only a set with one kind of key has an order to sort by.
+# Minor premise:  A label has a number key, a date key or neither.
+# Conclusion:     Sort if every label has a number key, or else if every one
+#                 has a date key; otherwise change nothing.
+# Ruled out:      A sort that mixes numbers with dates; an undefined key
+#                 reaching a comparison.
+sub _axis_order ($labels) {
+	my @known = grep { $_ ne $UNPARSEABLE } @{$labels};
 
-	# One key a label, worked out once rather than at every comparison
-	my %key     = map { $_ => Database::BI::Util::parse_number($_) } @known;
-	my $numeric = !grep { !defined } values %key;
+	# One key a label, worked out once rather than at every comparison.
+	# parse_number and _date_key both give undef for what they cannot read.
+	my @keys    = map { scalar Database::BI::Util::parse_number($_) } @known;
+	my $numeric = all { defined } @keys;
 	if (!$numeric) {
-		for my $label (@known) {
-			# A bare month (2026-11) is already its own key
-			$key{$label} = $label =~ /\A[0-9]{4}-[0-9]{2}\z/
-				? $label
-				: _date_key(_to_iso_date($label), 19);
-			return @labels unless defined $key{$label};
-		}
+		# A bare month (2026-11) is already its own key.  "scalar" matters:
+		# _to_iso_date returns an empty list for a non-date.
+		@keys = map {
+			/\A[0-9]{4}-[0-9]{2}\z/ ? $_ : _date_key(scalar _to_iso_date($_), 19)
+		} @known;
+		return $labels unless all { defined } @keys;
 	}
-	my @sorted = $numeric
-		? sort { $key{$a} <=> $key{$b} } @known
-		: sort { $key{$a} cmp $key{$b} } @known;
-	return (@sorted, @rest);
+
+	my @order = $numeric
+		? sort { $keys[$a] <=> $keys[$b] } 0 .. $#keys
+		: sort { $keys[$a] cmp $keys[$b] } 0 .. $#keys;
+
+	# Labels are distinct, so at most one of them is the unparseable bucket
+	return [ @known[@order], grep { $_ eq $UNPARSEABLE } @{$labels} ];
 }
 
 # _heatmap_axes($records, $x_col, $y_col) -> (\@x_labels, \@y_labels)
 #
 # Purpose:        The labels of both axes, for the heatmap page and card alike.
 # Entry criteria: Rows as the pipeline gives them; two column names.
-# Exit status:    Each distinct label once, in _axis_order.  A row empty in
-#                 either column adds to neither axis.
+# Exit status:    Each distinct label once, in _axis_order.
 # Side effects:   None.
+#
+# Major premise:  A cell of the grid needs an x label and a y label.
+# Minor premise:  A row may lack either, or hold an empty string there.
+# Conclusion:     Only a row with both adds labels, and then to both axes.
+# Ruled out:      An empty or undefined label; a label twice on one axis; one
+#                 axis empty while the other is not.
 sub _heatmap_axes ($records, $x_col, $y_col) {
 	my (@x, @y, %seen_x, %seen_y);
 	for my $row (@{$records}) {
@@ -2064,7 +2080,7 @@ sub _heatmap_axes ($records, $x_col, $y_col) {
 		push @x, $x unless $seen_x{$x}++;
 		push @y, $y unless $seen_y{$y}++;
 	}
-	return ([ _axis_order(@x) ], [ _axis_order(@y) ]);
+	return (_axis_order(\@x), _axis_order(\@y));
 }
 
 # _heatmap_triples($totals, $x_col, $y_col, $x_labels, $y_labels) -> \@triples
@@ -2074,6 +2090,11 @@ sub _heatmap_axes ($records, $x_col, $y_col) {
 #                 from _heatmap_axes.
 # Exit status:    Cells column by column, 0 where no row had the pair.
 # Side effects:   None.
+#
+# Major premise:  HTML::D3 draws one cell for every pair of axis labels.
+# Minor premise:  The totals hold only the pairs that some row had.
+# Conclusion:     Every other pair must be given, as 0.
+# Ruled out:      A missing cell; an undefined value.
 sub _heatmap_triples ($totals, $x_col, $y_col, $x_labels, $y_labels) {
 	my %grid;
 	$grid{ $_->{$x_col} }{ $_->{$y_col} } = $_->{value} for @{$totals};
@@ -4717,7 +4738,7 @@ sub _apply_extractions :Protected ($self, $records, $cols, $spec_key) {
 			my $v = $records->[$i]{$col};
 			for my $pair (@out) {
 				my $got = Database::BI::Calc::capture_of($compiled, $v, $pair->[0]);
-				$records->[$i] = _extend_row($records->[$i], $pair->[1], $got // '(unparseable)');
+				$records->[$i] = _extend_row($records->[$i], $pair->[1], $got // $UNPARSEABLE);
 			}
 		}
 
@@ -4775,7 +4796,7 @@ sub _write_calc_column :Protected ($self, $records, $cols, $name, $calc) {
 		# visible '(unparseable)' bucket rather than silently dropping them.
 		# See _extend_row for why the row may have to be replaced.
 		$records->[$i] = _extend_row($row, $name,
-			defined $val ? $val : '(unparseable)');
+			defined $val ? $val : $UNPARSEABLE);
 	}
 	if ($undef_count) {
 		$self->app->log->warn($self->_i18n('warn_calc_undef', $name, $undef_count));

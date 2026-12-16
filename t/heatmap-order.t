@@ -70,4 +70,26 @@ my ($id) = map { $_->{id} } @{ $t->get_ok('/api/analyses')->tx->res->json->{anal
 $t->get_ok("/a/$id")->status_is(200);
 is_deeply(labels($t->tx->res->text, 'x'), $want{day}, 'canvas card: day');
 
+# The gates themselves, one case on each side of each
+my $ordered = \&Database::BI::Controller::Dashboard::_axis_order;
+my @proofs = (
+	[ 'no labels',                  [],                           [] ],
+	[ 'only the bucket',            ['(unparseable)'],            ['(unparseable)'] ],
+	[ 'all numbers',                [ '10', '9', '-1' ],          [ '-1', '9', '10' ] ],
+	[ 'one name among numbers',     [ '10', 'x', '9' ],           [ '10', 'x', '9' ] ],
+	[ 'bare months with days',      [ '2026-12-01', '2026-11' ],  [ '2026-11', '2026-12-01' ] ],
+	[ 'a number among dates',       [ '2026-12-01', '5' ],        [ '2026-12-01', '5' ] ],
+	[ 'unsorted keeps the bucket',  [ '(unparseable)', 'b', 'a' ], [ '(unparseable)', 'b', 'a' ] ],
+);
+is_deeply($ordered->($_->[1]), $_->[2], "order: $_->[0]") for @proofs;
+
+# A row adds to both axes or to neither; a pair no row had is 0
+my ($x, $y) = Database::BI::Controller::Dashboard::_heatmap_axes(
+	[ { a => '2', b => 'q' }, { a => '', b => 'r' }, { a => '3' }, { a => '1', b => 'p' } ], 'a', 'b');
+is_deeply([ $x, $y ], [ [ '1', '2' ], [ 'q', 'p' ] ], 'a row lacking either cell adds no label');
+is_deeply(
+	Database::BI::Controller::Dashboard::_heatmap_triples([ { a => '1', b => 'p', value => 7 } ], 'a', 'b', $x, $y),
+	[ [ '1', 'q', 0 ], [ '1', 'p', 7 ], [ '2', 'q', 0 ], [ '2', 'p', 0 ] ],
+	'every pair is a cell');
+
 done_testing();

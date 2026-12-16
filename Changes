@@ -19,6 +19,9 @@ Revision history for Database-BI
 	- A heatmap's dates and numbers are now in order along both axes.  They
 	  were in the order the rows first named them, so a date only one file
 	  held could come after the newest.
+	- bi-alert now reads SQLite, XLSX, JSON and other files properly.  It
+	  read every file as comma-separated text, so it could raise an alert, or
+	  give an all-clear, from the wrong rows.
 
 0.026.1	Mon Dec 14 07:31:35 AM EST 2026
 	[ Tests ]
