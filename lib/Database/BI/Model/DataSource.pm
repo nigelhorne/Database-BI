@@ -1888,8 +1888,8 @@ sub _sniff_data_ext {
 sub _values_are_data_like {
 	my $vals = $_[0];
 	for my $v (@{$vals}) {
-		return 1 if $v =~ /\A\d{4}-\d{2}-\d{2}\z/;		# YYYY-MM-DD
-		return 1 if $v =~ /\A\d{1,2}\/\d{1,2}\/\d{4}\z/;	# M/D/YYYY or D/M/YYYY
+		return 1 if $v =~ /\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/;		# YYYY-MM-DD
+		return 1 if $v =~ /\A[0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4}\z/;	# M/D/YYYY or D/M/YYYY
 		return 1 if $v =~ /\A[+\-]\d[\d,]*(?:\.\d+)?\z/;	# signed numeric (e.g. -1,075.13)
 		return 1 if $v =~ /\A\(\d[\d,]*(?:\.\d+)?\)\z/;		# accounting negative (e.g. (75.13))
 	}
@@ -1964,7 +1964,7 @@ sub _synthesize_col_names {
 	my @names;
 	for my $v (@{$vals}) {
 		my $type;
-		if ($v =~ /\A\d{4}-\d{2}-\d{2}\z/ || $v =~ /\A\d{1,2}\/\d{1,2}\/\d{4}\z/) {
+		if ($v =~ /\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/ || $v =~ /\A[0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4}\z/) {
 			$type = 'Date';
 		} elsif ($v =~ /\A[+\-]?\d[\d,]*(?:\.\d+)?\z/ || $v =~ /\A\(\d[\d,]*(?:\.\d+)?\)\z/) {
 			$type = 'Amount';

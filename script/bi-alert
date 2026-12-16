@@ -616,7 +616,9 @@ sub read_records {
 		$problem = $@;
 	}
 
-	$problem =~ s/(?: at \S+ line \d+\.?)?\s*\z//;
+	# In two steps: one pattern for both rescans every run of white space
+	$problem =~ s/\s+\z//;
+	$problem =~ s/ at \S+ line [0-9]+\.?\z//;
 	warn "bi-alert: cannot read data file '$file': $problem\n";
 	exit 2;
 }

@@ -98,13 +98,15 @@ Readonly my %_MONTH_NAME_TO_NUM => (
 # The tokens a strptime-style pattern may hold.  Plain characters in a pattern
 # are literals; anything else is a compile error, so a pattern is either fully
 # understood or refused.
+# Digits are [0-9] here and in every date check: \d takes other scripts'
+# digits, which perl then reads as 0.
 Readonly my %_FMT_RE => (
-	Y => '\d{4}',		# four-digit year
-	m => '\d{1,2}',		# month number
-	d => '\d{1,2}',		# day of month
-	H => '\d{1,2}',		# hour, 24-hour clock
-	M => '\d{1,2}',		# minute
-	S => '\d{1,2}',		# second
+	Y => '[0-9]{4}',		# four-digit year
+	m => '[0-9]{1,2}',		# month number
+	d => '[0-9]{1,2}',		# day of month
+	H => '[0-9]{1,2}',		# hour, 24-hour clock
+	M => '[0-9]{1,2}',		# minute
+	S => '[0-9]{1,2}',		# second
 	b => '[A-Za-z]{3}',	# month abbreviation, as in %d-%b-%Y
 );
 
@@ -168,25 +170,25 @@ my %FUNCTIONS = (
 
 	# --- date functions (ISO-8601 YYYY-MM-DD prefix; no external module) ---
 	year => sub {
-		return undef unless defined $_[0] && $_[0] =~ /\A(\d{4})-\d\d-\d\d/;
+		return undef unless defined $_[0] && $_[0] =~ /\A([0-9]{4})-[0-9]{2}-[0-9]{2}/;
 		$1 + 0;
 	},
 	month => sub {
-		return undef unless defined $_[0] && $_[0] =~ /\A\d{4}-(0[1-9]|1[0-2])-\d\d/;
+		return undef unless defined $_[0] && $_[0] =~ /\A[0-9]{4}-(0[1-9]|1[0-2])-[0-9]{2}/;
 		$1 + 0;
 	},
 	day => sub {
-		return undef unless defined $_[0] && $_[0] =~ /\A\d{4}-\d\d-(0[1-9]|[12]\d|3[01])/;
+		return undef unless defined $_[0] && $_[0] =~ /\A[0-9]{4}-[0-9]{2}-(0[1-9]|[12][0-9]|3[01])/;
 		$1 + 0;
 	},
 	quarter => sub {
-		return undef unless defined $_[0] && $_[0] =~ /\A\d{4}-(0[1-9]|1[0-2])-/;
+		return undef unless defined $_[0] && $_[0] =~ /\A[0-9]{4}-(0[1-9]|1[0-2])-/;
 		int(($1 - 1) / 3) + 1;
 	},
 	week => sub {
 		# Returns ISO 8601 week number (1-53); week containing the first
 		# Thursday of the year is week 1.
-		return undef unless defined $_[0] && $_[0] =~ /\A(\d{4})-(\d\d)-(\d\d)/;
+		return undef unless defined $_[0] && $_[0] =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})/;
 		my $t = _epoch_of($1 + 0, $2 + 0, $3 + 0, 12, 0, 0);
 		return undef unless defined $t;
 		my @lt = Database::BI::Util::local_wall($t);
@@ -198,12 +200,12 @@ my %FUNCTIONS = (
 		# Returns full English month name, e.g. 'January'.
 		my @M = qw(January February March April May June
 		           July August September October November December);
-		return undef unless defined $_[0] && $_[0] =~ /\A\d{4}-(0[1-9]|1[0-2])-/;
+		return undef unless defined $_[0] && $_[0] =~ /\A[0-9]{4}-(0[1-9]|1[0-2])-/;
 		$M[$1 - 1];
 	},
 	weekday => sub {
 		# Returns ISO 8601 weekday: 1 = Monday, 7 = Sunday.
-		return undef unless defined $_[0] && $_[0] =~ /\A(\d{4})-(\d\d)-(\d\d)/;
+		return undef unless defined $_[0] && $_[0] =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})/;
 		my $t = _epoch_of($1 + 0, $2 + 0, $3 + 0, 12, 0, 0);
 		return undef unless defined $t;
 		my $wd = (Database::BI::Util::local_wall($t))[6];	# 0 = Sunday
@@ -425,8 +427,8 @@ sub _parse_time {
 	}
 
 	# An epoch is one moment; the buckets read it on the configured zone's clock.
-	return { epoch => Database::BI::Util::frame_epoch($s + 0), has_time => 1 } if $s =~ /\A\d{10}\z/;
-	return { epoch => Database::BI::Util::frame_epoch(int($s / 1_000)), has_time => 1 } if $s =~ /\A\d{13}\z/;
+	return { epoch => Database::BI::Util::frame_epoch($s + 0), has_time => 1 } if $s =~ /\A[0-9]{10}\z/;
+	return { epoch => Database::BI::Util::frame_epoch(int($s / 1_000)), has_time => 1 } if $s =~ /\A[0-9]{13}\z/;
 	return undef;
 }
 
@@ -498,7 +500,7 @@ sub _shift_days {
 sub span_interval {
 	my ($interval) = @_;
 	return undef unless defined $interval && !ref $interval && length $interval;
-	my ($n, $unit) = $interval =~ /\A(\d+)(mon|dec|s|m|h|d|w|q|y|c)\z/ or return undef;
+	my ($n, $unit) = $interval =~ /\A([0-9]+)(mon|dec|s|m|h|d|w|q|y|c)\z/ or return undef;
 	$n += 0;
 	return undef if $n < 1;
 
@@ -1262,13 +1264,13 @@ sub date_normalise {
 	return undef unless defined $val && defined $pattern && length $val;
 	return _normalise_with_format($val, $pattern) if ref $pattern eq 'HASH';
 	if ($pattern eq '%m/%d/%Y') {
-		return undef unless $val =~ /\A(\d{1,2})\/(\d{1,2})\/(\d{4})\z/;
+		return undef unless $val =~ /\A([0-9]{1,2})\/([0-9]{1,2})\/([0-9]{4})\z/;
 		return _iso_date_if_real($3, $1, $2);
 	} elsif ($pattern eq '%d/%m/%Y') {
-		return undef unless $val =~ /\A(\d{1,2})\/(\d{1,2})\/(\d{4})\z/;
+		return undef unless $val =~ /\A([0-9]{1,2})\/([0-9]{1,2})\/([0-9]{4})\z/;
 		return _iso_date_if_real($3, $2, $1);
 	} elsif ($pattern eq '%d-%b-%Y') {
-		return undef unless $val =~ /\A(\d{1,2})-([A-Za-z]{3})-(\d{4})\z/;
+		return undef unless $val =~ /\A([0-9]{1,2})-([A-Za-z]{3})-([0-9]{4})\z/;
 		my $mon = $_MONTH_NAME_TO_NUM{lc($2)};
 		return undef unless defined $mon;
 		return _iso_date_if_real($3, $mon, $1);

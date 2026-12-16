@@ -1974,7 +1974,8 @@ sub _to_iso_date {
 	my ($v) = @_;
 	return unless defined $v;
 	return $v if _is_iso_date($v);
-	if (my ($m, $d, $y) = $v =~ m{\A(\d{1,2})/(\d{1,2})/(\d{4})\z}) {
+	# [0-9], not \d: \d takes other scripts' digits, which sprintf reads as 0
+	if (my ($m, $d, $y) = $v =~ m{\A([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})\z}) {
 		return sprintf '%04d-%02d-%02d', $y, $m, $d;
 	}
 	return;

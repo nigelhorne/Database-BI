@@ -92,4 +92,9 @@ is_deeply(
 	[ [ '1', 'q', 0 ], [ '1', 'p', 7 ], [ '2', 'q', 0 ], [ '2', 'p', 0 ] ],
 	'every pair is a cell');
 
+# Digits of another script are not a date: they once became 0000-00-00
+for my $cell ("\x{661}/\x{661}/\x{662}\x{660}\x{662}\x{666}", "\x{ff12}\x{ff10}\x{ff12}\x{ff16}-01-01") {
+	is(Database::BI::Controller::Dashboard::_to_iso_date($cell), undef, 'not a date: ' . sprintf('U+%04X...', ord $cell));
+}
+
 done_testing();

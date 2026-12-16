@@ -311,10 +311,19 @@ Seconds, or undef.
 sub parse_duration {
 	my $text = shift;
 	return undef unless defined $text && length $text;
-	my ($value, $unit) = $text =~ /\A\s*([0-9]+(?:\.[0-9]+)?)\s*([smhdw]?)\s*\z/i;
+	# The white space runs are possessive (*+): with an optional unit between
+	# them, two ordinary ones tried every way of sharing a long run, and the
+	# time grew with the square of its length.
+	my ($value, $unit) = $text =~ /
+		\A \s*+
+		( [0-9]+ (?: \. [0-9]+ )? )		# the number
+		\s*+
+		(?: ( [smhdw] ) \s*+ )?		# the unit, seconds if none
+		\z
+	/xi;
 	return undef unless defined $value;
 	my %seconds = ('' => 1, s => 1, m => 60, h => 3_600, d => 86_400, w => 604_800);
-	return $value * $seconds{ lc $unit } + 0;
+	return $value * $seconds{ lc($unit // '') } + 0;
 }
 
 =head2 iso

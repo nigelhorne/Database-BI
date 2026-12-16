@@ -11706,4 +11706,13 @@ subtest 'Util::parse_number -- plain decimals take a short cut that must agree w
 	is $number->('$1,000'), 1000, 'currency and separators are still read';
 };
 
+subtest 'header detection -- digits of another script are not a date' => sub {
+	my $date = "\x{662}\x{660}\x{662}\x{666}-\x{661}\x{661}-\x{661}\x{664}";
+	for my $v ($date, "\x{661}/\x{661}/\x{662}\x{660}\x{662}\x{666}") {
+		is Database::BI::Model::DataSource::_values_are_data_like([$v]), 0, 'not a row of data';
+		is((Database::BI::Model::DataSource::_synthesize_col_names([$v]))[0], 'Description', 'not named Date');
+	}
+	is((Database::BI::Model::DataSource::_synthesize_col_names(['2026-11-14']))[0], 'Date', 'ASCII still is');
+};
+
 done_testing();
