@@ -208,6 +208,17 @@ for my $id (@analysis_ids) {
 	if ($spec =~ /\Atable:(.+)\z/) {
 		my $table = $1;
 		($table, $internal) = ($1, $2) if $table =~ m{\A([^/]+)/(.+)\z};
+
+		# The spec comes from analyses.json, which is data on disk: a table
+		# name with a path separator or a parent-directory step must not reach
+		# the data_dir join below, or the name could point outside data_dir.
+		for my $name (grep { defined } $table, $internal) {
+			if ($name =~ m{/|\.\.}) {
+				warn "bi-alert: dataset table name '$name' in spec '$spec' contains '/' or '..'\n";
+				exit 2;
+			}
+		}
+
 		for my $ext (qw(csv tsv psv xlsx xml sql sqlite sqlite3 db json jsonl ndjson)) {
 			my $p = File::Spec->catfile($data_dir, "$table.$ext");
 			if (-f $p) { $file_path = $p; last }

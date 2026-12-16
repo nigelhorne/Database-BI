@@ -794,5 +794,40 @@ subtest 'notify-cmd records what the run hands it' => sub {
 	like($out, qr/<analysis>:<measure>:<op>:<value>/, 'and the message shows both forms');
 }
 
+# ---------------------------------------------------------------------------
+# 15. A table name from analyses.json that contains '/' or '..' is refused
+#     before it is joined to data_dir.
+# ---------------------------------------------------------------------------
+
+{
+	my $store = decode_json(Mojo::File->new($model_dir, 'analyses.json')->slurp);
+	my %unsafe = (
+		'unsafe-dotdot'   => 'table:..',
+		'unsafe-up'       => 'table:../sales',
+		'unsafe-internal' => 'table:sales/../..',
+		'unsafe-slash'    => 'table:a/../../etc/passwd',
+	);
+	for my $id (sort keys %unsafe) {
+		$store->{$id} = {
+			id       => $id,
+			name     => "Unsafe $id",
+			version  => 1,
+			created  => time(),
+			updated  => time(),
+			datasets => [ { spec => $unsafe{$id} } ],
+			visuals  => [],
+		};
+	}
+	Mojo::File->new($model_dir, 'analyses.json')->spurt(encode_json($store));
+
+	for my $id (sort keys %unsafe) {
+		my ($out, $code) = run_alert('--model-dir', $model_dir,
+			'--data-dir', $data_dir, '--analysis', $id);
+		is($code, 2, "$id: an unsafe table name exits 2");
+		like($out, qr/contains '\/' or '\.\.'/,
+			"$id: and the message says the name contains '/' or '..'");
+	}
+}
+
 done_testing;
 

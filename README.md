@@ -2651,7 +2651,7 @@ protection.outlook.com!example.org!1794528000!1794614400.xml
 ```
 
 This example turns that folder into one canvas that answers three
-questions -- who is spoofing which of your domains, where the spoofers are, and
+questions -- who is sending mail as which of your domains, where it comes from, and
 how it is changing over time -- and a few more besides.
 
 #### 1. The Columns of a Report
@@ -2712,7 +2712,7 @@ day    span(report_metadata_date_range_begin, '1d')
 ```
 
 `dmarc` is `fail` for mail that claimed your domain and could not prove it:
-the spoofing.  `day` turns the epoch seconds into a date such as
+usually spoofing.  `day` turns the epoch seconds into a date such as
 `2026-11-12`, so charts can bucket by day.  Saved fields are filed under the
 first report in the stack, so every view and canvas that starts from it has
 them.
@@ -2806,30 +2806,31 @@ visual** (or open the chart from the table and add it from there), filtered on
 `dmarc` = `fail` except where the list says otherwise:
 
 ```
-Card                              Kind     Columns
-Messages by domain, pass and     stacked  cat identifiers_header_from,
-  fail (no filter)                         series dmarc, value row_count
-Who spoofs which domain           heatmap  x identifiers_header_from,
-                                           y owner, value row_count
-Where the spoofing comes from     map      lat latitude, lon longitude,
-                                           size row_count; boundaries:
-                                           country, coloured by row_count
-Messages a day, pass and fail     stacked  cat day, series dmarc,
-  (no filter)                              value row_count
-Spoofed messages a day,           line     x day, y row_count (Sum),
-  by reporter                              series report_metadata_org_name
-Networks sending as you           treemap  group owner, size row_count
-Spoofed messages by country       bar      cat country, value row_count
-What receivers did with it        pie      cat row_policy_evaluated_disposition,
-                                           value row_count
-Campaigns and one-offs            heatmap  x day, y owner, value row_count
-Mail that passed (dmarc = pass)   table    day, report_metadata_org_name,
-                                           row_source_ip, owner, city,
-                                           row_count
+Card                                  Kind     Columns
+Messages by domain, pass and fail     stacked  cat identifiers_header_from,
+  (no filter)                                  series dmarc, value row_count
+Failing mail by network and domain    heatmap  x identifiers_header_from,
+                                               y owner, value row_count
+Where failing mail comes from         map      lat latitude, lon longitude,
+                                               size row_count; boundaries:
+                                               country, coloured by row_count
+Messages a day, pass and fail         stacked  cat day, series dmarc,
+  (no filter)                                  value row_count
+Failing messages a day, by reporter   line     x day, y row_count (Sum),
+                                               series report_metadata_org_name
+Failing mail by network               treemap  group owner, size row_count
+Failing messages by country           bar      cat country, value row_count
+What receivers did with it            pie      cat row_policy_evaluated_disposition,
+                                               value row_count
+Failing mail by network and day       heatmap  x day, y owner, value row_count
+Mail that passed (dmarc = pass)       table    day, report_metadata_org_name,
+                                               row_source_ip, owner, city,
+                                               row_count
 ```
 
 Clicking a bar, a slice or a tile filters every other card to it: click a
-network in the treemap to see which domains it forged, on which days, and
+network in the treemap to see which domains its failing mail claimed, on
+which days, and
 where its servers are.  The map's country outlines need
 `map_geocode_online` (on by default): they come from OpenStreetMap, which is
 sent each marker's rounded position, never the address.
@@ -2871,13 +2872,13 @@ Owner names from `whois` need no credit.
 
 - Is the policy doing its job?
 
-    _What receivers did with it_ is the share of spoofed mail quarantined or
+    _What receivers did with it_ is the share of failing mail quarantined or
     rejected.  With `p=none` it is all `none`: receivers report, but deliver.
     With `pct` below 100, only that share is acted on.
 
-- Campaigns and one-offs
+- Failing mail by network and day
 
-    In _Campaigns and one-offs_, a network with a run of days is a campaign; a
+    In _Failing mail by network and day_, a network with a run of days is a campaign; a
     single cell is a one-off.  Two reporters showing the same address on the same
     day are one run of mail reaching both.
 
@@ -2940,7 +2941,7 @@ set dbip "~/dbip"
 # Every report in the folder, stacked into one table.
 data files "$folder/*.xml"
 
-# pass when the aligned DKIM or SPF check passed; fail is spoofing.
+# pass when the aligned DKIM or SPF check passed; fail could not prove it is ours.
 field dmarc = if(row_policy_evaluated_dkim = 'pass', 'pass',
         if(row_policy_evaluated_spf = 'pass', 'pass', 'fail'))
 field day = span(report_metadata_date_range_begin, '1d')
@@ -2965,14 +2966,14 @@ canvas "DMARC: who is sending as us"
         value row_count
         width third
         height 2
-    heatmap "Who spoofs which domain"
+    heatmap "Failing mail by network and domain"
         x identifiers_header_from
         y owner
         value row_count
         where dmarc is fail
         width two-thirds
         height 2
-    map "Where the spoofing comes from"
+    map "Where failing mail comes from"
         latitude latitude
         longitude longitude
         size row_count
@@ -2988,16 +2989,16 @@ canvas "DMARC: who is sending as us"
         category day
         series dmarc
         value row_count
-    line "Spoofed messages a day, by reporter"
+    line "Failing messages a day, by reporter"
         x day
         y sum of row_count
         series report_metadata_org_name
         where dmarc is fail
-    treemap "Networks sending as you"
+    treemap "Failing mail by network"
         group owner
         value row_count
         where dmarc is fail
-    bar "Spoofed messages by country"
+    bar "Failing messages by country"
         category country
         value row_count
         where dmarc is fail
@@ -3006,7 +3007,7 @@ canvas "DMARC: who is sending as us"
         value row_count
         where dmarc is fail
         width third
-    heatmap "Campaigns and one-offs"
+    heatmap "Failing mail by network and day"
         x day
         y owner
         value row_count
@@ -3019,11 +3020,11 @@ canvas "DMARC: who is sending as us"
 ```
 
 To read another folder without changing the recipe, give the variable a value:
-`bi-recipe --set folder=/srv/dmarc --set dbip=/srv/dbip dmarc.recipe`.  To write the spoofing
+`bi-recipe --set folder=/srv/dmarc --set dbip=/srv/dbip dmarc.recipe`.  To write the failing
 rows to a file as well, add an export at the end:
 
 ```
-export "spoofers.csv" to "~/reports"
+export "failing.csv" to "~/reports"
     where dmarc is fail
     columns day, row_source_ip, owner, country, row_count
 ```
