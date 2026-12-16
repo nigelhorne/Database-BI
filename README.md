@@ -2429,7 +2429,7 @@ Type the recipe, paste it, or click _Load a file_.  **Check** reads it, finds
 its files and checks its formulas, and lists what **Run** would do, changing
 nothing.  **Run** carries it out and links to each canvas.  A mistake is listed
 with its line number; click the number to select the line.  The box keeps what
-you typed when the page is reloaded.
+you typed when the page is reloaded.  **Copy** puts it on the clipboard.
 - **Run recipe again**, on a canvas a recipe made.  The canvas keeps its
 recipe (and any `--set` values it was run with), so this runs it once more:
 the same steps, the data read afresh.  The Recipes page also lists the recipes

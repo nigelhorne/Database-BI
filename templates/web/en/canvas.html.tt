@@ -2631,7 +2631,7 @@ menu, so it reads without the menu being opened.</p>
 			navigator.clipboard.writeText(window.location.href)
 				.then(function () {
 					var orig = btn.textContent;
-					btn.textContent = 'Copied!';
+					btn.textContent = 'Copied';
 					setTimeout(function () { btn.textContent = orig; }, 1500);
 				})
 				.catch(function () {});
@@ -2670,7 +2670,7 @@ menu, so it reads without the menu being opened.</p>
 		function copy(text, b) {
 			navigator.clipboard.writeText(text).then(function () {
 				var orig = b.textContent;
-				b.textContent = 'Copied!';
+				b.textContent = 'Copied';
 				setTimeout(function () { b.textContent = orig; }, 1500);
 			}).catch(function () {});
 		}

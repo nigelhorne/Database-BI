@@ -2522,7 +2522,7 @@ Type the recipe, paste it, or click I<Load a file>.  B<Check> reads it, finds
 its files and checks its formulas, and lists what B<Run> would do, changing
 nothing.  B<Run> carries it out and links to each canvas.  A mistake is listed
 with its line number; click the number to select the line.  The box keeps what
-you typed when the page is reloaded.
+you typed when the page is reloaded.  B<Copy> puts it on the clipboard.
 
 =item * B<Run recipe again>, on a canvas a recipe made.  The canvas keeps its
 recipe (and any C<--set> values it was run with), so this runs it once more:
