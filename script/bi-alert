@@ -188,6 +188,10 @@ if ($@ || !$analyses) {
 # independent reports rather than one merged one.
 my @groups;
 
+# Several analyses often watch one dataset, so each file is read once a run.
+# Nothing below changes the rows.
+my %records_of;
+
 for my $id (@analysis_ids) {
 	my $a = $analyses->{$id};
 	unless (defined $a) {
@@ -238,7 +242,7 @@ for my $id (@analysis_ids) {
 		exit 2;
 	}
 
-	my $records = read_records($file_path, $internal);
+	my $records = $records_of{ join "\0", $file_path, $internal // '' } //= read_records($file_path, $internal);
 
 	my $row_count = scalar @$records;
 

@@ -2099,10 +2099,12 @@ sub _heatmap_triples ($totals, $x_col, $y_col, $x_labels, $y_labels) {
 	my %grid;
 	$grid{ $_->{$x_col} }{ $_->{$y_col} } = $_->{value} for @{$totals};
 
-	# Totals are looked up by the cells as stored, and drawn decoded
+	# Totals are looked up by the cells as stored, and drawn decoded.  Each
+	# label is decoded once, not once for every cell in its row or column.
+	my @y = map { _decode_cell($_) } @{$y_labels};
 	return [ map {
-		my ($raw_x, $x) = ($_, _decode_cell($_));
-		map { [ $x, _decode_cell($_), $grid{$raw_x}{$_} // 0 ] } @{$y_labels}
+		my ($x, $column) = (_decode_cell($_), $grid{$_} // {});
+		map { [ $x, $y[$_], $column->{ $y_labels->[$_] } // 0 ] } 0 .. $#y
 	} @{$x_labels} ];
 }
 

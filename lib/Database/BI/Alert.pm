@@ -149,15 +149,19 @@ sub measure_results {
 		my $alias = $m->{as}   // $m->{alias}  // "${col}_${fn}";
 		next unless length $alias;
 
-		my @vals = map { ref $_ eq 'HASH' ? $_->{$col} : undef } @$records;
-
+		# Counting rows reads no cell, so no list of values is built for it
 		if ($fn eq 'count') {
 			$results{$alias} = scalar @$records;
 		} elsif ($fn eq 'count_distinct') {
 			my %seen;
-			$results{$alias} = scalar grep { !$seen{$_ // ''}++ } @vals;
+			$seen{ (ref $_ eq 'HASH' ? $_->{$col} : undef) // '' } = undef for @$records;
+			$results{$alias} = scalar keys %seen;
 		} else {
-			my @nums = grep { defined $_ && looks_like_number($_) } @vals;
+			my @nums;
+			for my $row (@$records) {
+				my $v = ref $row eq 'HASH' ? $row->{$col} : undef;
+				push @nums, $v if defined $v && looks_like_number($v);
+			}
 			if ($fn eq 'sum') {
 				$results{$alias} = @nums ? sum(@nums) : 0;
 			} elsif ($fn eq 'avg') {
