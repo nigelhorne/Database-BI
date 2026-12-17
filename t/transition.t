@@ -1435,7 +1435,7 @@ subtest 'Invalid: an entry with no last_alert is not held' => sub {
 };
 
 subtest 'Compliance: every path in the Alert diagram is tested, and no other' => sub {
-	my $pod = Mojo::File->new($INC{'Database/BI/Alert.pm'})->slurp;
+	my $pod = Mojo::File->new($INC{'Database/BI/Alert.pm'})->slurp =~ s/\r\n/\n/gr;	# a Windows checkout has CRLF
 	my ($diagram) = $pod =~ /^=head1 STATE DIAGRAM\n(.*?)^=head1 /ms;
 	my %documented;
 	for my $line (split /\n/, $diagram // '') {

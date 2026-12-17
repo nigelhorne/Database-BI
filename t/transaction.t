@@ -3147,8 +3147,17 @@ PERL
 	my $model = Mojo::File->new(tempdir(CLEANUP => 1));
 	my $out   = Mojo::File->new(tempdir(CLEANUP => 1));
 	my $heard = $out->child('heard.txt');
-	my $good  = qq{"$^X" -e "open my \\\$f, '>>', shift; print {\\\$f} qq{[\\\$ENV{BI_ALERT_EVENT}] \\\$ENV{BI_ALERT_SUBJECT}\\n}" "$heard"};
-	my $bad   = qq{"$^X" -e "exit 3"};
+	# The commands are perl scripts in files: a quoted one-liner means different
+	# things to sh and to Windows' cmd.exe.
+	my $record = $out->child('record.pl');
+	$record->spew(<<'RECORD');
+open my $fh, '>>', shift or die;
+print {$fh} "[$ENV{BI_ALERT_EVENT}] $ENV{BI_ALERT_SUBJECT}\n";
+RECORD
+	my $refuse = $out->child('refuse.pl');
+	$refuse->spew("exit 3;\n");
+	my $good  = qq{"$^X" "$record" "$heard"};
+	my $bad   = qq{"$^X" "$refuse"};
 
 	my $gen = 0;
 	my $put_rows = sub {
@@ -3251,6 +3260,8 @@ PERL
 		is scalar(@{ $a->{crossings} }), 1, 'worker A announces';
 		is scalar(@{ $b->{crossings} }), 0, 'worker B is held back by what A recorded';
 		is scalar(@{ $told->() }), $told0 + 1, 'one message between them';
+
+		return if $^O eq 'MSWin32';	# fork is emulated there: the held-lock part is Unix's
 
 		# A third process holds the state lock for a moment, mid-transaction; the
 		# check must wait for it and then finish, not read around it or corrupt.
