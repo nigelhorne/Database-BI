@@ -2516,10 +2516,14 @@ subtest 'Geocode TOCTOU -- two resolve calls with same input cache each get thei
 		$write->($file, 'one');
 		is(Mojo::File->new($file)->slurp, 'one', 'a new file is written');
 		SKIP: {
-			skip 'no file modes here', 2 if $^O eq 'MSWin32';
+			skip 'no file modes here', 1 if $^O eq 'MSWin32';
 			is((stat $file)[2] & 07777, 0666 & ~umask, 'a new file has the default mode');
 			chmod $STORE_MODE, $file;
-			$write->($file, 'two');
+		}
+		# The replacement is made on every platform; only the mode check is Unix's.
+		$write->($file, 'two');
+		SKIP: {
+			skip 'no file modes here', 1 if $^O eq 'MSWin32';
 			is((stat $file)[2] & 07777, $STORE_MODE, 'a replaced file keeps its mode');
 		}
 		is(Mojo::File->new($file)->slurp, 'two', 'and its new content');

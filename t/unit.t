@@ -2760,7 +2760,10 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 			$fn->('6h');
 			$fn->('junk');
 			my $left = alarm 0;
-			cmp_ok $left, '>', 0, 'a timer set by the caller still runs';
+			SKIP: {
+				skip 'alarm is emulated on Windows and reports no time left', 1 if $^O eq 'MSWin32';
+				cmp_ok $left, '>', 0, 'a timer set by the caller still runs';
+			}
 			is $@, 'keep $@', '$@ is untouched';
 			is $! + 0, 7, '$! is untouched';
 			is $_, 'keep $_', '$_ is untouched';

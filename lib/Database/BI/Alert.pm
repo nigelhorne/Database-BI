@@ -613,6 +613,56 @@ sub check_for {
 	return { alias => $t->{measure}, op => $t->{op}, value => $t->{value} };
 }
 
+=head1 STATE DIAGRAM
+
+One alert is one analysis and threshold pair.  Its state is what the state
+file holds about it, read against the clock, so it has three states and no
+field of its own:
+
+=over 4
+
+=item CLEAR
+
+The state file has no entry for it: it has never crossed, or it crossed and
+cleared since.
+
+=item HELD
+
+It has an entry, and the suppress period since C<last_alert> is still running.
+A crossing now is reported as suppressed and tells nobody.
+
+=item STALE
+
+It has an entry, and the period is over (or there is no period).  A crossing
+now is announced again.
+
+=back
+
+Every transition below is made by one call to C<evaluate>, except the one made
+by time alone.  C<evaluate> is given the clock, so the tests warp it by
+passing C<now>.
+
+    CLEAR --[limit crossed]--> HELD
+    CLEAR --[limit crossed, no period]--> STALE
+    CLEAR --[limit crossed, keep off]--> CLEAR
+    CLEAR --[limit not crossed]--> CLEAR
+    HELD  --[limit crossed, period running]--> HELD
+    HELD  --[period elapses]--> STALE
+    HELD  --[limit not crossed]--> CLEAR
+    STALE --[limit crossed]--> HELD
+    STALE --[limit crossed, no period]--> STALE
+    STALE --[limit not crossed]--> CLEAR
+
+Side effects: C<limit crossed> from CLEAR or STALE announces (a C<crossings>
+line) and writes the entry; from HELD it adds a C<THRESHOLD SUPPRESSED> line
+and changes nothing.  C<limit not crossed> from HELD or STALE removes the
+entry and says C<THRESHOLD CLEARED>, or, with C<recovery>, announces
+C<THRESHOLD RECOVERED> once; from CLEAR it says only that the threshold is not
+crossed.  The entry keeps its C<since> time through repeated announcements.
+
+An operator that is not one of the six is not a transition: C<evaluate> croaks
+before it reads or changes any state.
+
 =head1 AUTHOR
 
 Nigel Horne C<< <njh@nigelhorne.com> >>
