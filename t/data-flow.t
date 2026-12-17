@@ -2322,11 +2322,14 @@ subtest 'Geocode TOCTOU -- two resolve calls with same input cache each get thei
 	};
 
 	subtest 'deliver -- the message file lives exactly as long as the command' => sub {
+		plan skip_all => 'these commands are for sh' if $^O eq 'MSWin32';
 		my $tmp  = tempdir(CLEANUP => 1);
 		my $seen = tempdir(CLEANUP => 1);
 		local $ENV{TMPDIR} = $tmp;
 		my $record = "cat > '$seen/stdin'; cp \"\$BI_ALERT_MESSAGE_FILE\" '$seen/file';"
-			. " stat -c %a \"\$BI_ALERT_MESSAGE_FILE\" > '$seen/mode'; printf '%s' \"\$BI_ALERT_EVENT\" > '$seen/event'";
+			# The mode is read by perl: stat's options differ between GNU and BSD (macOS).
+			. " '$^X' -e 'printf q{%o}, (stat \$ARGV[0])[2] & 07777' \"\$BI_ALERT_MESSAGE_FILE\" > '$seen/mode';"
+			. " printf '%s' \"\$BI_ALERT_EVENT\" > '$seen/event'";
 
 		my ($ok, $why) = Database::BI::Alert::deliver(command => $record, event => 'crossed', subject => 's', message => $MESSAGE);
 		ok $ok, 'a command that succeeds is delivered' or diag $why;
@@ -2335,7 +2338,7 @@ subtest 'Geocode TOCTOU -- two resolve calls with same input cache each get thei
 		is(Mojo::File->new($seen, 'event')->slurp, 'crossed', 'and the event is in its environment');
 		SKIP: {
 			skip 'no file modes here', 1 if $^O eq 'MSWin32';
-			is oct(Mojo::File->new($seen, 'mode')->slurp =~ s/\s+\z//r), $PRIVATE, 'the file is private to this account';
+			is oct(Mojo::File->new($seen, 'mode')->slurp), $PRIVATE, 'the file is private to this account';
 		}
 		is_deeply [ $names_in->($tmp) ], [], 'nothing is left in the temporary folder';
 
@@ -2368,6 +2371,7 @@ subtest 'Geocode TOCTOU -- two resolve calls with same input cache each get thei
 	};
 
 	subtest 'deliver -- nothing to say, or nothing to run' => sub {
+		plan skip_all => 'these commands are for sh' if $^O eq 'MSWin32';
 		my $tmp = tempdir(CLEANUP => 1);
 		local $ENV{TMPDIR} = $tmp;
 		my @warned;

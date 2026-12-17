@@ -170,26 +170,26 @@ my %FUNCTIONS = (
 
 	# --- date functions (ISO-8601 YYYY-MM-DD prefix; no external module) ---
 	year => sub {
-		return undef unless defined $_[0] && $_[0] =~ /\A([0-9]{4})-[0-9]{2}-[0-9]{2}/;
-		$1 + 0;
+		my ($y) = _ymd($_[0]) or return undef;
+		$y;
 	},
 	month => sub {
-		return undef unless defined $_[0] && $_[0] =~ /\A[0-9]{4}-(0[1-9]|1[0-2])-[0-9]{2}/;
-		$1 + 0;
+		my (undef, $m) = _ymd($_[0]) or return undef;
+		$m;
 	},
 	day => sub {
-		return undef unless defined $_[0] && $_[0] =~ /\A[0-9]{4}-[0-9]{2}-(0[1-9]|[12][0-9]|3[01])/;
-		$1 + 0;
+		my (undef, undef, $d) = _ymd($_[0]) or return undef;
+		$d;
 	},
 	quarter => sub {
-		return undef unless defined $_[0] && $_[0] =~ /\A[0-9]{4}-(0[1-9]|1[0-2])-/;
-		int(($1 - 1) / 3) + 1;
+		my (undef, $m) = _ymd($_[0]) or return undef;
+		int(($m - 1) / 3) + 1;
 	},
 	week => sub {
 		# Returns ISO 8601 week number (1-53); week containing the first
 		# Thursday of the year is week 1.
-		return undef unless defined $_[0] && $_[0] =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})/;
-		my $t = _epoch_of($1 + 0, $2 + 0, $3 + 0, 12, 0, 0);
+		my ($y, $m, $d) = _ymd($_[0]) or return undef;
+		my $t = _epoch_of($y, $m, $d, 12, 0, 0);
 		return undef unless defined $t;
 		my @lt = Database::BI::Util::local_wall($t);
 		# Not strftime('%V'): the Windows C runtime does not have it, and
@@ -200,13 +200,13 @@ my %FUNCTIONS = (
 		# Returns full English month name, e.g. 'January'.
 		my @M = qw(January February March April May June
 		           July August September October November December);
-		return undef unless defined $_[0] && $_[0] =~ /\A[0-9]{4}-(0[1-9]|1[0-2])-/;
-		$M[$1 - 1];
+		my (undef, $m) = _ymd($_[0]) or return undef;
+		$M[$m - 1];
 	},
 	weekday => sub {
 		# Returns ISO 8601 weekday: 1 = Monday, 7 = Sunday.
-		return undef unless defined $_[0] && $_[0] =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})/;
-		my $t = _epoch_of($1 + 0, $2 + 0, $3 + 0, 12, 0, 0);
+		my ($y, $m, $d) = _ymd($_[0]) or return undef;
+		my $t = _epoch_of($y, $m, $d, 12, 0, 0);
 		return undef unless defined $t;
 		my $wd = (Database::BI::Util::local_wall($t))[6];	# 0 = Sunday
 		$wd == 0 ? 7 : $wd;
@@ -344,6 +344,27 @@ sub _fmt_parts {
 		$part{ $tokens[$i] } = $caps[$i];
 	}
 	return \%part;
+}
+
+# _ymd($text) -> ($year, $month, $day) | ()
+#
+# Purpose: The one reading of a date for year(), month(), day(), quarter(),
+#          month_name(), week() and weekday(), so they agree on which dates
+#          exist: a value starting YYYY-MM-DD (ASCII digits; a time after it is
+#          ignored) whose month is 1 to 12 and whose day is 1 to the length of
+#          that month, February 29 only in a leap year (divisible by 4, but not
+#          by 100 unless by 400).
+# Exit:    The three numbers, or an empty list for anything else.  Never croaks
+#          or warns.
+sub _ymd {
+	my ($text) = @_;
+	return unless defined $text && !ref $text && $text =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})/;
+	my ($y, $m, $d) = ($1 + 0, $2 + 0, $3 + 0);
+	return if $m < 1 || $m > 12 || $d < 1;
+	my $leap = ($y % 4 == 0 && $y % 100 != 0) || $y % 400 == 0;
+	my $days = $m == 2 ? ($leap ? 29 : 28) : ($m == 4 || $m == 6 || $m == 9 || $m == 11) ? 30 : 31;
+	return if $d > $days;
+	return ($y, $m, $d);
 }
 
 # _epoch_of($y, $mon, $day, $h, $mi, $s) -> epoch | undef
@@ -1459,19 +1480,13 @@ one pattern.
 
 All date functions return C<undef> when the value does not start with a
 C<YYYY-MM-DD> prefix (four digits, a hyphen, two digits, a hyphen, two digits;
-a time after it is ignored), rather than croaking.  Each function then checks
-the part it answers with, so the domains differ:
-
-    function        valid when                          boundaries
-    year            any four digits                     0000 and 9999 are years
-    month, quarter, month_name
-                    month 01 to 12                      00 and 13 are undef
-    day             day 01 to 31                        00 and 32 are undef
-    week, weekday   the date exists in the calendar     2026-02-29 and 2026-04-31
-                                                        are undef; 2024-02-29 is not
-
-So C<year('2026-13-10')> is 2026 and C<month> of it undef.  C<day> does not
-check the month's length; C<week> and C<weekday> do.  The digits are the ASCII
+a time after it is ignored) that names a date that exists, rather than
+croaking.  They all read it the same way: the month is 01 to 12 and the day is
+01 to the length of that month, so C<2026-13-10>, C<2026-00-10>, C<2026-01-32>,
+C<2026-04-31> and C<2026-02-29> are undef for every one of them, while
+C<2024-02-29> and C<2000-02-29> are dates (a year is a leap year when divisible
+by 4, but not by 100 unless by 400).  C<0000-01-01> and C<9999-12-31> are the
+ends of the range.  The digits are the ASCII
 C<0> to C<9>: a date written in the digits of another script (Arabic-Indic,
 fullwidth) is not a date, because perl would read each of those digits as 0.
 

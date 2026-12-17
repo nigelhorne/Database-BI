@@ -1638,8 +1638,8 @@ subtest 'GET /view/sales dashboard JS defines __biDropCallback and __biDropLabel
 	};
 
 	# ---- Calc: the parts of a date ------------------------------------------
-	subtest 'date parts: each function checks what it returns' => sub {
-		is $calc->('year(v)', $_->[0]), $_->[1], "year of $_->[0]" for [ '0000-01-01', 0 ], [ '0001-01-01', 1 ], [ '9999-12-31', 9999 ], [ '2026-13-10', 2026 ], [ '2026-1-5', undef ], [ '26-01-05', undef ], [ ' 2026-01-05', undef ], [ '2026-01-05T10:00', 2026 ];
+	subtest 'date parts: every function reads the same date, and a date that does not exist is none' => sub {
+		is $calc->('year(v)', $_->[0]), $_->[1], "year of $_->[0]" for [ '0000-01-01', 0 ], [ '0001-01-01', 1 ], [ '9999-12-31', 9999 ], [ '2026-13-10', undef ], [ '2026-00-10', undef ], [ '2026-02-29', undef ], [ '2024-02-29', 2024 ], [ '2026-1-5', undef ], [ '26-01-05', undef ], [ ' 2026-01-05', undef ], [ '2026-01-05T10:00', 2026 ];
 		is $calc->('month(v)', "2026-$_->[0]-10"), $_->[1], "month $_->[0]" for [ '00', undef ], [ '01', 1 ], [ '12', 12 ], [ '13', undef ];
 		is $calc->('day(v)', "2026-01-$_->[0]"), $_->[1], "day $_->[0]" for [ '00', undef ], [ '01', 1 ], [ '31', 31 ], [ '32', undef ];
 		my %quarter = ('01' => 1, '03' => 1, '04' => 2, '06' => 2, '07' => 3, '09' => 3, '10' => 4, '12' => 4);
@@ -1648,7 +1648,12 @@ subtest 'GET /view/sales dashboard JS defines __biDropCallback and __biDropLabel
 		is $calc->('month_name(v)', '2026-12-15'), 'December', 'the last month name';
 		is $calc->('month_name(v)', '2026-13-15'), undef, 'month 13 has none';
 
-		# The calendar: week and weekday need a date that exists.
+		# A date that does not exist is none, for all seven functions alike.
+		for my $date ('2026-13-10', '2026-00-10', '2026-01-00', '2026-01-32', '2026-04-31', '2026-02-29', '2100-02-29', '2026-06-31', '2026-11-31') {
+			is $calc->("$_(v)", $date), undef, "$_ of $date" for qw(year month day quarter month_name week weekday);
+		}
+		is $calc->("$_(v)", '2024-02-29') // 'undef', $_ eq 'year' ? 2024 : $_ eq 'month' ? 2 : $_ eq 'day' ? 29 : $_ eq 'quarter' ? 1 : $_ eq 'month_name' ? 'February' : $calc->("$_(v)", '2024-02-29'), "$_ of a leap day" for qw(year month day quarter month_name);
+		# The calendar, once more through week and weekday.
 		for my $case ([ '2024-02-29', 1 ], [ '2000-02-29', 1 ], [ '2026-02-29', 0 ], [ '2100-02-29', 0 ], [ '2026-02-28', 1 ],
 			[ '2026-04-30', 1 ], [ '2026-04-31', 0 ], [ '2026-01-31', 1 ], [ '2026-12-31', 1 ], [ '2026-00-10', 0 ], [ '2026-01-00', 0 ]) {
 			my ($date, $exists) = @$case;

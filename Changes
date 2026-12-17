@@ -27,6 +27,9 @@ Revision history for Database-BI
 	  permissions.
 	- A date written in another script's digits is left as text; it could be
 	  read as 0000-00-00, as year 0, or as a day in 1970.
+	- year(), month(), day(), quarter() and month_name() give nothing for a date
+	  that does not exist, such as 2026-13-10 or 2026-02-29, as week() and
+	  weekday() already did.
 	- Recipes: the Load a file button now looks like Check and Run.
 	- Canvases: so does the Import canvas button.
 	- Save image on a tall or wide canvas no longer gives a blank or striped
