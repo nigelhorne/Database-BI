@@ -619,6 +619,12 @@ C</join>) as a file download.  Additional parameter:
 The download filename is derived from the left table label with
 non-alphanumeric characters replaced by underscores.
 
+In a downloaded CSV (this route, the pivot and a canvas card), a name or cell
+that a spreadsheet would run as a formula is given a leading apostrophe: one
+beginning C<=>, C<@>, a tab or a return, or C<+> or C<-> with more after it
+that does not make a number.  C<POST /export> and recipes write cells exactly
+as they are.
+
 =item C<POST /export>
 
 Writes the current logical view to a chosen filesystem path.
@@ -1648,7 +1654,8 @@ one key: a shop code in the orders gains the shop's city and region.
                       &key=code&col=shop&fields=city,region&default=unknown
 
 C<file=> is a data file under C<data_dir> (a relative path is read from there)
-or in the system's temporary folder (inside C<file_roots>, when that is set),
+or in the system's temporary folder (inside C<file_roots>, when that is set,
+and owned by the account the server runs as),
 of at most 8 MiB; a file elsewhere, a symlink that leads elsewhere, a URL and
 a remote path are refused.  C<key=> is the lookup file's key column and C<col=>
 the dataset's (default: the same name).  C<fields=> lists the columns to add
@@ -1753,7 +1760,7 @@ C<.uploads> under the application home.  A relative value resolves against the
 application home, an absolute one is used as given, so a deployment whose
 application directory is read-only can stage uploads somewhere writable:
 
-    { uploads_dir => '/var/tmp/database-bi-uploads' }
+    { uploads_dir => '/var/lib/database-bi/uploads' }
 
 =head2 Where caches are kept
 
@@ -1850,8 +1857,10 @@ folder or file outside is refused (C<403>, or a C<path:> source is not found),
 whether or not it is there, so the refusal says nothing about what is outside;
 a link inside that leads outside is outside.  A path that climbs out with C<..>
 past what exists is refused too.  A root that is not a folder that exists stops
-the start.  Remote files (C</../host/...>), Redis and MariaDB are not files on
-this machine, and are not affected; neither are the command-line tools.
+the start.  Remote files (C</../host/...>) are refused when C<file_roots> is
+set: they are read with the server account's SSH keys, which could reach any
+folder of this machine or another.  Redis and MariaDB are not files and are
+not affected; neither are the command-line tools.
 
 Saving is the riskier half: an export replaces a C<.csv>, C<.json> or C<.sql>
 file of the same name, and some such files are settings another program obeys

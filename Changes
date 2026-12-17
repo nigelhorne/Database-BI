@@ -4,6 +4,13 @@ Revision history for Database-BI
 	[ Security ]
 	- bi-alert refuses a canvas whose table: dataset names a path, so it
 	  cannot read a file outside the data folder.
+	- With file_roots set, remote files (/../host/...) are refused.  They were
+	  opened over SFTP, which could reach files outside those folders.
+	- A lookup file in the temporary folder is read only if it belongs to the
+	  account the server runs as.
+	- A downloaded CSV puts an apostrophe before a cell that a spreadsheet
+	  would run as a formula.  Numbers, and files saved on the server, are
+	  unchanged.
 	[ Enhancements ]
 	- Save image has a landscape mode: the cards are dealt into side-by-side
 	  columns so the picture is wider than tall, instead of one long column.

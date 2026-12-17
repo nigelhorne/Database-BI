@@ -687,6 +687,17 @@ sub _file_roots :Protected ($self) {
 	return _real_folders($self, $roots, _data_dir_for($self->app), $self->app->_uploads_dir);
 }
 
+# _remote_allowed($self, $host) -> $bool
+#
+# Purpose: Whether a /../host/ source may be fetched: the host is a plain
+#          [user@]name, and file_roots is not set.  A remote file is read with
+#          the server account's SSH keys and no root can fence it in (localhost
+#          over SFTP is this machine's whole disc), so roots refuse them all.
+sub _remote_allowed :Protected ($self, $host) {
+	my @roots = _file_roots($self);
+	return !@roots && $host =~ $REMOTE_HOST_RE;
+}
+
 # _export_dirs($self) -> @realpaths
 #
 # Config export_dirs, as realpaths: the only folders POST /export may write
@@ -1750,7 +1761,7 @@ sub _open_spec :Protected ($self, $spec) {
 		if ($path_arg =~ m{\A/\.\./([^/]+)((?:/.+)?)/([^/]+)\z}) {
 			my ($host, $dir_part, $file) = ($1, $2 // '', $3);
 			$dir_part = '/' unless length $dir_part;
-			return () unless $host =~ $REMOTE_HOST_RE;
+			return () unless _remote_allowed($self, $host);
 			my ($table, $ext) = $file =~ /\A(.+)\.([^.]+)\z/ ? ($1, $2) : ($file, undef);
 			my $src = eval { $self->open_table($table, directory => $dir_part, host => $host,
 				defined $ext ? (file_ext => $ext) : (), @it) };
@@ -4486,17 +4497,28 @@ sub _temp_folder {
 	return $canon;
 }
 
+# _owned_by_us($path) -> $bool
+#
+# Whether the file at $path belongs to the account the server runs as (always
+# true on Windows).  A sub of its own so a test can answer for another account.
+sub _owned_by_us {
+	my ($path) = @_;
+	return -o $path;
+}
+
 # _lookup_place_ok($self, $path) -> $bool
 #
 # Purpose: Whether a lookup may read (or an address lookup write) $path: inside
 #          data_dir, or inside the temporary folder and, when file_roots is
 #          set, inside one of those too.  The temporary folder is allowed so a
 #          file a recipe makes need not sit among the data (a checkout's data/).
+#          Others can write there, so a file must be the server account's own.
 sub _lookup_place_ok :Protected ($self, $path) {
 	my $canon = _canonical_path($path);
 	return 1 if _inside_dir($canon, _canonical_path(_data_dir_for($self->app)));
 	my $tmp = _temp_folder();
 	return 0 unless defined $tmp && _inside_dir($canon, $tmp);
+	return 0 if -e $canon && !_owned_by_us($canon);
 	return _outside_roots($self, $canon) ? 0 : 1;
 }
 
@@ -8152,12 +8174,32 @@ sub _serialize_json {
 	return '[' . join(',', @objects) . ']';
 }
 
-# _serialize_csv($records, \@columns) -> $utf8_string
+# _inert_cell($value) -> $value
+#
+# Purpose: A spreadsheet runs a cell that begins =, +, -, @, a tab or a return
+#          as a formula, and the data may be a stranger's.  An apostrophe in
+#          front makes it text.  A lone + or - is left alone, and so is
+#          anything that reads as a number once a leading + is set aside (-5,
+#          +1.5, -$1,000, +44 20 7946 0000): digits cannot run anything.
+# Entry:   $value may be undef.
+# Exit:    $value, with a leading apostrophe when it could be run.
+sub _inert_cell {
+	my ($value) = @_;
+	return $value unless defined $value && $value =~ /\A(?:[=\@\t\r]|[+\-].)/s;
+	(my $unsigned = $value) =~ s/\A\+(?![+\-])//;
+	return defined Database::BI::Util::parse_number($unsigned) ? $value : "'$value";
+}
+
+# _serialize_csv($records, \@columns, $download) -> $utf8_string
+#
 #
 # Purpose: Build a complete RFC 4180 CSV document (header + data rows) from
 #          $records.  Shared by _render_csv (HTTP download) and the csv branch
 #          of export_write (filesystem write) to eliminate duplicated logic.
 # Entry:   $records is an arrayref of hashrefs; $columns is an arrayref of names.
+#          $download is true for a file sent to a browser, which is opened in a
+#          spreadsheet: its names and cells go through _inert_cell.  A file
+#          saved on the server is read back (recipes, lookups), so it is exact.
 # Exit:    Returns a UTF-8 Perl string ending with CRLF.
 #
 # Optimisation: rows are collected in @lines and joined in one operation.
@@ -8169,10 +8211,11 @@ sub _serialize_json {
 # (available from CPAN) would further reduce serialisation time -- its C-level
 # implementation is roughly 5-10x faster than the pure-Perl version here.
 sub _serialize_csv {
-	my ($records, $columns) = @_;
-	my @lines = _csv_row(@$columns);
+	my ($records, $columns, $download) = @_;
+	my $cell  = $download ? \&_inert_cell : sub { $_[0] };
+	my @lines = _csv_row(map { $cell->($_) } @$columns);
 	for my $row (@$records) {
-		push @lines, _csv_row(map { $row->{$_} } @$columns);
+		push @lines, _csv_row(map { $cell->($row->{$_}) } @$columns);
 	}
 	return encode('UTF-8', join('', @lines));
 }
@@ -8187,7 +8230,7 @@ sub _render_csv :Protected ($self, $records, $columns, $name) {
 	$self->stash(buffer => 0);
 	$self->res->headers->content_type('text/csv; charset=UTF-8');
 	$self->res->headers->content_disposition(qq{attachment; filename="${name}.csv"});
-	$self->render(data => _serialize_csv($records, $columns));
+	$self->render(data => _serialize_csv($records, $columns, 1));
 }
 
 # _render_pdf($self, $records, \@columns, $name, $label) -> void (renders response)
@@ -9470,7 +9513,7 @@ sub columns_api ($self) {
 		if ($path =~ m{\A/\.\./([^/]+)((?:/.+)?)/([^/]+)\z}) {
 			my ($host, $dir_part, $file) = ($1, $2 // '', $3);
 			$dir_part = '/' unless length $dir_part;
-			if ($host =~ $REMOTE_HOST_RE) {
+			if (_remote_allowed($self, $host)) {
 				my ($tbl, $ext) = $file =~ /\A(.+)\.([^.]+)\z/ ? ($1, $2) : ($file, undef);
 				$source = eval { $self->open_table($tbl, directory => $dir_part, host => $host,
 					defined $ext ? (file_ext => $ext) : (),
@@ -17029,7 +17072,7 @@ sub visual_download ($self) {
 		$self->res->headers->content_disposition(
 			"attachment; filename=\"visual-$n.csv\""
 		);
-		return $self->render(data => _serialize_csv($records, $ctx->{columns}), format => 'txt');
+		return $self->render(data => _serialize_csv($records, $ctx->{columns}, 1), format => 'txt');
 	}
 
 	# PNG: not implemented in the server (canvas/SVG rendering is client-side).

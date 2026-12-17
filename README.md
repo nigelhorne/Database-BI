@@ -446,6 +446,12 @@ perl Makefile.PL
     The download filename is derived from the left table label with
     non-alphanumeric characters replaced by underscores.
 
+    In a downloaded CSV (this route, the pivot and a canvas card), a name or cell
+    that a spreadsheet would run as a formula is given a leading apostrophe: one
+    beginning `=`, `@`, a tab or a return, or `+` or `-` with more after it
+    that does not make a number.  `POST /export` and recipes write cells exactly
+    as they are.
+
 - `POST /export`
 
     Writes the current logical view to a chosen filesystem path.
@@ -1519,7 +1525,8 @@ POST /lookups/save  l=table:orders&name=shops&file=lookups/shops.csv
 ```
 
 `file=` is a data file under `data_dir` (a relative path is read from there)
-or in the system's temporary folder (inside `file_roots`, when that is set),
+or in the system's temporary folder (inside `file_roots`, when that is set,
+and owned by the account the server runs as),
 of at most 8 MiB; a file elsewhere, a symlink that leads elsewhere, a URL and
 a remote path are refused.  `key=` is the lookup file's key column and `col=`
 the dataset's (default: the same name).  `fields=` lists the columns to add
@@ -1631,7 +1638,7 @@ application home, an absolute one is used as given, so a deployment whose
 application directory is read-only can stage uploads somewhere writable:
 
 ```perl
-{ uploads_dir => '/var/tmp/database-bi-uploads' }
+{ uploads_dir => '/var/lib/database-bi/uploads' }
 ```
 
 ### Where Caches Are Kept
@@ -1730,8 +1737,10 @@ folder or file outside is refused (`403`, or a `path:` source is not found),
 whether or not it is there, so the refusal says nothing about what is outside;
 a link inside that leads outside is outside.  A path that climbs out with `..`
 past what exists is refused too.  A root that is not a folder that exists stops
-the start.  Remote files (`/../host/...`), Redis and MariaDB are not files on
-this machine, and are not affected; neither are the command-line tools.
+the start.  Remote files (`/../host/...`) are refused when `file_roots` is
+set: they are read with the server account's SSH keys, which could reach any
+folder of this machine or another.  Redis and MariaDB are not files and are
+not affected; neither are the command-line tools.
 
 Saving is the riskier half: an export replaces a `.csv`, `.json` or `.sql`
 file of the same name, and some such files are settings another program obeys
