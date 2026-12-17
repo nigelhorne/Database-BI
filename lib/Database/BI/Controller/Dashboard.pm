@@ -4503,7 +4503,10 @@ sub _temp_folder {
 # true on Windows).  A sub of its own so a test can answer for another account.
 sub _owned_by_us {
 	my ($path) = @_;
-	return -o $path;
+	# No file has a NUL in its name; Windows cannot stat one with a newline.
+	return 0 if !defined $path || CORE::index($path, "\0") >= 0;
+	no warnings 'newline';
+	return -o $path ? 1 : 0;
 }
 
 # _lookup_place_ok($self, $path) -> $bool
@@ -4514,6 +4517,8 @@ sub _owned_by_us {
 #          file a recipe makes need not sit among the data (a checkout's data/).
 #          Others can write there, so a file must be the server account's own.
 sub _lookup_place_ok :Protected ($self, $path) {
+	return 0 if CORE::index("$path", "\0") >= 0;	# no file has a NUL in its name
+	no warnings 'newline';
 	my $canon = _canonical_path($path);
 	return 1 if _inside_dir($canon, _canonical_path(_data_dir_for($self->app)));
 	my $tmp = _temp_folder();

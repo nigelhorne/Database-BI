@@ -58,6 +58,10 @@ name: CodeQL4Perl
         required: false
         type: string
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # A called workflow can only narrow the caller's token: both of these have to
 # be granted by the caller as well.  A copy grants its own; a pull request from
 # a fork still gets a read-only token, so the upload step below skips it rather
