@@ -1458,7 +1458,9 @@ one pattern.
     now()          today's date as 'YYYY-MM-DD' (no arguments)
 
 All date functions return C<undef> when the value does not start with a
-valid C<YYYY-MM-DD> prefix, rather than croaking.
+valid C<YYYY-MM-DD> prefix, rather than croaking.  The digits are the ASCII
+C<0> to C<9>: a date written in the digits of another script (Arabic-Indic,
+fullwidth) is not a date, because perl would read each of those digits as 0.
 
 =head2 Time of day
 
@@ -1478,7 +1480,8 @@ These read the same values as the date functions and one more shape besides:
                      read with the pattern
 
 Only the digit count separates the two epoch shapes, which is why it is the
-rule and why it is written down here.  A pattern (C<fmt>, and the stored time
+rule and why it is written down here.  Ten or thirteen digits of another script
+are no epoch.  A pattern (C<fmt>, and the stored time
 pattern below) may use C<%Y> (year), C<%m> (month number), C<%d> (day),
 C<%H> (hour), C<%M> (minute), C<%S> (second) and C<%b> (month abbreviation),
 with any other character taken literally; a pattern must name a year, a month
@@ -1597,7 +1600,8 @@ C<compile_pattern> keeps the caller's C<$@>.
     date_normalise($value, $pattern) -> ISO string or undef
 
 Converts C<$value> from a non-ISO format to ISO-8601.  Returns C<undef> when
-the value does not match the pattern.  C<$pattern> is one of:
+the value does not match the pattern, which includes a value written in the
+digits of another script.  C<$pattern> is one of:
 
     %m/%d/%Y   US slash-date  (01/15/2026)
     %d/%m/%Y   EU slash-date  (15/01/2026)

@@ -293,18 +293,45 @@ sub evaluate {
 
     my $seconds = parse_duration('6h');
 
-C<30>, C<30s>, C<15m>, C<6h>, C<2d>, C<1w>; a bare number is seconds.  Anything
-else is undef.
+Purpose: turns a length of time, as a person writes it, into seconds.
+
+C<30>, C<30s>, C<15m>, C<6h>, C<2d>, C<1w>; a bare number is seconds.  The unit
+may be upper case (C<6H>), may follow the number after white space (C<6 h>), and
+white space may surround the whole text.  The number may have a fraction
+(C<1.5h> is 5400), and may be zero.  Anything else is undef: no text, no
+number, a sign (C<-5m>), an exponent (C<1e3>), a unit that is not one of
+C<s m h d w>, more than one unit (C<5m 5s>), and digits of another script
+(Arabic-Indic or fullwidth digits), which perl would read as 0.
+
+Time taken is linear in the length of C<$text>, however much of it is white
+space.
 
 =head3 API SPECIFICATION
 
 =head4 INPUT
 
-    $text : string
+    $text : string | undef   # the only argument
 
 =head4 OUTPUT
 
-Seconds, or undef.
+    number | undef           # seconds; undef when $text is not a length of time
+
+=head3 SIDE EFFECTS
+
+None.  It changes no global variable and sets no timer.
+
+=head3 EXAMPLE
+
+    parse_duration('6h');      # 21600
+    parse_duration(' 1.5 H '); # 5400
+    parse_duration('-5m');     # undef
+
+=head3 FORMAL SPECIFICATION
+
+    parse_duration : String -> (R | {undef})
+    for t matching  ws* n ws* [u ws*] ws*  with n in [0-9]+ (. [0-9]+)?,
+      u in {s,m,h,d,w} (either case), parse_duration(t) = n * seconds(u)
+      with seconds(none) = seconds(s) = 1; for every other t it is undef
 
 =cut
 
