@@ -526,9 +526,12 @@ C<timeout> (seconds, default none) kills a command that does not finish.
 sub deliver {
 	my %a = @_;
 	local ($@, $!);
+	# No command is no delivery: "sh -c ''" succeeds, which would record an alert
+	# nobody was sent as announced.
+	return (0, 'no delivery command was given') unless defined $a{command} && length $a{command};
 	my ($fh, $file) = eval { tempfile(DIR => File::Spec->tmpdir, UNLINK => 0) };
 	return (0, 'cannot write a message file: ' . ($@ || $!)) unless $fh;
-	my $written = print {$fh} $a{message};
+	my $written = print {$fh} $a{message} // '';
 	close $fh;
 	unless ($written) {
 		my $why = $!;

@@ -21,6 +21,10 @@ Revision history for Database-BI
 	  the server busy for minutes.
 	- An alert "suppress" time too large to be a number is refused, instead of
 	  silencing the alert for ever.
+	- bi-alert with an empty --notify-cmd says so and records nothing, instead of
+	  reporting the alert as sent.
+	- A store file removed while it was being replaced is no longer left with no
+	  permissions.
 	- A date written in another script's digits is left as text; it could be
 	  read as 0000-00-00, as year 0, or as a day in 1970.
 	- Recipes: the Load a file button now looks like Check and Run.

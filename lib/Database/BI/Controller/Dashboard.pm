@@ -5418,13 +5418,18 @@ sub _write_file_atomically {
 		binmode $fh;
 		print {$fh} $bytes or croak "print: $!";
 		close $fh or croak "close: $!";
-		my $mode = -e $path ? (stat $path)[2] & 07777 : (0666 & ~umask);
+		# One stat, not -e then stat: a store removed in between would give an
+		# undefined mode, and chmod 0 would lock the new file against everyone.
+		my @old  = stat $path;
+		my $mode = @old ? $old[2] & 07777 : (0666 & ~umask);
 		chmod $mode, $temp;
 		rename($temp, $path) or croak "rename: $!";
 		1;
 	};
 	my $why = $@;
 	unless ($ok) {
+		# Closed first: Windows cannot remove a file that is still open.
+		close $fh;
 		unlink $temp;
 		croak $why;
 	}
