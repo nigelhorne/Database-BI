@@ -299,7 +299,7 @@ C<30>, C<30s>, C<15m>, C<6h>, C<2d>, C<1w>; a bare number is seconds.  The unit
 may be upper case (C<6H>), may follow the number after white space (C<6 h>), and
 white space may surround the whole text.  The number may have a fraction
 (C<1.5h> is 5400), and may be zero.  Anything else is undef: no text, no
-number, a sign (C<-5m>), an exponent (C<1e3>), a unit that is not one of
+number, one too large to be finite, a sign (C<-5m>), an exponent (C<1e3>), a unit that is not one of
 C<s m h d w>, more than one unit (C<5m 5s>), and digits of another script
 (Arabic-Indic or fullwidth digits), which perl would read as 0.
 
@@ -350,7 +350,10 @@ sub parse_duration {
 	/xi;
 	return undef unless defined $value;
 	my %seconds = ('' => 1, s => 1, m => 60, h => 3_600, d => 86_400, w => 604_800);
-	return $value * $seconds{ lc($unit // '') } + 0;
+	my $total = $value * $seconds{ lc($unit // '') } + 0;
+	# A number too large to hold is infinite: a suppress time of that would
+	# silence an alert for ever, so it is no duration.
+	return $total < 9**9**9 ? $total : undef;
 }
 
 =head2 iso

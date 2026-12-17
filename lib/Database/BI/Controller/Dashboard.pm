@@ -695,7 +695,7 @@ sub _file_roots :Protected ($self) {
 #          over SFTP is this machine's whole disc), so roots refuse them all.
 sub _remote_allowed :Protected ($self, $host) {
 	my @roots = _file_roots($self);
-	return !@roots && $host =~ $REMOTE_HOST_RE;
+	return !@roots && defined $host && !ref $host && $host =~ $REMOTE_HOST_RE;
 }
 
 # _export_dirs($self) -> @realpaths
