@@ -303,6 +303,13 @@ number, one too large to be finite, a sign (C<-5m>), an exponent (C<1e3>), a uni
 C<s m h d w>, more than one unit (C<5m 5s>), and digits of another script
 (Arabic-Indic or fullwidth digits), which perl would read as 0.
 
+The number is digits, optionally a point and more digits (C<0>, C<007>, C<1.5>
+and C<0.0000001> are numbers; C<1.>, C<.5> and C<1e3> are not).  The result is
+finite: the largest number accepted as seconds has 308 digits, and 309 is undef;
+with C<w> it is 302 digits, and 303 is undef.  Letters, marks, emoji and
+right-to-left controls anywhere in the text make it undef; nothing is read by
+character count, so no text can make it fail.
+
 Time taken is linear in the length of C<$text>, however much of it is white
 space.
 

@@ -1458,7 +1458,20 @@ one pattern.
     now()          today's date as 'YYYY-MM-DD' (no arguments)
 
 All date functions return C<undef> when the value does not start with a
-valid C<YYYY-MM-DD> prefix, rather than croaking.  The digits are the ASCII
+C<YYYY-MM-DD> prefix (four digits, a hyphen, two digits, a hyphen, two digits;
+a time after it is ignored), rather than croaking.  Each function then checks
+the part it answers with, so the domains differ:
+
+    function        valid when                          boundaries
+    year            any four digits                     0000 and 9999 are years
+    month, quarter, month_name
+                    month 01 to 12                      00 and 13 are undef
+    day             day 01 to 31                        00 and 32 are undef
+    week, weekday   the date exists in the calendar     2026-02-29 and 2026-04-31
+                                                        are undef; 2024-02-29 is not
+
+So C<year('2026-13-10')> is 2026 and C<month> of it undef.  C<day> does not
+check the month's length; C<week> and C<weekday> do.  The digits are the ASCII
 C<0> to C<9>: a date written in the digits of another script (Arabic-Indic,
 fullwidth) is not a date, because perl would read each of those digits as 0.
 
@@ -1480,7 +1493,8 @@ These read the same values as the date functions and one more shape besides:
                      read with the pattern
 
 Only the digit count separates the two epoch shapes, which is why it is the
-rule and why it is written down here.  Ten or thirteen digits of another script
+rule and why it is written down here: of 1 to 20 digits, exactly 10 and 13 are
+epochs; 9, 11, 12, 14 and the rest are not.  Ten or thirteen digits of another script
 are no epoch.  A pattern (C<fmt>, and the stored time
 pattern below) may use C<%Y> (year), C<%m> (month number), C<%d> (day),
 C<%H> (hour), C<%M> (minute), C<%S> (second) and C<%b> (month abbreviation),

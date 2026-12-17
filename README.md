@@ -416,7 +416,8 @@ perl Makefile.PL
     path:/abs/path/to/file.csv         absolute local path
     path:/abs/path/to/file.db#table    one table of such a file anywhere else;
                                        a file whose own name has a # is that file
-    /../hostname/dir/file.csv          remote file via SFTP
+    /../hostname/dir/file.csv          remote file via SFTP (hostname: A-Z a-z 0-9 . _ -,
+                                       starting with a letter or digit, optionally user@)
     redis:tablename|redis://host:port  Redis hash store (requires Redis module)
     mariadb:server/table               a table on a server in mariadb_servers
     mariadb:server                     lists that server's tables
