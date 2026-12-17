@@ -539,8 +539,12 @@ sub deliver {
 	my ($fh, $file) = eval { tempfile(DIR => File::Spec->tmpdir, UNLINK => 0) };
 	return (0, 'cannot write a message file: ' . ($@ || $!)) unless $fh;
 	my $written = print {$fh} $a{message} // '';
-	close $fh;
-	unless ($written) {
+
+	# A short message waits in the buffer, so a full disc shows only when close
+	# flushes it: both results count, or the command would read a message that
+	# was never written and the alert be recorded as announced.
+	my $closed = close $fh;
+	unless ($written && $closed) {
 		my $why = $!;
 		unlink $file;
 		return (0, "cannot write the message to '$file': $why");

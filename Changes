@@ -27,6 +27,8 @@ Revision history for Database-BI
 	  permissions.
 	- A date written in another script's digits is left as text; it could be
 	  read as 0000-00-00, as year 0, or as a day in 1970.
+	- An alert whose message could not be flushed to a full disc is no longer
+	  recorded as announced.
 	- year(), month(), day(), quarter() and month_name() give nothing for a date
 	  that does not exist, such as 2026-13-10 or 2026-02-29, as week() and
 	  weekday() already did.
