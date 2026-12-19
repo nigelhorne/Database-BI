@@ -2094,9 +2094,8 @@ subtest 'Transaction 32 -- Database::Join backend => auto in join pipeline' => s
 
 	# Phase 7 runs regardless of Database::Join availability: it checks the
 	# source code, not the runtime behaviour of Database::Join itself.
-	my $dash = Mojo::File->new(
-		$t->app->home->child('lib/Database/BI/Controller/Dashboard.pm')
-	)->slurp;
+	my $dash = join "\n", map { Mojo::File->new($_)->slurp }
+		sort { $a cmp $b } map { "$_" } $t->app->home->child('lib/Database/BI/Controller')->list->each;
 	my $auto_count = () = $dash =~ /backend\s*=>\s*'auto'/g;
 	is $auto_count, 3,
 		'Phase 7: Dashboard.pm passes backend => auto at all join call sites';	# 10
@@ -3182,7 +3181,7 @@ RECORD
 
 	my $check = sub {
 		my ($app, $when, %o) = @_;
-		return Database::BI::Controller::Dashboard::check_alerts(Database::BI::Controller::Dashboard->new(app => $app->app), $id, now => $when, %o);
+		return Database::BI::Controller::Canvas::check_alerts(Database::BI::Controller::Dashboard->new(app => $app->app), $id, now => $when, %o);
 	};
 	my $state_file = $model->child('alerts-state.json');
 	my $log_file   = $model->child('alerts-log.json');

@@ -304,6 +304,13 @@ my %DICTIONARY;
 for my $module (sort keys %MESSAGE_FILES) {
 	# A Windows checkout has CRLF line ends, which would leave the POD in below.
 	(my $source = Mojo::File->new($MESSAGE_FILES{$module})->slurp) =~ s/\r\n/\n/g;
+	# The controller is several files; a message is raised from any of them.
+	if ($module eq 'Dashboard') {
+		for my $area (qw(Canvas Charts ExportAccess Geo Models)) {
+			(my $more = Mojo::File->new("lib/Database/BI/Controller/$area.pm")->slurp) =~ s/\r\n/\n/g;
+			$source .= "\n" . $more;
+		}
+	}
 	my ($block) = $source =~ /%MESSAGES => \((.*?)^\);/ms or BAIL_OUT("no %MESSAGES in $module");
 	my %messages = eval "($block)";	## no critic (ProhibitStringyEval): the module's own constant data
 	$source =~ s/%MESSAGES => \(.*?^\);//ms;
@@ -3661,7 +3668,7 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		message_ok(Dashboard => 'error_alerts_data', $ta->tx->res->json->{error});
 		{
 			no warnings qw(redefine once);
-			local *Database::BI::Controller::Dashboard::_alert_files = sub { () };
+			local *Database::BI::Controller::Canvas::_alert_files = sub { () };
 			$ta->post_ok("/api/analyses/$aid/alerts/check" => json => {})->status_is(503);
 			message_ok(Dashboard => 'error_alerts_store', $ta->tx->res->json->{error});
 		}
@@ -3880,7 +3887,7 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		restore_all();
 
 		# The export is written to a temporary file beside its name, then renamed.
-		mock('Database::BI::Controller::Dashboard::tempfile' => $boom);
+		mock('Database::BI::Controller::ExportAccess::tempfile' => $boom);
 		my $outdir = tempdir(CLEANUP => 1);
 		$tm->post_ok("/export?l=$SPEC&dir=" . $e->($outdir) . '&filename=x.csv')->status_is(500);
 		message_ok(Dashboard => 'error_write_failed', $tm->tx->res->json->{error}, [undef]);
