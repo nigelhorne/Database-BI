@@ -1,0 +1,2058 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CPD: lib/Database/BI/Calc.pm</title>
+<style>
+
+/* --------------------------------------------------
+   CSS Variables (Light Mode Default)
+-------------------------------------------------- */
+
+:root {
+    --bg: #ffffff;
+    --text: #000000;
+    --table-header: #333;
+    --table-header-text: #ffffff;
+
+    --survived-1: #f8d7da;
+    --survived-2: #f5b7b1;
+    --survived-3: #ec7063;
+
+    --killed: #d4edda;
+    --border: #cccccc;
+}
+
+/* --------------------------------------------------
+   Dark Mode Overrides
+-------------------------------------------------- */
+
+html[data-theme='dark'] {
+    --bg: #1e1e1e;
+    --text: #dddddd;
+    --table-header: #222;
+    --table-header-text: #ffffff;
+
+    --survived-1: #5c2b2e;
+    --survived-2: #7b2c2f;
+    --survived-3: #a93226;
+
+    --killed: #1e4620;
+    --border: #555;
+}
+
+/* --------------------------------------------------
+   Global Styles
+-------------------------------------------------- */
+
+body {
+	font-family: sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    background: var(--table-header);
+    color: var(--table-header-text);
+}
+
+.survived-1 { background-color: var(--survived-1); }
+.survived-2 { background-color: var(--survived-2); }
+.survived-3 { background-color: var(--survived-3); }
+
+.killed { background-color: var(--killed); }
+
+.legend {
+    border: 1px solid #ccc;
+    background: #fafafa;
+    padding: 10px;
+    margin: 15px 0;
+    font-size: 0.9em;
+}
+
+.legend pre {
+    background: #f4f4f4;
+    padding: 5px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0 6px 0 20px;
+    vertical-align: middle;
+    border: 1px solid var(--border);
+}
+
+/* White box for non-mutated lines */
+.legend-box.none {
+	background-color: var(--bg);
+}
+
+/* --------------------------------------------------
+   Suggested Test Box Styling
+   Theme-aware and readable in light & dark modes
+-------------------------------------------------- */
+
+.suggested-test {
+    margin-top: 6px;
+    margin-bottom: 12px;
+
+    /* Use theme variables instead of hardcoded colors */
+    background: var(--bg);
+    color: var(--text);
+
+    padding: 8px;
+    border-radius: 4px;
+
+    /* Subtle border for visual separation */
+    border: 1px solid var(--border);
+}
+
+/* Label styling */
+.suggest-label {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+/* Ensure the test code block inherits readable colors */
+.suggested-test pre {
+    background: transparent;   /* Prevent nested dark blocks */
+    color: inherit;            /* Match theme text color */
+    margin: 0;
+    font-family: monospace;
+}
+
+pre { line-height: 1.4; }
+
+pre > details {
+    margin: 0.2em 0;
+}
+
+pre > details:first-child {
+    margin-top: 0;
+}
+
+pre > details:last-child {
+    margin-bottom: 0;
+}
+
+pre details,
+pre summary,
+pre ul,
+pre li {
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.nav { margin-bottom: 1em; }
+
+.toggle {
+    float: right;
+    cursor: pointer;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+/* Tooltip container */
+.tooltip {
+	position: relative;
+	cursor: help;
+}
+
+/* Tooltip bubble */
+.tooltip:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    background: var(--table-header);
+    color: var(--table-header-text);
+    padding: 6px 10px;
+    white-space: normal;
+    max-width: 300px;
+    min-width: 30ch;
+    font-size: 12px;
+    border-radius: 6px;
+    z-index: 1000;
+    margin-left: 10ch;   /* move tooltip ~10 characters to the right */
+}
+
+.mutant-details {
+	margin-left: 2em;
+	font-size: 0.9em;
+}
+
+/* Indent the list of mutations that displays when expanding by 8 characters */
+pre details.mutant-details ul {
+	padding-left: 8ch;
+	margin: 0.2em 0;
+}
+
+.mutant-details summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.lcsaj-dot {
+    color: #5555ff;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-dot-uncovered {
+    color: #cc4444;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-tip {
+	position: relative;
+	display: inline-block;
+}
+
+.lcsaj-tip .lcsaj-tip-text {
+	visibility: hidden;
+	background-color: #333;
+	color: #fff;
+	padding: 4px 8px;
+	border-radius: 4px;
+	font-size: 11px;
+	white-space: nowrap;
+	position: fixed;
+	z-index: 9999;
+	pointer-events: none;
+}
+
+.lcsaj-tip:hover .lcsaj-tip-text {
+	visibility: visible;
+}
+
+.cpd-dot {
+    color: #cc8800;
+    font-size: 10px;
+    margin-right: 3px;
+    cursor: help;
+    text-decoration: none;
+}
+a.cpd-dot { cursor: pointer; }
+a.cpd-dot:hover { color: #ff8800; }
+
+.cpd-tip {
+    position: relative;
+    display: inline-block;
+}
+
+.cpd-tip .cpd-tip-text {
+    visibility: hidden;
+    background-color: #333;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.cpd-tip:hover .cpd-tip-text {
+    visibility: visible;
+}
+
+/* CPD drill-down page styles */
+.dup-line { background-color: #fff3cd; display: block; }
+.dup-line:hover { background-color: #ffe082; }
+.intra-dot { color: #9944cc; margin-right: 4px; cursor: help; text-decoration: none; }
+a.intra-dot { cursor: pointer; }
+a.intra-dot:hover { color: #7700bb; }
+.cpd-legend {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    display: inline-block;
+    padding: 6px 10px;
+    margin-bottom: 1em;
+    font-size: 0.9em;
+}
+
+</style>
+</head>
+<body>
+<button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
+<div class="nav"><a href="../../../../index.html">&uarr; Dashboard</a> &nbsp; <a href="Util.pm.html">lib/Database/BI/Util.pm</a> &rarr; &nbsp; &nbsp;
+<a href="https://github.com/nigelhorne/Database-BI/blob/c256998efda12e372668f6dad31e014285adde7a/lib/Database/BI/Calc.pm" target="_blank">View on GitHub &#128269;</a></div>
+<h1>lib/Database/BI/Calc.pm &mdash; Duplicate Code Regions</h1>
+<div class="legend cpd-legend">
+  <span class="cpd-dot">&#9670;</span> Amber lines duplicate code in another file &mdash; hover for location.<br>
+  <span class="intra-dot">&#9670;</span> Purple: duplicate of another region within this same file.
+</div>
+<pre>
+    1: package Database::BI::Calc;
+    2: 
+    3: use strict;
+    4: use warnings;
+    5: 
+    6: use Carp	qw(croak);
+    7: use POSIX	qw(floor ceil);
+    8: use Database::BI::I18N ();
+    9: use Readonly;
+   10: use Database::BI::Util ();
+   11: use Scalar::Util	qw(looks_like_number);
+   12: 
+   13: our $VERSION = '0.027.0';
+   14: 
+   15: Readonly my $MAX_EXPR_LEN =&gt; 512;
+   16: Readonly my $MAX_DEPTH    =&gt; 20;
+   17: 
+   18: # A double holds about 15 significant digits, so round() has nothing to say past
+   19: # that, and the count reaches sprintf from a URL: it must not be able to ask for
+   20: # two thousand million of them.
+   21: Readonly my $MAX_ROUND_PLACES =&gt; 15;
+   22: 
+   23: # A pattern, and what one capture may hold.  A capture becomes a group key, so an
+   24: # unbounded one is a performance and a layout problem; Perl's regex engine has no
+   25: # timeout, so the length cap is the only bound a pattern itself can be given.
+   26: Readonly my $MAX_PATTERN_LEN =&gt; 200;
+   27: Readonly my $MAX_CAPTURE_LEN =&gt; 200;
+   28: 
+   29: # The constructs that run code or steer the engine: (?{ }) and (??{ }) run Perl,
+   30: # (?p is the old preserve flag, and (* opens a backtracking verb.
+   31: # A paren after an even number of backslashes is a real one, after an odd number
+   32: # a literal.
+   33: Readonly my $REFUSED_PATTERN_RE =&gt; qr/(?:\A|[^\\])(?:\\\\)*\K(\((?:\?\??\{|\?p|\*))/;
+   34: 
+   35: # --- token type constants ---
+   36: Readonly my $T_NUM    =&gt; 'NUM';
+   37: Readonly my $T_STR    =&gt; 'STR';
+   38: Readonly my $T_IDENT  =&gt; 'IDENT';
+   39: Readonly my $T_PLUS   =&gt; 'PLUS';
+   40: Readonly my $T_MINUS  =&gt; 'MINUS';
+   41: Readonly my $T_STAR   =&gt; 'STAR';
+   42: Readonly my $T_SLASH  =&gt; 'SLASH';
+   43: Readonly my $T_LPAREN =&gt; 'LPAREN';
+   44: Readonly my $T_RPAREN =&gt; 'RPAREN';
+   45: Readonly my $T_COMMA  =&gt; 'COMMA';
+   46: Readonly my $T_EOF    =&gt; 'EOF';
+   47: 
+   48: # Comparison operator tokens (two-char forms checked before single-char forms)
+   49: Readonly my $T_EQ  =&gt; 'EQ';	# =
+   50: Readonly my $T_NEQ =&gt; 'NEQ';	# !=
+   51: Readonly my $T_LT  =&gt; 'LT';	# &lt;
+   52: Readonly my $T_LE  =&gt; 'LE';	# &lt;=
+   53: Readonly my $T_GT  =&gt; 'GT';	# &gt;
+   54: Readonly my $T_GE  =&gt; 'GE';	# &gt;=
+   55: 
+   56: our %MESSAGES = (
+   57: 	error_expr_too_long   =&gt; 'Expression too long (max %d characters)',
+   58: 	error_expr_too_deep   =&gt; 'Expression nesting too deep (max %d levels)',
+   59: 	error_unknown_fn      =&gt; "Unknown function '%s'",
+   60: 	error_unknown_col     =&gt; "Unknown column '%s'",
+   61: 	error_unexpected_tok  =&gt; "Unexpected token '%s' at position %d",
+   62: 	error_expected_tok    =&gt; "Expected '%s' at position %d, got '%s'",
+   63: 	error_unterminated    =&gt; 'Unterminated string at position %d',
+   64: 	error_bad_char        =&gt; "Unexpected character '%s' at position %d",
+   65: 	error_trailing        =&gt; "Unexpected token '%s' at position %d",
+   66: 	error_double_eq       =&gt; "Use = not == for equality comparison at position %d",
+   67: 	error_param_col_clash =&gt; "Parameter '%s' conflicts with a column of the same name",
+   68: 	error_time_format       =&gt; "Unsupported time format token %s",
+   69: 	error_time_format_date  =&gt; "Time format '%s' must name a date, with a year, a month and a day token",
+   70: 	error_const_arg         =&gt; "The second argument of %s() must be a quoted literal",
+   71: 	error_span_interval     =&gt; "Unknown time bucket '%s'; use a count and one of s, m, h, d, w, mon, q, y, dec or c, for example 1h or 15m",
+   72: 	error_pattern_too_long  =&gt; "Pattern '%s' is longer than %d characters",
+   73: 	error_pattern_construct =&gt; "Pattern '%s' uses %s, which is not allowed",
+   74: 	error_pattern_invalid   =&gt; "Pattern '%s' does not compile: %s",
+   75: 	error_rx_args           =&gt; 'rx() takes a column, a quoted pattern and an optional quoted group',
+   76: );
+   77: 
+   78: sub _fmt {
+   79: 	my ($key, @args) = @_;
+   80: 	return sprintf Database::BI::I18N::text(__PACKAGE__, \%MESSAGES, $key), @args;
+   81: }
+   82: 
+   83: # --- built-in function dispatch table ---
+   84: # 'if' is handled as a special form in _parse_call (short-circuit branches),
+   85: # and so are epoch() and span(), whose second argument is a constant that is
+   86: # checked once, at compile time, rather than on every row.
+   87: #
+   88: # The date functions accept an ISO-8601 'YYYY-MM-DD' prefix only, and the time
+   89: # functions an ISO date, an ISO timestamp, or an epoch in seconds or
+   90: # milliseconds; non-matching values return undef and appear in the empty-cell
+   91: # bucket rather than being dropped.
+   92: 
+   93: Readonly my %_MONTH_NAME_TO_NUM =&gt; (
+   94: 	jan =&gt; 1, feb =&gt; 2, mar =&gt; 3, apr =&gt; 4,  may =&gt; 5,  jun =&gt; 6,
+   95: 	jul =&gt; 7, aug =&gt; 8, sep =&gt; 9, oct =&gt; 10, nov =&gt; 11, dec =&gt; 12,
+   96: );
+   97: 
+   98: # The tokens a strptime-style pattern may hold.  Plain characters in a pattern
+   99: # are literals; anything else is a compile error, so a pattern is either fully
+  100: # understood or refused.
+  101: # Digits are [0-9] here and in every date check: \d takes other scripts'
+  102: # digits, which perl then reads as 0.
+  103: Readonly my %_FMT_RE =&gt; (
+  104: 	Y =&gt; '[0-9]{4}',		# four-digit year
+  105: 	m =&gt; '[0-9]{1,2}',		# month number
+  106: 	d =&gt; '[0-9]{1,2}',		# day of month
+  107: 	H =&gt; '[0-9]{1,2}',		# hour, 24-hour clock
+  108: 	M =&gt; '[0-9]{1,2}',		# minute
+  109: 	S =&gt; '[0-9]{1,2}',		# second
+  110: 	b =&gt; '[A-Za-z]{3}',	# month abbreviation, as in %d-%b-%Y
+  111: );
+  112: 
+  113: # The functions whose second argument is a constant, not an expression.
+  114: Readonly my %TIME_CONST_FNS =&gt; map { $_ =&gt; 1 } qw(epoch span);
+  115: 
+  116: my %FUNCTIONS = (
+  117: 	# --- string functions ---
+  118: 	upper    =&gt; sub { defined $_[0] ? uc($_[0])      : undef },
+  119: 	lower    =&gt; sub { defined $_[0] ? lc($_[0])      : undef },
+  120: 	trim     =&gt; sub {
+  121: 		return undef unless defined $_[0];
+  122: 		my $s = $_[0];
+  123: 		# s/\A\s+|\s+\z//g is quadratic on a long run of inner spaces; two anchored substitutions are not.
+  124: 		$s =~ s/\A\s+//;
+  125: 		$s =~ s/\s+\z//;
+  126: 		$s;
+  127: 	},
+  128: 	len      =&gt; sub { defined $_[0] ? length($_[0])  : undef },
+  129: 	concat   =&gt; sub { join '', map { defined $_ ? $_ : '' } @_ },
+  130: 	substr   =&gt; sub {
+  131: 		my ($s, $start, $len) = @_;
+  132: 		return undef unless defined $s;
+  133: 		$start //= 0;
+  134: 		# A start past the end is undef, the empty-cell result; it is not worth one
+  135: 		# log line per row.
+  136: 		no warnings 'substr';
+  137: 		defined $len ? CORE::substr($s, $start, $len)
+  138: 		             : CORE::substr($s, $start);
+  139: 	},
+  140: 
+  141: 	# --- numeric functions ---
+  142: 	round    =&gt; sub {
+  143: 		my ($n, $d) = @_;
+  144: 		return undef unless defined $n &amp;&amp; looks_like_number($n);
+  145: 		$d = (defined $d &amp;&amp; looks_like_number($d)) ? int($d) : 0;
+  146: 		$d = $MAX_ROUND_PLACES  if $d &gt;  $MAX_ROUND_PLACES;
+  147: 		$d = -$MAX_ROUND_PLACES if $d &lt; -$MAX_ROUND_PLACES;
+  148: 		return sprintf("%.${d}f", $n) + 0 if $d &gt;= 0;
+  149: 
+  150: 		# Negative places round to the left of the point: round(1234, -2) is 1200.
+  151: 		my $unit = 10 ** -$d;
+  152: 		sprintf('%.0f', $n / $unit) * $unit;
+  153: 	},
+  154: 	floor    =&gt; sub {
+  155: 		defined $_[0] &amp;&amp; looks_like_number($_[0]) ? POSIX::floor($_[0]) : undef;
+  156: 	},
+  157: 	ceil     =&gt; sub {
+  158: 		defined $_[0] &amp;&amp; looks_like_number($_[0]) ? POSIX::ceil($_[0]) : undef;
+  159: 	},
+  160: 	'abs'    =&gt; sub {
+  161: 		defined $_[0] &amp;&amp; looks_like_number($_[0]) ? CORE::abs($_[0]) : undef;
+  162: 	},
+  163: 
+  164: 	# --- conditional / null-handling ---
+  165: 	isnull   =&gt; sub { defined $_[0] ? $_[0] : $_[1] },
+  166: 	coalesce =&gt; sub {
+  167: 		for my $v (@_) { return $v if defined $v }
+  168: 		return undef;
+  169: 	},
+  170: 
+  171: 	# --- date functions (ISO-8601 YYYY-MM-DD prefix; no external module) ---
+  172: 	year =&gt; sub {
+  173: 		my ($y) = _ymd($_[0]) or return undef;
+  174: 		$y;
+  175: 	},
+  176: 	month =&gt; sub {
+  177: 		my (undef, $m) = _ymd($_[0]) or return undef;
+  178: 		$m;
+  179: 	},
+  180: 	day =&gt; sub {
+  181: 		my (undef, undef, $d) = _ymd($_[0]) or return undef;
+  182: 		$d;
+  183: 	},
+  184: 	quarter =&gt; sub {
+  185: 		my (undef, $m) = _ymd($_[0]) or return undef;
+  186: 		int(($m - 1) / 3) + 1;
+  187: 	},
+  188: 	week =&gt; sub {
+  189: 		# Returns ISO 8601 week number (1-53); week containing the first
+  190: 		# Thursday of the year is week 1.
+  191: 		my ($y, $m, $d) = _ymd($_[0]) or return undef;
+  192: 		my $t = _epoch_of($y, $m, $d, 12, 0, 0);
+  193: 		return undef unless defined $t;
+  194: 		my @lt = Database::BI::Util::local_wall($t);
+  195: 		# Not strftime('%V'): the Windows C runtime does not have it, and
+  196: 		# gives ''.
+  197: 		_iso_week($lt[5] + 1900, $lt[6], $lt[7]);
+  198: 	},
+  199: 	month_name =&gt; sub {
+  200: 		# Returns full English month name, e.g. 'January'.
+  201: 		my @M = qw(January February March April May June
+  202: 		           July August September October November December);
+  203: 		my (undef, $m) = _ymd($_[0]) or return undef;
+  204: 		$M[$m - 1];
+  205: 	},
+  206: 	weekday =&gt; sub {
+  207: 		# Returns ISO 8601 weekday: 1 = Monday, 7 = Sunday.
+  208: 		my ($y, $m, $d) = _ymd($_[0]) or return undef;
+  209: 		my $t = _epoch_of($y, $m, $d, 12, 0, 0);
+  210: 		return undef unless defined $t;
+  211: 		my $wd = (Database::BI::Util::local_wall($t))[6];	# 0 = Sunday
+  212: 		$wd == 0 ? 7 : $wd;
+  213: 	},
+  214: 	now =&gt; sub {
+  215: 		# Returns today's date as 'YYYY-MM-DD'.  Takes no arguments.
+  216: 		my @t = (localtime(Database::BI::Util::frame_epoch(time)))[3, 4, 5];	# mday, mon (0-based), year (since 1900)
+  217: 		sprintf '%04d-%02d-%02d', $t[2] + 1900, $t[1] + 1, $t[0];
+  218: 	},
+  219: 
+  220: 	# --- time of day (see "Time values and time buckets" below) --
+  221: 	hour =&gt; sub {
+  222: 		my $t = _parse_time($_[0]);
+  223: 		return undef unless $t &amp;&amp; $t-&gt;{has_time};
+  224: 		(Database::BI::Util::local_wall($t-&gt;{epoch}))[2] + 0;
+  225: 	},
+  226: 	minute =&gt; sub {
+  227: 		my $t = _parse_time($_[0]);
+  228: 		return undef unless $t &amp;&amp; $t-&gt;{has_time};
+  229: 		(Database::BI::Util::local_wall($t-&gt;{epoch}))[1] + 0;
+  230: 	},
+  231: 	second =&gt; sub {
+  232: 		my $t = _parse_time($_[0]);
+  233: 		return undef unless $t &amp;&amp; $t-&gt;{has_time};
+  234: 		(Database::BI::Util::local_wall($t-&gt;{epoch}))[0] + 0;
+  235: 	},
+  236: 
+  237: 	# --- grouping / binning ---
+  238: 	bin =&gt; sub {
+  239: 		# bin(value, width) -&gt; '[lo,hi)' label for the interval containing value.
+  240: 		# Width must be a positive number.  Both endpoints use %d when width is
+  241: 		# an integer, %g otherwise, to avoid spurious ".0" suffixes.
+  242: 		my ($v, $w) = @_;
+  243: 		return undef unless defined $v &amp;&amp; defined $w;
+  244: 		return undef unless looks_like_number($v) &amp;&amp; looks_like_number($w) &amp;&amp; $w &gt; 0;
+  245: 		# Normalise the quotient to 10 significant digits before flooring: binary
+  246: 		# representation error (0.3 / 0.1 == 2.9999999999999996) must not move a
+  247: 		# value one bin to the left.  %.10g is magnitude-independent.
+  248: 		my $n   = POSIX::floor(sprintf('%.10g', $v / $w) + 0);
+  249: 		my $lo  = $n * $w;
+  250: 		my $hi  = $lo + $w;
+  251: 		my $fmt = ($w == int($w)) ? '%d' : '%g';
+  252: 		sprintf("[${fmt},${fmt})", $lo, $hi);
+  253: 	},
+  254: );
+  255: 
+  256: # ---------------------------------------------------------------------------
+  257: # Time values and time buckets
+  258: #
+  259: # One parser and one interval vocabulary, with the time-of-day functions and
+  260: # span() on top of them.  Every value is read as *local* time, by
+  261: # POSIX::mktime, exactly as the date functions and the relative time ranges
+  262: # already are: no zone is parsed, none is stored, and nothing here reads the
+  263: # clock -- a bucket for a value is the same bucket tomorrow.
+  264: # ---------------------------------------------------------------------------
+  265: 
+  266: # _fmt_body($fmt) -&gt; ($regex_body, \@tokens)
+  267: #
+  268: # Purpose: Turn a strptime-style pattern into a regex body with one capture per
+  269: #          token, plus the token each capture belongs to.  A token outside
+  270: #          %_FMT_RE is a compile error rather than a silent skip: a pattern
+  271: #          that quietly ignored half of itself is how a value ends up in the
+  272: #          wrong bucket without anybody being told.
+  273: sub _fmt_body {
+  274: 	my ($fmt) = @_;
+  275: 	my @tokens;
+  276: 	my $body = '';
+  277: 	my $i    = 0;
+  278: 
+  279: 	while ($i &lt; length $fmt) {
+  280: 		my $ch = substr($fmt, $i, 1);
+  281: 		if ($ch ne '%') {
+  282: 			$body .= quotemeta($ch);
+  283: 			$i++;
+  284: 			next;
+  285: 		}
+  286: 		my $tok = substr($fmt, $i + 1, 1);
+  287: 		croak _fmt('error_time_format', length($tok // '') ? "%$tok" : $fmt)
+  288: 			unless length($tok // '') &amp;&amp; exists $_FMT_RE{$tok};
+  289: 		push @tokens, $tok;
+  290: 		$body .= '(' . $_FMT_RE{$tok} . ')';
+  291: 		$i += 2;
+  292: 	}
+  293: 
+  294: 	return ($body, \@tokens);
+  295: }
+  296: 
+  297: # _fmt_compile($fmt) -&gt; { re =&gt; qr, tokens =&gt; \@tokens }
+  298: #
+  299: # A pattern on its own has to name a date; a time with no day has no place on a
+  300: # calendar to be resolved against.
+  301: sub _fmt_compile {
+  302: 	my ($fmt) = @_;
+  303: 	my ($body, $tokens) = _fmt_body($fmt);
+  304: 	croak _fmt('error_time_format_date', $fmt)
+  305: 		unless _fmt_has_date($tokens);
+  306: 	return { re =&gt; qr/\A$body\z/, tokens =&gt; $tokens };
+  307: }
+  308: 
+  309: # _fmt_has_date(\@tokens) -&gt; bool
+  310: #
+  311: # A pattern has to name a date: a year, a day, and a month -- as a number
+  312: # (C&lt;%m&gt;) or as an abbreviation (C&lt;%b&gt;), which is what %d-%b-%Y uses.
+  313: sub _fmt_has_date {
+  314: 	my ($tokens) = @_;
+  315: 	my %has = map { $_ =&gt; 1 } @$tokens;
+  316: 	return $has{Y} &amp;&amp; $has{d} &amp;&amp; ($has{m} || $has{b}) ? 1 : 0;
+  317: }
+  318: 
+  319: # _fmt_compile_pair($date_fmt, $time_fmt) -&gt; { re =&gt; qr, tokens =&gt; \@tokens }
+  320: #
+  321: # A stored time pattern is two patterns holding one value between them, so they
+  322: # are compiled into one regex: the date, an optional 'T' or space, the time.
+  323: sub _fmt_compile_pair {
+  324: 	my ($date_fmt, $time_fmt) = @_;
+  325: 	my ($dbody, $dtokens) = _fmt_body($date_fmt);
+  326: 	my ($tbody, $ttokens) = _fmt_body($time_fmt);
+  327: 	croak _fmt('error_time_format_date', $date_fmt)
+  328: 		unless _fmt_has_date($dtokens);
+  329: 	return {
+  330: 		re     =&gt; qr/\A$dbody[ T]?$tbody\z/,
+  331: 		tokens =&gt; [ @$dtokens, @$ttokens ],
+  332: 	};
+  333: }
+  334: 
+  335: # _fmt_parts($value, $compiled) -&gt; \%parts | undef
+  336: sub _fmt_parts {
+  337: 	my ($value, $compiled) = @_;
+  338: 	my @caps = ($value =~ $compiled-&gt;{re});
+  339: 	return undef unless @caps;
+  340: 
+  341: 	my %part;
+  342: 	my @tokens = @{ $compiled-&gt;{tokens} };
+  343: 	for my $i (0 .. $#tokens) {
+  344: 		$part{ $tokens[$i] } = $caps[$i];
+  345: 	}
+  346: 	return \%part;
+  347: }
+  348: 
+  349: # _ymd($text) -&gt; ($year, $month, $day) | ()
+  350: #
+  351: # Purpose: The one reading of a date for year(), month(), day(), quarter(),
+  352: #          month_name(), week() and weekday(), so they agree on which dates
+  353: #          exist: a value starting YYYY-MM-DD (ASCII digits; a time after it is
+  354: #          ignored) whose month is 1 to 12 and whose day is 1 to the length of
+  355: #          that month, February 29 only in a leap year (divisible by 4, but not
+  356: #          by 100 unless by 400).
+  357: # Exit:    The three numbers, or an empty list for anything else.  Never croaks
+  358: #          or warns.
+  359: sub _ymd {
+  360: 	my ($text) = @_;
+  361: 	return unless defined $text &amp;&amp; !ref $text &amp;&amp; $text =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})/;
+  362: 	my ($y, $m, $d) = ($1 + 0, $2 + 0, $3 + 0);
+  363: 	return if $m &lt; 1 || $m &gt; 12 || $d &lt; 1;
+  364: 	my $leap = ($y % 4 == 0 &amp;&amp; $y % 100 != 0) || $y % 400 == 0;
+  365: 	my $days = $m == 2 ? ($leap ? 29 : 28) : ($m == 4 || $m == 6 || $m == 9 || $m == 11) ? 30 : 31;
+  366: 	return if $d &gt; $days;
+  367: 	return ($y, $m, $d);
+  368: }
+  369: 
+  370: # _epoch_of($y, $mon, $day, $h, $mi, $s) -&gt; epoch | undef
+  371: #
+  372: # Purpose: Local epoch seconds for a calendar date and clock time.
+  373: # Notes:   POSIX::mktime normalises what it is given -- '2026-02-31' becomes
+  374: #          3 March, month 13 becomes January -- so the parts are read back and
+  375: #          compared before the value is accepted, and a date that does not
+  376: #          exist is unparseable rather than quietly a different date.  The
+  377: #          clock time is allowed two hours of slack, because the hour a
+  378: #          daylight-saving change skips does not exist and mktime moves it.
+  379: # _iso_week($year, $wday, $yday) -&gt; 1..53
+  380: #
+  381: # The ISO 8601 week of a day, from localtime's weekday (0 = Sunday) and day of
+  382: # the year (0 = 1 January).  Week 1 holds the year's first Thursday, so the
+  383: # first days of January can be in the last week of the year before, and the
+  384: # last days of December in week 1 of the next.
+  385: sub _iso_week {
+  386: 	my ($year, $wday, $yday) = @_;
+  387: 	my $leap  = sub { my $y = shift; ($y % 4 == 0 &amp;&amp; $y % 100 != 0) || $y % 400 == 0 };
+  388: 	# Monday is 1 and Sunday 7, as ISO counts.
+  389: 	my $iso_wday = $wday || 7;
+  390: 	my $week     = int(($yday + 1 - $iso_wday + 10) / 7);
+  391: 	# The weekday of 1 January, 0 = Sunday.
+  392: 	my $jan1  = ($wday - $yday) % 7;
+  393: 	my $weeks = sub {
+  394: 		my ($y, $j1) = @_;
+  395: 		return ($j1 == 4 || ($leap-&gt;($y) &amp;&amp; $j1 == 3)) ? 53 : 52;
+  396: 	};
+  397: 	if ($week &lt; 1) {
+  398: 		my $prev_jan1 = ($jan1 - ($leap-&gt;($year - 1) ? 366 : 365)) % 7;
+  399: 		return $weeks-&gt;($year - 1, $prev_jan1);
+  400: 	}
+  401: 	return 1 if $week &gt; $weeks-&gt;($year, $jan1);
+  402: 	return $week;
+  403: }
+  404: 
+  405: sub _epoch_of {
+  406: 	my ($y, $mon, $day, $h, $mi, $s) = @_;
+  407: 	# mktime and localtime run the C library's tzset, which on FreeBSD can
+  408: 	# leave errno set (EILSEQ) when it succeeds: the caller's $! is kept.
+  409: 	local $!;
+  410: 	my $epoch = Database::BI::Util::local_epoch($s, $mi, $h, $day, $mon - 1, $y - 1900);
+  411: 	return undef unless defined $epoch;
+  412: 
+  413: 	my @lt = Database::BI::Util::local_wall($epoch);
+  414: 	return undef
+  415: 		unless $lt[5] + 1900 == $y &amp;&amp; $lt[4] + 1 == $mon &amp;&amp; $lt[3] == $day;
+  416: 
+  417: 	my $want = $h * 3_600 + $mi * 60 + $s;
+  418: 	my $got  = $lt[2] * 3_600 + $lt[1] * 60 + $lt[0];
+  419: 	return undef if abs($got - $want) &gt; 7_200;
+  420: 	return $epoch;
+  421: }
+  422: 
+  423: # _parse_time($value) -&gt; { epoch =&gt; E, has_time =&gt; 0|1 } | undef
+  424: #
+  425: # Purpose: Read one cell as a point in time.  Three shapes are recognised, in
+  426: #          this order: an ISO date, or an ISO timestamp with 'T' or a space
+  427: #          between the date and the time (a fraction of a second and a zone
+  428: #          are moved to the configured time_zone, and set aside without one:
+  429: #          Database::BI::Util::iso_datetime);
+  430: #          ten digits, an epoch in seconds; and
+  431: #          thirteen digits, an epoch in milliseconds.  Only the digit count
+  432: #          separates the last two, so it is the rule -- and it is documented,
+  433: #          because nothing in the value itself says which one it is.
+  434: sub _parse_time {
+  435: 	my ($value) = @_;
+  436: 	return undef unless defined $value &amp;&amp; !ref $value &amp;&amp; length $value;
+  437: 	(my $s = $value) =~ s/\A\s+//;
+  438: 	$s =~ s/\s+\z//;
+  439: 	return undef unless length $s;
+  440: 
+  441: 	my ($ymd, $h, $mi, $sec) = Database::BI::Util::iso_datetime($s);
+  442: 	if (defined $ymd) {
+  443: 		my ($y, $mon, $day) = split /-/, $ymd;
+  444: 		my $epoch = _epoch_of($y + 0, $mon + 0, $day + 0,
+  445: 			($h // 0) + 0, ($mi // 0) + 0, ($sec // 0) + 0);
+  446: 		return undef unless defined $epoch;
+  447: 		return { epoch =&gt; $epoch, has_time =&gt; defined $h ? 1 : 0 };
+  448: 	}
+  449: 
+  450: 	# An epoch is one moment; the buckets read it on the configured zone's clock.
+  451: 	return { epoch =&gt; Database::BI::Util::frame_epoch($s + 0), has_time =&gt; 1 } if $s =~ /\A[0-9]{10}\z/;
+  452: 	return { epoch =&gt; Database::BI::Util::frame_epoch(int($s / 1_000)), has_time =&gt; 1 } if $s =~ /\A[0-9]{13}\z/;
+  453: 	return undef;
+  454: }
+  455: 
+  456: # _time_from_format($value, $compiled) -&gt; { epoch =&gt; E, has_time =&gt; 0|1 } | undef
+  457: sub _time_from_format {
+  458: 	my ($value, $compiled) = @_;
+  459: 	return undef unless defined $value &amp;&amp; !ref $value;
+  460: 	my $part = _fmt_parts($value, $compiled) or return undef;
+  461: 
+  462: 	my $mon = defined $part-&gt;{m} ? $part-&gt;{m} + 0
+  463: 		: defined $part-&gt;{b} ? $_MONTH_NAME_TO_NUM{ lc $part-&gt;{b} }
+  464: 		: undef;
+  465: 	return undef unless defined $mon &amp;&amp; $mon &gt;= 1 &amp;&amp; $mon &lt;= 12;
+  466: 
+  467: 	my $epoch = _epoch_of($part-&gt;{Y} + 0, $mon, $part-&gt;{d} + 0,
+  468: 		($part-&gt;{H} // 0) + 0, ($part-&gt;{M} // 0) + 0, ($part-&gt;{S} // 0) + 0);
+  469: 	return undef unless defined $epoch;
+  470: 	return { epoch =&gt; $epoch, has_time =&gt; defined $part-&gt;{H} ? 1 : 0 };
+  471: }
+  472: 
+  473: # _iso_second_label($epoch) -&gt; 'YYYY-MM-DDTHH:MM:SS' in local time
+  474: sub _iso_second_label {
+  475: 	my @lt = Database::BI::Util::local_wall($_[0]);
+  476: 	return sprintf '%04d-%02d-%02dT%02d:%02d:%02d',
+  477: 		$lt[5] + 1900, $lt[4] + 1, $lt[3], $lt[2], $lt[1], $lt[0];
+<span class="dup-line">  478: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a>}</span><span class="dup-line">  479: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a></span><span class="dup-line">  480: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a># _civil_day($y, $mon, $day) -&gt; days since 1970-01-01</span><span class="dup-line">  481: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a>#</span><span class="dup-line">  482: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a># Purpose: A day number that does not move with daylight saving, so the n-day</span><span class="dup-line">  483: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a>#          and n-week buckets can be counted from a fixed origin.  Integer</span><span class="dup-line">  484: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a>#          civil-calendar arithmetic; no part of this reads the clock.</span><span class="dup-line">  485: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a>sub _civil_day {</span><span class="dup-line">  486: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a>	my ($y, $mon, $day) = @_;</span><span class="dup-line">  487: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a>	$y -= ($mon &lt;= 2) ? 1 : 0;</span><span class="dup-line">  488: <a href="Util.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Util.pm line 230" target="_blank">&#9670;</a>	my $era = int(($y &gt;= 0 ? $y : $y - 399) / 400);</span>  489: 	my $yoe = $y - $era * 400;			# [0, 399]
+  490: 	my $doy = int((153 * ($mon + ($mon &gt; 2 ? -3 : 9)) + 2) / 5) + $day - 1;
+  491: 	my $doe = $yoe * 365 + int($yoe / 4) - int($yoe / 100) + $doy;
+  492: 	return $era * 146_097 + $doe - 719_468;
+  493: }
+  494: 
+  495: # _shift_days($y, $mon, $day, $delta) -&gt; ($y, $mon, $day)
+  496: #
+  497: # Purpose: Move a date by whole days without a calendar library.
+  498: # Notes:   Noon is the anchor.  A day is then 86,400 seconds away from its
+  499: #          neighbours even across a daylight-saving change, so counting days
+  500: #          cannot land on the wrong date -- counting from midnight does, once a
+  501: #          year, and only in the autumn.
+  502: sub _shift_days {
+  503: 	my ($y, $mon, $day, $delta) = @_;
+  504: 	return ($y, $mon, $day) unless $delta;
+  505: 	local $!;	# mktime and localtime may set errno; see _epoch_of
+  506: 	my $noon = Database::BI::Util::local_epoch(12, 0, 0, $day, $mon - 1, $y - 1900);
+  507: 	my @lt   = Database::BI::Util::local_wall($noon + $delta * 86_400);
+  508: 	return ($lt[5] + 1900, $lt[4] + 1, $lt[3]);
+  509: }
+  510: 
+  511: # span_interval($interval) -&gt; { n =&gt; N, unit =&gt; U, [secs =&gt; S] } | undef
+  512: #
+  513: # Purpose: The interval vocabulary span() takes, and the only place its rule
+  514: #          lives: a count and a unit, 'mon' for months (because 'm' is
+  515: #          minutes) and 'q' for quarters.  A count below one and an unknown
+  516: #          unit are both undef rather than a bucket that quietly means
+  517: #          something else.  'dec' (ten years) and 'c' (a hundred) come back as
+  518: #          years, so { n =&gt; 10, unit =&gt; 'y' } is both '1dec' and '10y'.  Public because the span= sugar validates an
+  519: #          interval before it builds the expression, and one rule with two
+  520: #          callers beats two rules that drift apart.
+  521: sub span_interval {
+  522: 	my ($interval) = @_;
+  523: 	return undef unless defined $interval &amp;&amp; !ref $interval &amp;&amp; length $interval;
+  524: 	my ($n, $unit) = $interval =~ /\A([0-9]+)(mon|dec|s|m|h|d|w|q|y|c)\z/ or return undef;
+  525: 	$n += 0;
+  526: 	return undef if $n &lt; 1;
+  527: 
+  528: 	# A decade and a century are only a count of years, so the label code below
+  529: 	# has one rule for all three.
+  530: 	if ($unit eq 'dec' || $unit eq 'c') {
+  531: 		$n *= $unit eq 'dec' ? 10 : 100;
+  532: 		$unit = 'y';
+  533: 	}
+  534: 
+  535: 	my $secs = $unit eq 's' ? 1
+  536: 		: $unit eq 'm' ? 60
+  537: 		: $unit eq 'h' ? 3_600
+  538: 		: undef;
+  539: 	return { n =&gt; $n, unit =&gt; $unit, (defined $secs ? (secs =&gt; $secs) : ()) };
+  540: }
+  541: 
+  542: # compile_pattern($pattern) -&gt; \%compiled
+  543: #
+  544: # Purpose: The one place a reader's regular expression is checked and compiled,
+  545: #          for rx() and for the stored extractions, so both refuse the same
+  546: #          things with the same words.
+  547: # Entry:   $pattern is a string.
+  548: # Exit:    { re =&gt; qr//, groups =&gt; N, names =&gt; [ named groups, in order ] }.
+  549: #          Croaks error_pattern_too_long, error_pattern_construct or
+  550: #          error_pattern_invalid.
+  551: # Notes:   A pattern is checked, not sandboxed: the engine has no timeout, so a
+  552: #          pathological one stalls the request that uses it.  Patterns are typed
+  553: #          by the reader who owns the machine, never taken from a remote party.
+  554: sub compile_pattern {
+  555: 	my ($pattern) = @_;
+  556: 	local $@;
+  557: 	$pattern = '' unless defined $pattern &amp;&amp; !ref $pattern;
+  558: 	croak _fmt('error_pattern_too_long', substr($pattern, 0, 40) . (length($pattern) &gt; 40 ? '...' : ''), $MAX_PATTERN_LEN)
+  559: 		if length($pattern) &gt; $MAX_PATTERN_LEN;
+  560: 	if ($pattern =~ $REFUSED_PATTERN_RE) {
+  561: 		croak _fmt('error_pattern_construct', $pattern, $1);
+  562: 	}
+  563: 
+  564: 	my $re = eval { qr/$pattern/ };
+  565: 	unless ($re) {
+  566: 		(my $why = $@ // '') =~ s/ at \S+ line \d+\.?\n?\z//;
+  567: 		$why =~ s/\s+\z//;
+  568: 		croak _fmt('error_pattern_invalid', $pattern, $why);
+  569: 	}
+  570: 
+  571: 	# An optional match of the empty string always succeeds, and leaves behind
+  572: 	# how many groups the pattern has and every name it declares.
+  573: 	'' =~ /(?:$re)?/;
+  574: 	my $groups = $#+;
+  575: 	require re;
+  576: 	my %known = map { $_ =&gt; 1 } re::regnames(1);
+  577: 	# The names in the order they are written, which is the order a reader
+  578: 	# expects the columns in; regnames() itself has no order.
+  579: 	my (@names, %seen);
+  580: 	while ($pattern =~ /(?&lt;!\\)\(\?(?:P?&lt;([A-Za-z_]\w*)&gt;|'([A-Za-z_]\w*)')/g) {
+  581: 		my $n = defined $1 ? $1 : $2;
+  582: 		push @names, $n if $known{$n} &amp;&amp; !$seen{$n}++;
+  583: 	}
+  584: 	push @names, grep { !$seen{$_}++ } sort keys %known;
+  585: 
+  586: 	return { re =&gt; $re, groups =&gt; $groups, names =&gt; \@names };
+  587: }
+  588: 
+  589: # capture_of(\%compiled, $value, $group) -&gt; $capture | undef
+  590: #
+  591: # Purpose: One capture of a compiled pattern against a value: $group is a
+  592: #          number (1 is the first group) or a group's name.
+  593: # Exit:    The capture, cut to $MAX_CAPTURE_LEN characters; '' when the pattern
+  594: #          matched but the group took no part; undef when the value is undefined,
+  595: #          the pattern does not match, or there is no such group.
+  596: sub capture_of {
+  597: 	my ($compiled, $value, $group) = @_;
+  598: 	return undef unless defined $value &amp;&amp; !ref $value &amp;&amp; defined $group;
+  599: 	# Which group is asked for is settled first: a match of its own here would
+  600: 	# replace the captures of the one that matters.
+  601: 	my $number = $group =~ /\A[0-9]+\z/ ? $group + 0 : undef;
+  602: 	if (defined $number) {
+  603: 		return undef if $number &lt; 1 || $number &gt; $compiled-&gt;{groups};
+  604: 	} else {
+  605: 		return undef unless grep { $_ eq $group } @{ $compiled-&gt;{names} };
+  606: 	}
+  607: 	return undef unless $value =~ $compiled-&gt;{re};
+  608: 	my $got = defined $number ? ${^CAPTURE}[$number - 1] : $+{$group};
+  609: 	return '' unless defined $got;
+  610: 	return length($got) &gt; $MAX_CAPTURE_LEN ? substr($got, 0, $MAX_CAPTURE_LEN) : $got;
+  611: }
+  612: 
+  613: # _span_label($value, \%interval) -&gt; bucket label | undef
+  614: #
+  615: # Purpose: The ISO label of the bucket a value falls in -- the half-open
+  616: #          interval from the bucket's start to the next bucket's start.
+  617: # Notes:   The label is ISO at the bucket's own resolution, never 'Oct 2026':
+  618: #          group keys are sorted as strings, so an ISO label makes
+  619: #          lexicographic order chronological order and a bucketed chart comes
+  620: #          out in the right order with no second sort path.  A pretty name is a
+  621: #          presentation step (month_name() already reads a month number); it is
+  622: #          never the key.
+  623: #          The intervals below a day are floored on the local clock, never on
+  624: #          the epoch: that is the UTC clock, which put 14:05 in India into a
+  625: #          13:30 bucket.  'd' and upwards are counted in calendar units, because
+  626: #          a day is not always 86,400 seconds and a month never is.
+  627: sub _span_label {
+  628: 	my ($value, $interval) = @_;
+  629: 	my $t = _parse_time($value);
+  630: 
+  631: 	# A column of years -- 1887, with no month or day -- is not a time, but a
+  632: 	# year bucket (1y, a decade, a century) is exactly what one is for.  Only
+  633: 	# a year unit reads it: a month or a day of "1887" would be made up.
+  634: 	if (!$t &amp;&amp; $interval-&gt;{unit} eq 'y' &amp;&amp; defined $value &amp;&amp; !ref $value
+  635: 		&amp;&amp; $value =~ /\A\s*([0-9]{3,4})\s*\z/) {
+  636: 		my $year = $1 + 0;
+  637: 		return sprintf('%04d-01-01', $year - ($year % $interval-&gt;{n}));
+  638: 	}
+  639: 	return undef unless $t;
+  640: 
+  641: 	my $n    = $interval-&gt;{n};
+  642: 	my $unit = $interval-&gt;{unit};
+  643: 
+  644: 	my @lt = Database::BI::Util::local_wall($t-&gt;{epoch});
+  645: 	my ($y, $mon, $day) = ($lt[5] + 1900, $lt[4] + 1, $lt[3]);
+  646: 
+  647: 	if (defined $interval-&gt;{secs}) {
+  648: 		my $step   = $n * $interval-&gt;{secs};
+  649: 		my $day_no = _civil_day($y, $mon, $day);
+  650: 		# The clock reading as seconds, counted as if no zone existed.
+  651: 		my $wall   = $day_no * 86_400 + $lt[2] * 3_600 + $lt[1] * 60 + $lt[0];
+  652: 		my $start  = floor($wall / $step) * $step;
+  653: 		my $secs   = $start % 86_400;
+  654: 		return sprintf('%04d-%02d-%02dT%02d:%02d:%02d',
+  655: 			_shift_days($y, $mon, $day, floor($start / 86_400) - $day_no),
+  656: 			int($secs / 3_600), int($secs / 60) % 60, $secs % 60);
+  657: 	}
+  658: 
+  659: 	if ($unit eq 'd') {
+  660: 		return sprintf('%04d-%02d-%02d', $y, $mon, $day) if $n == 1;
+  661: 		my $day_no = _civil_day($y, $mon, $day);
+  662: 		return sprintf('%04d-%02d-%02d', _shift_days($y, $mon, $day, -($day_no % $n)));
+  663: 	}
+  664: 
+  665: 	if ($unit eq 'w') {
+  666: 		# Monday is the first day of the ISO week, and 1970-01-05 is the
+  667: 		# Monday the week count runs from.
+  668: 		local $!;	# mktime and localtime may set errno; see _epoch_of
+  669: 		my $dow    = (Database::BI::Util::local_wall(
+  670: 			Database::BI::Util::local_epoch(12, 0, 0, $day, $mon - 1, $y - 1900)))[6];
+  671: 		my $day_no = _civil_day($y, $mon, $day);
+  672: 		my $monday = $day_no - ($dow == 0 ? 6 : $dow - 1);
+  673: 		my $weeks  = floor(($monday - 4) / 7);
+  674: 		my $start  = $monday - ($weeks % $n) * 7;
+  675: 		return sprintf('%04d-%02d-%02d', _shift_days($y, $mon, $day, $start - $day_no));
+  676: 	}
+  677: 
+  678: 	# A month count runs from January 1970, and a quarter count from its first
+  679: 	# quarter, so the buckets line up with the calendar at every width and not
+  680: 	# only when the count is one.
+  681: 	if ($unit eq 'mon') {
+  682: 		my $idx = ($y - 1970) * 12 + ($mon - 1);
+  683: 		my $lo  = $idx - ($idx % $n);
+  684: 		return sprintf('%04d-%02d-01', 1970 + floor($lo / 12), $lo % 12 + 1);
+  685: 	}
+  686: 
+  687: 	if ($unit eq 'q') {
+  688: 		my $qi = ($y - 1970) * 4 + int(($mon - 1) / 3);
+  689: 		my $lo = $qi - ($qi % $n);
+  690: 		return sprintf('%04d-%02d-01', 1970 + floor($lo / 4), ($lo % 4) * 3 + 1);
+  691: 	}
+  692: 
+  693: 	return sprintf('%04d-01-01', $y - ($y % $n));
+  694: }
+  695: 
+  696: # ---------------------------------------------------------------------------
+  697: # Constructor
+  698: # ---------------------------------------------------------------------------
+  699: 
+  700: sub new {
+  701: 	my ($class, %args) = @_;
+  702: 	# A bad expression is an answer here, not an exception, so nothing of the
+  703: 	# compile may reach the caller's $@.
+  704: 	local $@;
+  705: 	# Takes off the where-it-happened tail that croak adds.  A path can hold spaces,
+  706: 	# and this text reaches the reader, so the tail is everything from the last
+  707: 	# " at " on rather than one word.
+  708: 	my $tidy = sub {
+  709: 		my ($err) = @_;
+  710: 		$err =~ s/\A(.*) at .+? line \d+\.?\n?\z/$1/s;
+  711: 		return $err;
+  712: 	};
+  713: 
+  714: 	my $self = bless {
+  715: 		_error   =&gt; undef,
+  716: 		_code    =&gt; undef,
+  717: 		_columns =&gt; {},
+  718: 		_params  =&gt; {},
+  719: 	}, $class;
+  720: 
+  721: 	my $expr   = $args{expr} // '';
+  722: 	my @cols   = @{ $args{columns} // [] };
+  723: 	my %params = %{ $args{params}  // {} };
+  724: 	$self-&gt;{_columns}{$_} = 1 for @cols;
+  725: 
+  726: 	# A name that is both a column and a parameter is an error: the ambiguity
+  727: 	# would be resolved silently in whichever direction, making expressions
+  728: 	# non-deterministic when the data changes.
+  729: 	for my $p (keys %params) {
+  730: 		if ($self-&gt;{_columns}{$p}) {
+  731: 			$self-&gt;{_error} = _fmt('error_param_col_clash', $p);
+  732: 			return $self;
+  733: 		}
+  734: 	}
+  735: 	# Extend the compile-time column whitelist with param names so _parse_colref
+  736: 	# accepts them as identifiers; at evaluate() time their values come from
+  737: 	# _params rather than the row hashref.
+  738: 	$self-&gt;{_columns}{$_} = 1 for keys %params;
+  739: 	$self-&gt;{_params} = \%params;
+  740: 
+  741: 	if (length($expr) &gt; $MAX_EXPR_LEN) {
+  742: 		$self-&gt;{_error} = _fmt('error_expr_too_long', $MAX_EXPR_LEN);
+  743: 		return $self;
+  744: 	}
+  745: 
+  746: 	my $tokens;
+  747: 	my $ok = eval { $tokens = _tokenize($expr); 1 };
+  748: 	unless ($ok) {
+  749: 		$self-&gt;{_error} = $tidy-&gt;($@);
+  750: 		return $self;
+  751: 	}
+  752: 
+  753: 	my $pos   = 0;
+  754: 	my $depth = 0;
+  755: 	my $code;
+  756: 	$ok = eval { $code = _parse_cmp($tokens, \$pos, \$depth, $self-&gt;{_columns}); 1 };
+  757: 	unless ($ok) {
+  758: 		$self-&gt;{_error} = $tidy-&gt;($@);
+  759: 		return $self;
+  760: 	}
+  761: 
+  762: 	if ($tokens-&gt;[$pos]{type} ne $T_EOF) {
+  763: 		$self-&gt;{_error} = _fmt('error_trailing',
+  764: 			$tokens-&gt;[$pos]{val}, $tokens-&gt;[$pos]{pos});
+  765: 		return $self;
+  766: 	}
+  767: 
+  768: 	$self-&gt;{_code} = $code;
+  769: 	return $self;
+  770: }
+  771: 
+  772: # ---------------------------------------------------------------------------
+  773: # Public API
+  774: # ---------------------------------------------------------------------------
+  775: 
+  776: sub error     { $_[0]-&gt;{_error} }
+  777: sub has_error { defined $_[0]-&gt;{_error} }
+  778: 
+  779: sub evaluate {
+  780: 	my ($self, $row) = @_;
+  781: 	return undef unless defined $self-&gt;{_code};
+  782: 	$row //= {};
+  783: 	return undef unless ref $row eq 'HASH';
+  784: 	local $@;	# a failed row is undef, and the caller's $@ is its own
+  785: 	local $!;	# the date functions call mktime and localtime, which may set errno
+  786: 	# Merge bound parameters into the evaluation context.  Parameters take
+  787: 	# precedence over same-named columns: the clash check in new() ensures this
+  788: 	# never happens legitimately, but a column added to the data after compile
+  789: 	# time should still see the parameter value.
+  790: 	my $ctx = %{ $self-&gt;{_params} }
+  791: 		? { %$row, %{ $self-&gt;{_params} } }
+  792: 		: $row;
+  793: 	my $result;
+  794: 	my $ok = eval { $result = $self-&gt;{_code}-&gt;($ctx); 1 };
+  795: 	return undef unless $ok;
+  796: 	return $result;
+  797: }
+  798: 
+  799: # ---------------------------------------------------------------------------
+  800: # Tokenizer
+  801: # ---------------------------------------------------------------------------
+  802: 
+  803: sub _tokenize {
+  804: 	my ($expr) = @_;
+  805: 	my @tokens;
+  806: 	my $pos = 0;
+  807: 	my $len = length($expr);
+  808: 	my %single_ops = (
+  809: 		'+' =&gt; $T_PLUS, '-' =&gt; $T_MINUS,
+  810: 		'*' =&gt; $T_STAR, '/' =&gt; $T_SLASH,
+  811: 		'(' =&gt; $T_LPAREN, ')' =&gt; $T_RPAREN, ',' =&gt; $T_COMMA,
+  812: 	);
+  813: 
+  814: 	while ($pos &lt; $len) {
+  815: 		my $ch = substr($expr, $pos, 1);
+  816: 
+  817: 		# skip whitespace
+  818: 		if ($ch =~ /\A\s/) { $pos++; next }
+  819: 
+  820: 		# number literal (integer, decimal, scientific)
+  821: 		if (substr($expr, $pos) =~ /\A(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/) {
+  822: 			push @tokens, { type =&gt; $T_NUM, val =&gt; $1, pos =&gt; $pos };
+  823: 			$pos += length($1);
+  824: 			next;
+  825: 		}
+  826: 
+  827: 		# double-quoted string
+  828: 		if ($ch eq '"') {
+  829: 			my $end = index($expr, '"', $pos + 1);
+  830: 			croak _fmt('error_unterminated', $pos) if $end &lt; 0;
+  831: 			push @tokens, {
+  832: 				type =&gt; $T_STR,
+  833: 				val  =&gt; substr($expr, $pos + 1, $end - $pos - 1),
+  834: 				pos  =&gt; $pos,
+  835: 			};
+  836: 			$pos = $end + 1;
+  837: 			next;
+  838: 		}
+  839: 
+  840: 		# single-quoted string
+  841: 		if ($ch eq "'") {
+  842: 			my $end = index($expr, "'", $pos + 1);
+  843: 			croak _fmt('error_unterminated', $pos) if $end &lt; 0;
+  844: 			push @tokens, {
+  845: 				type =&gt; $T_STR,
+  846: 				val  =&gt; substr($expr, $pos + 1, $end - $pos - 1),
+  847: 				pos  =&gt; $pos,
+  848: 			};
+  849: 			$pos = $end + 1;
+  850: 			next;
+  851: 		}
+  852: 
+  853: 		# identifier: letters/digits/underscore, leading letter or _
+  854: 		if (substr($expr, $pos) =~ /\A([a-zA-Z_][a-zA-Z0-9_]*)/) {
+  855: 			push @tokens, { type =&gt; $T_IDENT, val =&gt; $1, pos =&gt; $pos };
+  856: 			$pos += length($1);
+  857: 			next;
+  858: 		}
+  859: 
+  860: 		# two-character comparison operators (must be tested before single-char)
+  861: 		if ($pos + 1 &lt; $len) {
+  862: 			my $two = substr($expr, $pos, 2);
+  863: 			if ($two eq '!=') {
+  864: 				push @tokens, { type =&gt; $T_NEQ, val =&gt; '!=', pos =&gt; $pos };
+  865: 				$pos += 2; next;
+  866: 			}
+  867: 			if ($two eq '&lt;=') {
+  868: 				push @tokens, { type =&gt; $T_LE, val =&gt; '&lt;=', pos =&gt; $pos };
+  869: 				$pos += 2; next;
+  870: 			}
+  871: 			if ($two eq '&gt;=') {
+  872: 				push @tokens, { type =&gt; $T_GE, val =&gt; '&gt;=', pos =&gt; $pos };
+  873: 				$pos += 2; next;
+  874: 			}
+  875: 			if ($two eq '==') {
+  876: 				croak _fmt('error_double_eq', $pos);
+  877: 			}
+  878: 		}
+  879: 
+  880: 		# single-character comparison operators
+  881: 		if ($ch eq '=') {
+  882: 			push @tokens, { type =&gt; $T_EQ, val =&gt; '=', pos =&gt; $pos };
+  883: 			$pos++; next;
+  884: 		}
+  885: 		if ($ch eq '&lt;') {
+  886: 			push @tokens, { type =&gt; $T_LT, val =&gt; '&lt;', pos =&gt; $pos };
+  887: 			$pos++; next;
+  888: 		}
+  889: 		if ($ch eq '&gt;') {
+  890: 			push @tokens, { type =&gt; $T_GT, val =&gt; '&gt;', pos =&gt; $pos };
+  891: 			$pos++; next;
+  892: 		}
+  893: 
+  894: 		# single-character arithmetic operators and punctuation
+  895: 		if (exists $single_ops{$ch}) {
+  896: 			push @tokens, { type =&gt; $single_ops{$ch}, val =&gt; $ch, pos =&gt; $pos };
+  897: 			$pos++;
+  898: 			next;
+  899: 		}
+  900: 
+  901: 		croak _fmt('error_bad_char', $ch, $pos);
+  902: 	}
+  903: 
+  904: 	push @tokens, { type =&gt; $T_EOF, val =&gt; '', pos =&gt; $pos };
+  905: 	return \@tokens;
+  906: }
+  907: 
+  908: # ---------------------------------------------------------------------------
+  909: # Parser  (each _parse_* returns a coderef  sub { my ($row) = @_; ... })
+  910: # ---------------------------------------------------------------------------
+  911: 
+  912: sub _check_depth {
+  913: 	my ($depth_ref) = @_;
+  914: 	croak _fmt('error_expr_too_deep', $MAX_DEPTH) if $$depth_ref &gt;= $MAX_DEPTH;
+  915: }
+  916: 
+  917: sub _expect {
+  918: 	my ($tokens, $pos_ref, $expected) = @_;
+  919: 	my $tok = $tokens-&gt;[$$pos_ref];
+  920: 	croak _fmt('error_expected_tok', $expected, $tok-&gt;{pos}, $tok-&gt;{val})
+  921: 		unless $tok-&gt;{type} eq $expected;
+  922: 	$$pos_ref++;
+  923: }
+  924: 
+  925: # cmp_expr ::= add_expr (cmp_op add_expr)?
+  926: # Comparison yields 1 (true), 0 (false), or undef (either operand undef).
+  927: # When both operands look numeric, numeric comparison is used; otherwise
+  928: # case-insensitive string comparison, matching _apply_filter_spec semantics.
+  929: sub _parse_cmp {
+  930: 	my ($tokens, $pos_ref, $depth_ref, $cols) = @_;
+  931: 	_check_depth($depth_ref);
+  932: 	$$depth_ref++;
+  933: 
+  934: 	my $left = _parse_add($tokens, $pos_ref, $depth_ref, $cols);
+  935: 
+  936: 	my $type = $tokens-&gt;[$$pos_ref]{type};
+  937: 	if ($type eq $T_EQ || $type eq $T_NEQ
+  938: 	 || $type eq $T_LT || $type eq $T_LE
+  939: 	 || $type eq $T_GT || $type eq $T_GE) {
+  940: 		my $op = $type;
+  941: 		$$pos_ref++;
+  942: 		my $right = _parse_add($tokens, $pos_ref, $depth_ref, $cols);
+  943: 		my ($l, $r) = ($left, $right);
+  944: 		$left = sub {
+  945: 			my $lv = $l-&gt;($_[0]);
+  946: 			my $rv = $r-&gt;($_[0]);
+  947: 			return undef unless defined $lv &amp;&amp; defined $rv;
+  948: 			if (looks_like_number($lv) &amp;&amp; looks_like_number($rv)) {
+  949: 				return $op eq $T_EQ  ? ($lv == $rv ? 1 : 0)
+  950: 				     : $op eq $T_NEQ ? ($lv != $rv ? 1 : 0)
+  951: 				     : $op eq $T_LT  ? ($lv &lt;  $rv ? 1 : 0)
+  952: 				     : $op eq $T_LE  ? ($lv &lt;= $rv ? 1 : 0)
+  953: 				     : $op eq $T_GT  ? ($lv &gt;  $rv ? 1 : 0)
+  954: 				     :                 ($lv &gt;= $rv ? 1 : 0);
+  955: 			} else {
+  956: 				my $cmp = lc($lv) cmp lc($rv);
+  957: 				return $op eq $T_EQ  ? ($cmp == 0 ? 1 : 0)
+  958: 				     : $op eq $T_NEQ ? ($cmp != 0 ? 1 : 0)
+  959: 				     : $op eq $T_LT  ? ($cmp &lt;  0 ? 1 : 0)
+  960: 				     : $op eq $T_LE  ? ($cmp &lt;= 0 ? 1 : 0)
+  961: 				     : $op eq $T_GT  ? ($cmp &gt;  0 ? 1 : 0)
+  962: 				     :                 ($cmp &gt;= 0 ? 1 : 0);
+  963: 			}
+  964: 		};
+  965: 	}
+  966: 
+  967: 	$$depth_ref--;
+  968: 	return $left;
+  969: }
+  970: 
+  971: # add_expr ::= term ( ('+' | '-') term )*
+  972: sub _parse_add {
+  973: 	my ($tokens, $pos_ref, $depth_ref, $cols) = @_;
+  974: 	_check_depth($depth_ref);
+  975: 	$$depth_ref++;
+  976: 
+  977: 	my $left = _parse_term($tokens, $pos_ref, $depth_ref, $cols);
+  978: 
+  979: 	while ($tokens-&gt;[$$pos_ref]{type} eq $T_PLUS
+  980: 	    || $tokens-&gt;[$$pos_ref]{type} eq $T_MINUS) {
+  981: 		my $op = $tokens-&gt;[$$pos_ref]{type};
+  982: 		$$pos_ref++;
+  983: 		my $right = _parse_term($tokens, $pos_ref, $depth_ref, $cols);
+  984: 		my ($l, $r) = ($left, $right);
+  985: 		if ($op eq $T_PLUS) {
+  986: 			$left = sub {
+  987: 				my $lv = $l-&gt;($_[0]); my $rv = $r-&gt;($_[0]);
+  988: 				return undef unless defined $lv &amp;&amp; defined $rv;
+  989: 				return undef unless looks_like_number($lv) &amp;&amp; looks_like_number($rv);
+  990: 				$lv + $rv;
+  991: 			};
+  992: 		} else {
+  993: 			$left = sub {
+  994: 				my $lv = $l-&gt;($_[0]); my $rv = $r-&gt;($_[0]);
+  995: 				return undef unless defined $lv &amp;&amp; defined $rv;
+  996: 				return undef unless looks_like_number($lv) &amp;&amp; looks_like_number($rv);
+  997: 				$lv - $rv;
+  998: 			};
+  999: 		}
+ 1000: 	}
+ 1001: 
+ 1002: 	$$depth_ref--;
+ 1003: 	return $left;
+ 1004: }
+ 1005: 
+ 1006: # term ::= factor ( ('*' | '/') factor )*
+ 1007: sub _parse_term {
+ 1008: 	my ($tokens, $pos_ref, $depth_ref, $cols) = @_;
+ 1009: 
+ 1010: 	my $left = _parse_factor($tokens, $pos_ref, $depth_ref, $cols);
+ 1011: 
+ 1012: 	while ($tokens-&gt;[$$pos_ref]{type} eq $T_STAR
+ 1013: 	    || $tokens-&gt;[$$pos_ref]{type} eq $T_SLASH) {
+ 1014: 		my $op = $tokens-&gt;[$$pos_ref]{type};
+ 1015: 		$$pos_ref++;
+ 1016: 		my $right = _parse_factor($tokens, $pos_ref, $depth_ref, $cols);
+ 1017: 		my ($l, $r) = ($left, $right);
+ 1018: 		if ($op eq $T_STAR) {
+ 1019: 			$left = sub {
+ 1020: 				my $lv = $l-&gt;($_[0]); my $rv = $r-&gt;($_[0]);
+ 1021: 				return undef unless defined $lv &amp;&amp; defined $rv;
+ 1022: 				return undef unless looks_like_number($lv) &amp;&amp; looks_like_number($rv);
+ 1023: 				$lv * $rv;
+ 1024: 			};
+ 1025: 		} else {
+ 1026: 			$left = sub {
+ 1027: 				my $lv = $l-&gt;($_[0]); my $rv = $r-&gt;($_[0]);
+ 1028: 				return undef unless defined $lv &amp;&amp; defined $rv;
+ 1029: 				return undef unless looks_like_number($lv) &amp;&amp; looks_like_number($rv);
+ 1030: 				return undef if $rv == 0;
+ 1031: 				$lv / $rv;
+ 1032: 			};
+ 1033: 		}
+ 1034: 	}
+ 1035: 
+ 1036: 	return $left;
+ 1037: }
+ 1038: 
+ 1039: # factor ::= unary | '(' cmp_expr ')' | number | string | column | call
+ 1040: sub _parse_factor {
+ 1041: 	my ($tokens, $pos_ref, $depth_ref, $cols) = @_;
+ 1042: 	my $tok = $tokens-&gt;[$$pos_ref];
+ 1043: 
+ 1044: 	# unary minus
+ 1045: 	if ($tok-&gt;{type} eq $T_MINUS) {
+ 1046: 		$$pos_ref++;
+ 1047: 		_check_depth($depth_ref);
+ 1048: 		$$depth_ref++;
+ 1049: 		my $inner = _parse_factor($tokens, $pos_ref, $depth_ref, $cols);
+ 1050: 		$$depth_ref--;
+ 1051: 		return sub {
+ 1052: 			my $v = $inner-&gt;($_[0]);
+ 1053: 			return undef unless defined $v &amp;&amp; looks_like_number($v);
+ 1054: 			-$v;
+ 1055: 		};
+ 1056: 	}
+ 1057: 
+ 1058: 	# unary plus (no-op)
+ 1059: 	if ($tok-&gt;{type} eq $T_PLUS) {
+ 1060: 		$$pos_ref++;
+ 1061: 		_check_depth($depth_ref);
+ 1062: 		$$depth_ref++;
+ 1063: 		my $inner = _parse_factor($tokens, $pos_ref, $depth_ref, $cols);
+ 1064: 		$$depth_ref--;
+ 1065: 		return $inner;
+ 1066: 	}
+ 1067: 
+ 1068: 	# parenthesized sub-expression: allow full cmp_expr so (qty &gt; 0) works
+ 1069: 	if ($tok-&gt;{type} eq $T_LPAREN) {
+ 1070: 		$$pos_ref++;
+ 1071: 		my $inner = _parse_cmp($tokens, $pos_ref, $depth_ref, $cols);
+ 1072: 		_expect($tokens, $pos_ref, $T_RPAREN);
+ 1073: 		return $inner;
+ 1074: 	}
+ 1075: 
+ 1076: 	# number literal
+ 1077: 	if ($tok-&gt;{type} eq $T_NUM) {
+ 1078: 		my $val = $tok-&gt;{val} + 0;
+ 1079: 		$$pos_ref++;
+ 1080: 		return sub { $val };
+ 1081: 	}
+ 1082: 
+ 1083: 	# string literal
+ 1084: 	if ($tok-&gt;{type} eq $T_STR) {
+ 1085: 		my $val = $tok-&gt;{val};
+ 1086: 		$$pos_ref++;
+ 1087: 		return sub { $val };
+ 1088: 	}
+ 1089: 
+ 1090: 	# identifier -- function call or column reference
+ 1091: 	if ($tok-&gt;{type} eq $T_IDENT) {
+ 1092: 		my $name = $tok-&gt;{val};
+ 1093: 		$$pos_ref++;
+ 1094: 		return $tokens-&gt;[$$pos_ref]{type} eq $T_LPAREN
+ 1095: 			? _parse_call($tokens, $pos_ref, $depth_ref, $cols, $name, $tok-&gt;{pos})
+ 1096: 			: _parse_colref($cols, $name, $tok-&gt;{pos});
+ 1097: 	}
+ 1098: 
+ 1099: 	croak _fmt('error_unexpected_tok', $tok-&gt;{val}, $tok-&gt;{pos});
+ 1100: }
+ 1101: 
+ 1102: # Parse a function call.  'if' is a special form (short-circuit branches).
+ 1103: # Arguments may be full cmp_expr (e.g. IF(qty &gt; 0, amount/qty, 0)).
+ 1104: sub _parse_call {
+ 1105: 	my ($tokens, $pos_ref, $depth_ref, $cols, $name, $name_pos) = @_;
+ 1106: 	my $lc = lc($name);
+ 1107: 
+ 1108: 	croak _fmt('error_unknown_fn', $name)
+ 1109: 		unless exists $FUNCTIONS{$lc} || $lc eq 'if' || $lc eq 'rx' || $TIME_CONST_FNS{$lc};
+ 1110: 
+ 1111: 	# rx(v, 'pattern' [, 'group']): the pattern and the group are constants,
+ 1112: 	# so the pattern is checked and compiled once, here.  A group the pattern
+ 1113: 	# does not have is undef on every row rather than an error, as the POD says.
+ 1114: 	if ($lc eq 'rx') {
+ 1115: 		$$pos_ref++;	# consume '('
+ 1116: 		my $value_fn = _parse_cmp($tokens, $pos_ref, $depth_ref, $cols);
+ 1117: 		my @const;
+ 1118: 		while ($tokens-&gt;[$$pos_ref]{type} eq $T_COMMA) {
+ 1119: 			$$pos_ref++;
+ 1120: 			my $tok = $tokens-&gt;[$$pos_ref];
+ 1121: 			croak _fmt('error_rx_args')
+ 1122: 				unless $tok-&gt;{type} eq $T_STR || $tok-&gt;{type} eq $T_NUM;
+ 1123: 			push @const, $tok-&gt;{val};
+ 1124: 			$$pos_ref++;
+ 1125: 		}
+ 1126: 		_expect($tokens, $pos_ref, $T_RPAREN);
+ 1127: 		croak _fmt('error_rx_args') unless @const == 1 || @const == 2;
+ 1128: 		my $compiled = compile_pattern($const[0]);
+ 1129: 		my $group    = defined $const[1] ? $const[1] : 1;
+ 1130: 		return sub { capture_of($compiled, $value_fn-&gt;($_[0]), $group) };
+ 1131: 	}
+ 1132: 
+ 1133: 	# epoch(v [, fmt]) and span(v, interval) take a constant second argument:
+ 1134: 	# a format or an interval.  It is checked here, once per column rather than
+ 1135: 	# once per row, so a bad one is a compile error that names it -- and the
+ 1136: 	# pattern is compiled once instead of on every value.
+ 1137: 	if ($TIME_CONST_FNS{$lc}) {
+ 1138: 		$$pos_ref++;	# consume '('
+ 1139: 		my $value_fn = _parse_cmp($tokens, $pos_ref, $depth_ref, $cols);
+ 1140: 		my $const;
+ 1141: 		if ($tokens-&gt;[$$pos_ref]{type} eq $T_COMMA) {
+ 1142: 			$$pos_ref++;
+ 1143: 			my $tok = $tokens-&gt;[$$pos_ref];
+ 1144: 			croak _fmt('error_const_arg', $name)
+ 1145: 				unless $tok-&gt;{type} eq $T_STR;
+ 1146: 			$const = $tok-&gt;{val};
+ 1147: 			$$pos_ref++;
+ 1148: 		}
+ 1149: 		_expect($tokens, $pos_ref, $T_RPAREN);
+ 1150: 
+ 1151: 		if ($lc eq 'epoch') {
+ 1152: 			my $compiled = defined $const ? _fmt_compile($const) : undef;
+ 1153: 			return sub {
+ 1154: 				my $value = $value_fn-&gt;($_[0]);
+ 1155: 				my $t = defined $compiled
+ 1156: 					? _time_from_format($value, $compiled)
+ 1157: 					: _parse_time($value);
+ 1158: 				return defined $t ? $t-&gt;{epoch} : undef;
+ 1159: 			};
+ 1160: 		}
+ 1161: 
+ 1162: 		my $interval = defined $const ? span_interval($const) : undef;
+ 1163: 		croak _fmt('error_span_interval', defined $const ? $const : '')
+ 1164: 			unless $interval;
+ 1165: 		return sub { _span_label($value_fn-&gt;($_[0]), $interval) };
+ 1166: 	}
+ 1167: 
+ 1168: 	$$pos_ref++;	# consume '('
+ 1169: 	my @arg_fns;
+ 1170: 	if ($tokens-&gt;[$$pos_ref]{type} ne $T_RPAREN) {
+ 1171: 		push @arg_fns, _parse_cmp($tokens, $pos_ref, $depth_ref, $cols);
+ 1172: 		while ($tokens-&gt;[$$pos_ref]{type} eq $T_COMMA) {
+ 1173: 			$$pos_ref++;
+ 1174: 			push @arg_fns, _parse_cmp($tokens, $pos_ref, $depth_ref, $cols);
+ 1175: 		}
+ 1176: 	}
+ 1177: 	_expect($tokens, $pos_ref, $T_RPAREN);
+ 1178: 
+ 1179: 	# 'if' special form: short-circuit true/false branches
+ 1180: 	if ($lc eq 'if') {
+ 1181: 		my ($cond_fn, $true_fn, $false_fn) = @arg_fns;
+ 1182: 		return sub {
+ 1183: 			$cond_fn-&gt;($_[0]) ? $true_fn-&gt;($_[0]) : $false_fn-&gt;($_[0]);
+ 1184: 		};
+ 1185: 	}
+ 1186: 
+ 1187: 	my $fn = $FUNCTIONS{$lc};
+ 1188: 	return sub {
+ 1189: 		my $row = $_[0];
+ 1190: 		$fn-&gt;(map { $_-&gt;($row) } @arg_fns);
+ 1191: 	};
+ 1192: }
+ 1193: 
+ 1194: # Parse a column reference; validates against the whitelist at compile time.
+ 1195: # Underscores in the expression may match spaces in the actual column name,
+ 1196: # and the comparison is case-insensitive, so  per_unit_price  can address
+ 1197: # a column named "Per Unit Price".
+ 1198: sub _parse_colref {
+ 1199: 	my ($cols, $name, $name_pos) = @_;
+ 1200: 
+ 1201: 	# 1. Exact match
+ 1202: 	return sub { $_[0]-&gt;{$name} } if $cols-&gt;{$name};
+ 1203: 
+ 1204: 	# 2. Underscore-to-space alias, case-insensitive
+ 1205: 	(my $spaced = $name) =~ s/_/ /g;
+ 1206: 	my $lc_spaced = lc($spaced);
+ 1207: 	for my $col (keys %{$cols}) {
+ 1208: 		if (lc($col) eq $lc_spaced) {
+ 1209: 			my $lookup = $col;
+ 1210: 			return sub { $_[0]-&gt;{$lookup} };
+ 1211: 		}
+ 1212: 	}
+ 1213: 
+ 1214: 	croak _fmt('error_unknown_col', $name);
+ 1215: }
+ 1216: 
+ 1217: # ---------------------------------------------------------------------------
+ 1218: # Standalone date-normalisation helper (used by Dashboard::_apply_date_normalization)
+ 1219: # ---------------------------------------------------------------------------
+ 1220: 
+ 1221: # _iso_day_label($epoch) -&gt; 'YYYY-MM-DD' in local time
+ 1222: sub _iso_day_label {
+ 1223: 	my @lt = Database::BI::Util::local_wall($_[0]);
+ 1224: 	return sprintf '%04d-%02d-%02d', $lt[5] + 1900, $lt[4] + 1, $lt[3];
+ 1225: }
+ 1226: 
+ 1227: # _normalise_with_format($value, \%pattern) -&gt; ISO string or undef
+ 1228: #
+ 1229: # The hash shape of a stored pattern: { date =&gt; '&lt;fmt&gt;', [time =&gt; '&lt;fmt'&gt;],
+ 1230: # [as =&gt; 'timestamp'] }.  With a time pattern the value is normalised to
+ 1231: # 'YYYY-MM-DDTHH:MM:SS', which is the shape the date comparisons already read
+ 1232: # to the second; with as =&gt; 'timestamp' and no time pattern it is that same
+ 1233: # shape at midnight, so a date-only column can be compared against a
+ 1234: # last_24_hours window.
+ 1235: sub _normalise_with_format {
+ 1236: 	my ($val, $pattern) = @_;
+ 1237: 	return undef unless defined $pattern-&gt;{date} &amp;&amp; length $pattern-&gt;{date};
+ 1238: 
+ 1239: 	# The pattern is stored JSON and the caller has no eval: one that cannot be
+ 1240: 	# compiled is an unknown pattern, which is undef, not a 500 on every page.
+ 1241: 	my $time_fmt = $pattern-&gt;{time};
+ 1242: 	if (defined $time_fmt &amp;&amp; length $time_fmt) {
+ 1243: 		my $compiled = eval { _fmt_compile_pair($pattern-&gt;{date}, $time_fmt) } or return undef;
+ 1244: 		my $t = _time_from_format($val, $compiled);
+ 1245: 		return undef unless $t;
+ 1246: 		return _iso_second_label($t-&gt;{epoch});
+ 1247: 	}
+ 1248: 
+ 1249: 	my $compiled = eval { _fmt_compile($pattern-&gt;{date}) } or return undef;
+ 1250: 	my $t = _time_from_format($val, $compiled);
+ 1251: 	return undef unless $t;
+ 1252: 	return ($pattern-&gt;{as} // '') eq 'timestamp'
+ 1253: 		? _iso_second_label($t-&gt;{epoch})
+ 1254: 		: _iso_day_label($t-&gt;{epoch});
+ 1255: }
+ 1256: 
+ 1257: # _iso_date_if_real($y, $mon, $day) -&gt; 'YYYY-MM-DD' or undef
+ 1258: #
+ 1259: # A UK file read with the US pattern has "months" up to 31.  Undef sends it to the
+ 1260: # '(unparseable)' bucket, where it can be seen; "2026-15-01" looks like a date and
+ 1261: # sorts among the real ones.
+ 1262: sub _iso_date_if_real {
+ 1263: 	my ($y, $mon, $day) = @_;
+ 1264: 	return undef unless defined _epoch_of($y + 0, $mon + 0, $day + 0, 12, 0, 0);
+ 1265: 	return sprintf('%04d-%02d-%02d', $y, $mon, $day);
+ 1266: }
+ 1267: 
+ 1268: # date_normalise($value, $pattern) -&gt; ISO string or undef
+ 1269: #
+ 1270: # Converts $value from the given strptime-style $pattern to ISO-8601.
+ 1271: # Returns undef when $value does not match the pattern or the pattern is
+ 1272: # unknown.  No external modules required.
+ 1273: #
+ 1274: # $pattern is either one of the three date patterns below, or a hashref
+ 1275: # { date =&gt; ..., time =&gt; ..., as =&gt; ... } for a column that holds a time as
+ 1276: # well as a date; see _normalise_with_format.
+ 1277: #
+ 1278: # Supported date patterns:
+ 1279: #   %m/%d/%Y  -- US slash-date (01/15/2026)
+ 1280: #   %d/%m/%Y  -- EU slash-date (15/01/2026)
+ 1281: #   %d-%b-%Y  -- DD-Mon-YYYY  (15-Jan-2026, case-insensitive month abbrev)
+ 1282: sub date_normalise {
+ 1283: 	my ($val, $pattern) = @_;
+ 1284: 	local $!;	# mktime and localtime may set errno; see _epoch_of
+ 1285: 	return undef unless defined $val &amp;&amp; defined $pattern &amp;&amp; length $val;
+ 1286: 	return _normalise_with_format($val, $pattern) if ref $pattern eq 'HASH';
+ 1287: 	if ($pattern eq '%m/%d/%Y') {
+ 1288: 		return undef unless $val =~ /\A([0-9]{1,2})\/([0-9]{1,2})\/([0-9]{4})\z/;
+ 1289: 		return _iso_date_if_real($3, $1, $2);
+ 1290: 	} elsif ($pattern eq '%d/%m/%Y') {
+ 1291: 		return undef unless $val =~ /\A([0-9]{1,2})\/([0-9]{1,2})\/([0-9]{4})\z/;
+ 1292: 		return _iso_date_if_real($3, $2, $1);
+ 1293: 	} elsif ($pattern eq '%d-%b-%Y') {
+ 1294: 		return undef unless $val =~ /\A([0-9]{1,2})-([A-Za-z]{3})-([0-9]{4})\z/;
+ 1295: 		my $mon = $_MONTH_NAME_TO_NUM{lc($2)};
+ 1296: 		return undef unless defined $mon;
+ 1297: 		return _iso_date_if_real($3, $mon, $1);
+ 1298: 	}
+ 1299: 	return undef;
+ 1300: }
+ 1301: 
+ 1302: 1;
+ 1303: 
+ 1304: __END__
+ 1305: 
+ 1306: =head1 NAME
+ 1307: 
+ 1308: Database::BI::Calc - Safe recursive-descent expression evaluator for Database::BI
+ 1309: 
+ 1310: =head1 VERSION
+ 1311: 
+ 1312: 0.027.0
+ 1313: 
+ 1314: =head1 SYNOPSIS
+ 1315: 
+ 1316:     use Database::BI::Calc;
+ 1317: 
+ 1318:     my $calc = Database::BI::Calc-&gt;new(
+ 1319:         expr    =&gt; 'if(qty &gt; 0, round(amount / qty, 2), 0)',
+ 1320:         columns =&gt; [qw(amount qty)],
+ 1321:     );
+ 1322: 
+ 1323:     croak $calc-&gt;error if $calc-&gt;error;
+ 1324: 
+ 1325:     for my $row (@rows) {
+ 1326:         my $val = $calc-&gt;evaluate($row);   # undef on runtime error
+ 1327:         $row-&gt;{unit_price} = $val;
+ 1328:     }
+ 1329: 
+ 1330: =head1 DESCRIPTION
+ 1331: 
+ 1332: A compile-once, evaluate-many expression engine. Expressions are parsed into
+ 1333: a pure-Perl closure tree at construction time. No C&lt;eval&gt; of user-supplied
+ 1334: strings is ever performed anywhere in this module.
+ 1335: 
+ 1336: =head1 CONSTRUCTOR
+ 1337: 
+ 1338: =head2 new(%args)
+ 1339: 
+ 1340:     my $calc = Database::BI::Calc-&gt;new(
+ 1341:         expr    =&gt; 'if(year(date) = 2026, amount * 1.1, amount)',
+ 1342:         columns =&gt; [qw(date amount)],
+ 1343:     );
+ 1344: 
+ 1345: Recognised keys:
+ 1346: 
+ 1347: =over 4
+ 1348: 
+ 1349: =item expr
+ 1350: 
+ 1351: The expression string. Maximum 512 characters.
+ 1352: 
+ 1353: =item columns
+ 1354: 
+ 1355: Arrayref of allowed column names. Any identifier in C&lt;expr&gt; that is not a
+ 1356: known function name must appear in this list (or must match when underscores
+ 1357: are replaced with spaces). Unknown identifiers cause a compile-time error
+ 1358: stored in C&lt;error()&gt;.
+ 1359: 
+ 1360: =back
+ 1361: 
+ 1362: Always check C&lt;error()&gt; after construction before calling C&lt;evaluate()&gt;.
+ 1363: 
+ 1364: =head3 API SPECIFICATION
+ 1365: 
+ 1366: =head4 INPUT
+ 1367: 
+ 1368: 	{
+ 1369: 	    expr    =&gt; 'string',    # the expression; at most 512 characters
+ 1370: 	    columns =&gt; 'arrayref',  # optional; column names the expression may read (default [])
+ 1371: 	    params  =&gt; 'hashref',   # optional; named constants, read like columns
+ 1372: 	}
+ 1373: 
+ 1374: =head4 OUTPUT
+ 1375: 
+ 1376: Always a C&lt;Database::BI::Calc&gt; object; C&lt;new&gt; does not croak.  A bad
+ 1377: expression, an unknown identifier, an expression over 512 characters, a
+ 1378: parameter named like a column, or a bad C&lt;span()&gt; interval leaves the reason
+ 1379: in C&lt;error()&gt; and the object evaluates nothing.
+ 1380: 
+ 1381: =head1 METHODS
+ 1382: 
+ 1383: =head2 error
+ 1384: 
+ 1385: Returns the compile-time error string, or C&lt;undef&gt; if the expression compiled
+ 1386: successfully.
+ 1387: 
+ 1388: =head2 has_error
+ 1389: 
+ 1390: Returns true when C&lt;error()&gt; is defined.
+ 1391: 
+ 1392: =head3 API SPECIFICATION
+ 1393: 
+ 1394: Neither takes an argument.  C&lt;error&gt; returns C&lt;'string' | undef&gt;;
+ 1395: C&lt;has_error&gt; returns a boolean.
+ 1396: 
+ 1397: =head2 evaluate(\%row)
+ 1398: 
+ 1399: Evaluates the compiled expression against a data row. Returns the computed
+ 1400: scalar value, or C&lt;undef&gt; on any runtime error (division by zero, non-numeric
+ 1401: operand, undef column value, etc.) rather than croaking.
+ 1402: 
+ 1403: =head3 API SPECIFICATION
+ 1404: 
+ 1405: =head4 INPUT
+ 1406: 
+ 1407: 	\%row   # hashref of column name =&gt; value
+ 1408: 
+ 1409: =head4 OUTPUT
+ 1410: 
+ 1411: 	'scalar' | undef
+ 1412: 
+ 1413: C&lt;undef&gt; when the expression did not compile, or when evaluating it fails for
+ 1414: this row.  Bound C&lt;params&gt; are read in place of same-named row keys.
+ 1415: 
+ 1416: =head1 OPERATORS
+ 1417: 
+ 1418:     +  addition         -  subtraction
+ 1419:     *  multiplication   /  division (division by zero -&gt; undef)
+ 1420:     -x unary negation   +x unary identity
+ 1421:     (expr)  grouping
+ 1422: 
+ 1423:     =   equal          !=  not equal
+ 1424:     &lt;   less than      &lt;=  less-or-equal
+ 1425:     &gt;   greater than   &gt;=  greater-or-equal
+ 1426: 
+ 1427: Operator precedence (highest to lowest): unary, then C&lt;* /&gt;, then C&lt;+ -&gt;,
+ 1428: then comparisons. Comparisons yield C&lt;1&gt; (true) or C&lt;0&gt; (false). When both
+ 1429: operands look numeric, numeric comparison is used; otherwise case-insensitive
+ 1430: string comparison, matching C&lt;_apply_filter_spec&gt; semantics.
+ 1431: 
+ 1432: Use C&lt;=&gt; for equality, not C&lt;==&gt;. Writing C&lt;==&gt; is a compile-time error.
+ 1433: 
+ 1434: =head1 BUILT-IN FUNCTIONS
+ 1435: 
+ 1436: =head2 String
+ 1437: 
+ 1438:     upper(s)                 uc($s)
+ 1439:     lower(s)                 lc($s)
+ 1440:     trim(s)                  strip leading/trailing whitespace
+ 1441:     len(s)                   length($s)
+ 1442:     concat(a, b, ...)        join('', ...), undef treated as ''
+ 1443:     substr(s, start)         0-based start, to end of string
+ 1444:     substr(s, start, len)    0-based start, len characters
+ 1445:     rx(s, 'pattern')         the first capture of a regular expression
+ 1446:     rx(s, 'pattern', 'g')    capture g: a number (1 is the first) or a group's name
+ 1447: 
+ 1448: C&lt;rx(ref,'^([A-Z]{2})-','1')&gt; is C&lt;GB&gt; for C&lt;GB-2026-001&gt;.  The pattern and
+ 1449: the group are quoted constants, and the pattern is checked once, when the
+ 1450: expression is compiled (see L&lt;/Regular expressions&gt;).  A value it does not
+ 1451: match, an undefined value and a group the pattern does not have are all
+ 1452: C&lt;undef&gt;, not an error; a group that took no part in the match is C&lt;''&gt;.  One
+ 1453: C&lt;rx()&gt; gives one value: a stored extraction is what makes several columns from
+ 1454: one pattern.
+ 1455: 
+ 1456: =head2 Numeric
+ 1457: 
+ 1458:     round(n, decimals)       sprintf-based rounding
+ 1459:     floor(n)                 POSIX::floor
+ 1460:     ceil(n)                  POSIX::ceil
+ 1461:     abs(n)                   absolute value
+ 1462: 
+ 1463: =head2 Conditional
+ 1464: 
+ 1465:     if(cond, true, false)    short-circuit ternary: only the taken branch is
+ 1466:                              evaluated, so if(qty &gt; 0, amount/qty, 0) is safe
+ 1467:     isnull(val, default)     val if defined, else default
+ 1468:     coalesce(v1, v2, ...)    first defined value
+ 1469: 
+ 1470: =head2 Date (ISO-8601 C&lt;YYYY-MM-DD&gt; only)
+ 1471: 
+ 1472:     year(s)        four-digit year (2026)
+ 1473:     month(s)       month number 1-12
+ 1474:     day(s)         day of month 1-31
+ 1475:     quarter(s)     quarter 1-4
+ 1476:     week(s)        ISO 8601 week number 1-53
+ 1477:     month_name(s)  full English month name ('January' .. 'December')
+ 1478:     weekday(s)     ISO 8601 weekday: 1 = Monday, 7 = Sunday
+ 1479:     now()          today's date as 'YYYY-MM-DD' (no arguments)
+ 1480: 
+ 1481: All date functions return C&lt;undef&gt; when the value does not start with a
+ 1482: C&lt;YYYY-MM-DD&gt; prefix (four digits, a hyphen, two digits, a hyphen, two digits;
+ 1483: a time after it is ignored) that names a date that exists, rather than
+ 1484: croaking.  They all read it the same way: the month is 01 to 12 and the day is
+ 1485: 01 to the length of that month, so C&lt;2026-13-10&gt;, C&lt;2026-00-10&gt;, C&lt;2026-01-32&gt;,
+ 1486: C&lt;2026-04-31&gt; and C&lt;2026-02-29&gt; are undef for every one of them, while
+ 1487: C&lt;2024-02-29&gt; and C&lt;2000-02-29&gt; are dates (a year is a leap year when divisible
+ 1488: by 4, but not by 100 unless by 400).  C&lt;0000-01-01&gt; and C&lt;9999-12-31&gt; are the
+ 1489: ends of the range.  The digits are the ASCII
+ 1490: C&lt;0&gt; to C&lt;9&gt;: a date written in the digits of another script (Arabic-Indic,
+ 1491: fullwidth) is not a date, because perl would read each of those digits as 0.
+ 1492: 
+ 1493: =head2 Time of day
+ 1494: 
+ 1495:     hour(v)          hour of day, 0-23, or undef when v carries no time
+ 1496:     minute(v)        minute, 0-59
+ 1497:     second(v)        second, 0-59
+ 1498:     epoch(v)         epoch seconds
+ 1499:     epoch(v, fmt)    epoch seconds, read with a strptime-style pattern
+ 1500: 
+ 1501: These read the same values as the date functions and one more shape besides:
+ 1502: 
+ 1503:     C&lt;2026-10-27&gt;, C&lt;2026-10-27T14:05&gt;, C&lt;2026-10-27 14:05:32&gt;
+ 1504:                      ISO date or timestamp, local time
+ 1505:     C&lt;1761660332&gt;    ten digits: an epoch in seconds
+ 1506:     C&lt;1761660332000&gt; thirteen digits: an epoch in milliseconds
+ 1507:     anything else with C&lt;fmt&gt;, e.g. C&lt;epoch(t,'%d/%m/%Y %H:%M')&gt;
+ 1508:                      read with the pattern
+ 1509: 
+ 1510: Only the digit count separates the two epoch shapes, which is why it is the
+ 1511: rule and why it is written down here: of 1 to 20 digits, exactly 10 and 13 are
+ 1512: epochs; 9, 11, 12, 14 and the rest are not.  Ten or thirteen digits of another script
+ 1513: are no epoch.  A pattern (C&lt;fmt&gt;, and the stored time
+ 1514: pattern below) may use C&lt;%Y&gt; (year), C&lt;%m&gt; (month number), C&lt;%d&gt; (day),
+ 1515: C&lt;%H&gt; (hour), C&lt;%M&gt; (minute), C&lt;%S&gt; (second) and C&lt;%b&gt; (month abbreviation),
+ 1516: with any other character taken literally; a pattern must name a year, a month
+ 1517: and a day, and any other token is a compile error rather than a silent skip.
+ 1518: 
+ 1519: Nothing here parses or stores a time zone: every value is local time, by
+ 1520: C&lt;POSIX::mktime&gt;, exactly as the date functions and the relative time ranges
+ 1521: already are.  A cell that carries no time -- C&lt;2026-10-27&gt; -- gives C&lt;undef&gt;
+ 1522: for C&lt;hour()&gt;, C&lt;minute()&gt; and C&lt;second()&gt; rather than a made-up zero.
+ 1523: 
+ 1524: =head2 Time buckets
+ 1525: 
+ 1526:     span(v, '&lt;n&gt;&lt;unit&gt;')     the ISO label of the bucket v falls in
+ 1527: 
+ 1528: The unit is C&lt;s&gt;, C&lt;m&gt;, C&lt;h&gt;, C&lt;d&gt;, C&lt;w&gt;, C&lt;mon&gt; (months, because C&lt;m&gt; is
+ 1529: minutes), C&lt;q&gt; (quarters), C&lt;y&gt;, C&lt;dec&gt; (decades) or C&lt;c&gt; (centuries), and the
+ 1530: count is one or more.  The label is
+ 1531: the start of the half-open interval containing the value:
+ 1532: 
+ 1533:     span(v, '1s')    2026-10-27T14:05:03
+ 1534:     span(v, '15m')   2026-10-27T14:00:00
+ 1535:     span(v, '1h')    2026-10-27T14:00:00
+ 1536:     span(v, '1d')    2026-10-27        local midnight, so a 23- or 25-hour day
+ 1537:                                        still has one bucket
+ 1538:     span(v, '1w')    2026-10-26        the Monday of that ISO week
+ 1539:     span(v, '1mon')  2026-10-01        the first of that month
+ 1540:     span(v, '1q')    2026-10-01        the first day of that quarter
+ 1541:     span(v, '1y')    2026-01-01
+ 1542:     span(v, '1dec')  2020-01-01        a decade starts in a year ending 0; 10y is the same
+ 1543:     span(v, '1c')    2000-01-01        a century starts in a year ending 00; 100y is the same
+ 1544: 
+ 1545: A column that holds only a year -- C&lt;1887&gt; -- is read as the first of January of
+ 1546: that year by the year units (C&lt;y&gt;, C&lt;dec&gt;, C&lt;c&gt;), so C&lt;span(year, '1dec')&gt; is
+ 1547: C&lt;1880-01-01&gt;.  The other units give C&lt;undef&gt; for it, because a month or a day
+ 1548: would be made up.
+ 1549: 
+ 1550: Buckets shorter than a day are counted on the local clock, so an hour starts
+ 1551: on the hour in every time zone, including those a half or three quarters of an
+ 1552: hour from UTC, and C&lt;6h&gt; starts at 00:00, 06:00, 12:00 and 18:00.
+ 1553: 
+ 1554: A count above one widens the bucket without moving the calendar: C&lt;3mon&gt;
+ 1555: aligns to January, April, July and October because a month count runs from
+ 1556: January 1970, not from the first value seen.
+ 1557: 
+ 1558: Labels are ISO at the bucket's own resolution, never C&lt;'Oct 2026'&gt;.  Group keys
+ 1559: are sorted as strings, so an ISO label makes lexicographic order chronological
+ 1560: order -- a bucketed chart is in the right order with no second sort path.  A
+ 1561: pretty name is a presentation step; C&lt;month_name()&gt; already reads a month
+ 1562: number, and it is never the group key.
+ 1563: 
+ 1564: A value that cannot be read, or an interval that is not one -- C&lt;'1x'&gt;,
+ 1565: C&lt;'0h'&gt;, C&lt;'-1d'&gt; -- gives C&lt;undef&gt;, which C&lt;Dashboard::_apply_calc_fields&gt;
+ 1566: stores as C&lt;'(unparseable)'&gt; so the row stays visible in one explicit bucket
+ 1567: rather than disappearing.  The interval is a constant in the expression, so a
+ 1568: bad one is rejected when the expression is compiled, not when a row is
+ 1569: reached.
+ 1570: 
+ 1571: The interval rule is also a function:
+ 1572: 
+ 1573:     Database::BI::Calc::span_interval('1mon')   # { n =&gt; 1, unit =&gt; 'mon' }
+ 1574:     Database::BI::Calc::span_interval('15m')    # { n =&gt; 15, unit =&gt; 'm', secs =&gt; 60 }
+ 1575:     Database::BI::Calc::span_interval('1dec')   # { n =&gt; 10, unit =&gt; 'y' }
+ 1576:     Database::BI::Calc::span_interval('0h')     # undef
+ 1577: 
+ 1578: =head3 API SPECIFICATION
+ 1579: 
+ 1580: =head4 INPUT
+ 1581: 
+ 1582: 	$interval   # '&lt;n&gt;&lt;unit&gt;', n &gt;= 1, unit one of s m h d w mon q y
+ 1583: 
+ 1584: =head4 OUTPUT
+ 1585: 
+ 1586: 	{ n =&gt; 'integer', unit =&gt; 'string', secs =&gt; 'integer' } | undef
+ 1587: 
+ 1588: C&lt;secs&gt; is present only for C&lt;s&gt;, C&lt;m&gt; and C&lt;h&gt;, whose buckets are floored from
+ 1589: the epoch.  Anything else, including a reference, is C&lt;undef&gt;.
+ 1590: 
+ 1591: =head2 Regular expressions
+ 1592: 
+ 1593:     compile_pattern($pattern)              -&gt; { re, groups, names }
+ 1594:     capture_of($compiled, $value, $group)  -&gt; capture | '' | undef
+ 1595: 
+ 1596: C&lt;rx()&gt; and the stored extractions both compile through C&lt;compile_pattern&gt;, so
+ 1597: they refuse the same patterns: one over 200 characters; one that uses C&lt;(?{&gt;,
+ 1598: C&lt;(??{&gt;, C&lt;(?p&gt; or C&lt;(*&gt;, which run code or steer the engine (an escaped paren
+ 1599: is a literal and is allowed); and one that does not compile, with perl's reason.
+ 1600: C&lt;names&gt; lists the named groups, C&lt;(?E&lt;lt&gt;nameE&lt;gt&gt;...)&gt;, in the order they are
+ 1601: written.  C&lt;capture_of&gt; cuts a capture to 200 characters, because a capture
+ 1602: becomes a group key.
+ 1603: 
+ 1604: Perl's regular-expression engine has no timeout, so these checks are not a
+ 1605: sandbox: a pathological pattern, such as C&lt;(a+)+$&gt; against a long string of
+ 1606: C&lt;a&gt;s, stalls the request that uses it.  Patterns are typed by the reader who
+ 1607: owns the server, never accepted from a remote party, which is the only reason
+ 1608: this is acceptable.
+ 1609: 
+ 1610: =head3 API SPECIFICATION
+ 1611: 
+ 1612: =head4 INPUT
+ 1613: 
+ 1614: 	compile_pattern: $pattern   # string, at most 200 characters
+ 1615: 	capture_of:      $compiled  # from compile_pattern
+ 1616: 	                 $value     # string | undef
+ 1617: 	                 $group     # integer &gt;= 1 | named group
+ 1618: 
+ 1619: =head4 OUTPUT
+ 1620: 
+ 1621: 	compile_pattern: { re =&gt; 'Regexp', groups =&gt; 'integer', names =&gt; [ 'string', ... ] }
+ 1622: 	                 croaks error_pattern_too_long | error_pattern_construct | error_pattern_invalid
+ 1623: 	capture_of:      'string' (at most 200 characters) | '' | undef
+ 1624: 
+ 1625: C&lt;compile_pattern&gt; keeps the caller's C&lt;$@&gt;.
+ 1626: 
+ 1627: =head2 Date normalisation (standalone helper)
+ 1628: 
+ 1629:     date_normalise($value, $pattern) -&gt; ISO string or undef
+ 1630: 
+ 1631: Converts C&lt;$value&gt; from a non-ISO format to ISO-8601.  Returns C&lt;undef&gt; when
+ 1632: the value does not match the pattern, which includes a value written in the
+ 1633: digits of another script.  C&lt;$pattern&gt; is one of:
+ 1634: 
+ 1635:     %m/%d/%Y   US slash-date  (01/15/2026)
+ 1636:     %d/%m/%Y   EU slash-date  (15/01/2026)
+ 1637:     %d-%b-%Y   DD-Mon-YYYY   (15-Jan-2026; month abbreviation is case-insensitive)
+ 1638: 
+ 1639: or a hashref for a column that holds a time as well as a date:
+ 1640: 
+ 1641:     { date =&gt; '%d/%m/%Y', time =&gt; '%H:%M' }                  -&gt; '2026-10-27T14:05:00'
+ 1642:     { date =&gt; '%d/%m/%Y', time =&gt; '%H:%M:%S' }               -&gt; '2026-10-27T14:05:32'
+ 1643:     { date =&gt; '%d/%m/%Y', as =&gt; 'timestamp' }                -&gt; '2026-10-27T00:00:00'
+ 1644: 
+ 1645: With a C&lt;time&gt; pattern the value is normalised to C&lt;YYYY-MM-DDTHH:MM:SS&gt;, which
+ 1646: is the shape the date comparisons in C&lt;Database::BI::Controller::Dashboard&gt;
+ 1647: already read to the second and which a C&lt;last_24_hours&gt; window can filter on;
+ 1648: with C&lt;as =E&lt;gt&gt; 'timestamp'&gt; and no time pattern it is that shape at midnight,
+ 1649: so a date-only column can be compared the same way.  A date pattern on its own
+ 1650: still means C&lt;YYYY-MM-DD&gt; and still normalises to C&lt;YYYY-MM-DD&gt;, so a stored
+ 1651: pattern that has not changed its meaning has not changed its meaning.
+ 1652: 
+ 1653: This is called by C&lt;Dashboard::_apply_date_normalization&gt; before calc fields
+ 1654: are evaluated, so C&lt;YEAR(date)&gt;, C&lt;HOUR(date)&gt; and C&lt;span(date, '1h')&gt; see ISO
+ 1655: values regardless of the source format.
+ 1656: 
+ 1657: =head3 API SPECIFICATION
+ 1658: 
+ 1659: =head4 INPUT
+ 1660: 
+ 1661: 	$value     # string
+ 1662: 	$pattern   # one of the three date patterns, or { date, time, as }
+ 1663: 
+ 1664: =head4 OUTPUT
+ 1665: 
+ 1666: 	'string' | undef   # YYYY-MM-DD, or YYYY-MM-DDTHH:MM:SS with a time or as =&gt; 'timestamp'
+ 1667: 
+ 1668: An undefined or empty value, an unknown pattern, or a value that does not
+ 1669: match returns C&lt;undef&gt;.  It does not croak.
+ 1670: 
+ 1671: =head2 Binning
+ 1672: 
+ 1673:     bin(value, width)   '[lo,hi)' label for the half-open interval containing
+ 1674:                         value.  Width must be a positive number.  Integer widths
+ 1675:                         produce integer labels ('[0,100)'); fractional widths
+ 1676:                         use %g ('[0.5,1)')
+ 1677: 
+ 1678: =head1 COLUMN NAMES WITH SPACES
+ 1679: 
+ 1680: Column names containing spaces can be referenced by replacing spaces with
+ 1681: underscores. C&lt;per_unit_price&gt; in an expression addresses a column named
+ 1682: C&lt;"Per Unit Price"&gt; automatically.
+ 1683: 
+ 1684: =head1 SECURITY
+ 1685: 
+ 1686: =over 4
+ 1687: 
+ 1688: =item *
+ 1689: 
+ 1690: No C&lt;eval&gt; of user-supplied strings is performed anywhere in this module.
+ 1691: 
+ 1692: =item *
+ 1693: 
+ 1694: A regular expression from C&lt;rx()&gt; is compiled with C&lt;qr//&gt;, never C&lt;eval&gt;, and
+ 1695: the constructs that run code are refused before that.  It has no timeout; see
+ 1696: L&lt;/Regular expressions&gt;.
+ 1697: 
+ 1698: =item *
+ 1699: 
+ 1700: Column references are validated at compile time against the C&lt;columns&gt;
+ 1701: whitelist. Unknown identifiers are rejected at C&lt;new()&gt; time.
+ 1702: 
+ 1703: =item *
+ 1704: 
+ 1705: Function names are validated against a hardcoded dispatch table. Unknown
+ 1706: function names are rejected at C&lt;new()&gt; time.
+ 1707: 
+ 1708: =item *
+ 1709: 
+ 1710: Expressions longer than 512 characters are rejected.
+ 1711: 
+ 1712: =item *
+ 1713: 
+ 1714: Nesting deeper than 20 levels is rejected.
+ 1715: 
+ 1716: =item *
+ 1717: 
+ 1718: Division by zero and undef/non-numeric operands return C&lt;undef&gt; rather than
+ 1719: croaking, so a bad row does not abort an export pipeline.
+ 1720: 
+ 1721: =back
+ 1722: 
+ 1723: =head1 DEPENDENCIES
+ 1724: 
+ 1725: L&lt;POSIX&gt;, L&lt;Scalar::Util&gt;, L&lt;Readonly&gt;, L&lt;Carp&gt; -- all present in the
+ 1726: Database::BI dependency set.
+ 1727: 
+ 1728: =head1 SEE ALSO
+ 1729: 
+ 1730: L&lt;Database::BI&gt;, L&lt;Database::BI::Controller::Dashboard&gt;
+ 1731: 
+ 1732: =head1 AUTHOR
+ 1733: 
+ 1734: Nigel Horne, C&lt;&lt; &lt;njh@nigelhorne.com&gt; &gt;&gt;
+ 1735: 
+ 1736: =head1 LICENCE AND COPYRIGHT
+ 1737: 
+ 1738: Copyright 2026 Nigel Horne.
+ 1739: 
+ 1740: Usage is subject to the GPL2 licence terms.
+ 1741: 
+ 1742: =cut
+</pre>
+
+<script>
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+}
+
+(function() {
+    const saved = localStorage.getItem('theme');
+    if(saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+    }
+})();
+
+document.addEventListener("mousemove", function(e) {
+	document.querySelectorAll(".lcsaj-tip-text, .cpd-tip-text").forEach(function(tip) {
+		tip.style.left = (e.clientX + 12) + "px";
+		tip.style.top  = (e.clientY + 12) + "px";
+	});
+});
+</script>
+</body>
+</html>
+	
