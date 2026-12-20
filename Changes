@@ -8,6 +8,9 @@ Revision history for Database-BI
 	  read as the file it holds, whatever its format, on disc, in a recipe and on
 	  another computer.  It is unzipped in Perl, up to 1 GiB, so no gunzip is
 	  needed.
+	- A date written 15-Jan-2026 is read by the filters, the table sort and Time
+	  range as the browser already read it.  One reader (Util::to_iso_date) now
+	  decides what a date is.
 	- A file on another computer may be written host:path or user@host:path
 	  (as Database::Abstraction 0.59 reads a directory), in a path: source or
 	  /open?path=.  The computer's own name, localhost or a loopback address

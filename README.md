@@ -1426,7 +1426,7 @@ it into frozen dates.
 
 The table page offers Time range in its filter bar only when one of the columns
 on the page holds dates or date-times (`YYYY-MM-DD`, the same with a time after
-`T` or a space, or `M/D/YYYY`) in every non-empty cell, and its column menu
+`T` or a space, `M/D/YYYY` or `D-Mon-YYYY`) in every non-empty cell, and its column menu
 lists only those columns.  A range already in force stays in the bar, so it can
 be changed or removed.
 

@@ -2026,8 +2026,20 @@ function biClosePanels(keep) {
 // numeric column detection, and the graph panel's isNumericVal delegates to it.
 [% PROCESS "web/en/layouts/parse_accounting.html.tt" %]
 
+// The one list of date texts the page reads: YYYY-MM-DD, M/D/YYYY (or D/M/YYYY)
+// and D-Mon-YYYY.  The server reads the same three (Util::to_iso_date and
+// Util::date_text_key); t/date-reader.t fails if the two lists differ.  Every
+// place in this script that asks "is this cell a date" calls biIsDateText.
+var BI_DATE_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+                       jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function biIsDateText(s) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(s)) return true;
+  var m = s.match(/^\d{1,2}-([A-Za-z]{3})-\d{4}$/);
+  return !!(m && BI_DATE_MONTHS[m[1].toLowerCase()]);
+}
+
 // Returns a YYYYMMDD integer sort key for recognised date strings, else null.
-// Handles YYYY-MM-DD (ISO) and M/D/YYYY or D/M/YYYY slash formats.
+// Handles YYYY-MM-DD (ISO), M/D/YYYY or D/M/YYYY slash formats and D-Mon-YYYY.
 // monthFirst: true = M/D/YYYY, false = D/M/YYYY.
 function biDateKey(s, monthFirst) {
   var m;
@@ -2038,6 +2050,10 @@ function biDateKey(s, monthFirst) {
     var p1 = +m[1], p2 = +m[2], yr = +m[3];
     return monthFirst ? yr * 10000 + p1 * 100 + p2
                       : yr * 10000 + p2 * 100 + p1;
+  }
+  m = s.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+  if (m && BI_DATE_MONTHS[m[2].toLowerCase()]) {
+    return +m[3] * 10000 + BI_DATE_MONTHS[m[2].toLowerCase()] * 100 + +m[1];
   }
   return null;
 }
@@ -2051,7 +2067,7 @@ function biValueComparator(values, asc) {
 
   // Detect date columns: every non-empty value must match a known date pattern.
   var isDate = nonEmpty.length > 0 && nonEmpty.every(function (v) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+    return biIsDateText(v);
   });
   var monthFirst = true;
   if (isDate) {
@@ -2217,8 +2233,7 @@ function biDetectColType(colName) {
     return r.cells[colIdx] ? r.cells[colIdx].textContent.trim() : '';
   }).filter(function (v) { return v !== ''; });
   if (vals.length === 0) return 'string';
-  var dateRE  = /^\d{4}-\d{2}-\d{2}$|^\d{1,2}\/\d{1,2}\/\d{4}$|^\d{1,2}-[A-Za-z]{3}-\d{4}$/;
-  var dateCnt = vals.filter(function (v) { return dateRE.test(v); }).length;
+  var dateCnt = vals.filter(biIsDateText).length;
   if (dateCnt / vals.length >= 0.7) return 'date';
   var numCnt  = vals.filter(function (v) { return !isNaN(parseAccounting(v)); }).length;
   if (numCnt / vals.length >= 0.7) return 'numeric';
@@ -2302,7 +2317,7 @@ function biDetectColType(colName) {
         return r.cells[i + SEL] ? r.cells[i + SEL].textContent.trim() : '';
       }).filter(function (v) { return v !== ''; });
       var isDate = vals.length > 0 && vals.every(function (v) {
-        return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+        return biIsDateText(v);
       });
       var numeric = !isDate && vals.length > 0 && vals.every(function (v) {
         return !isNaN(parseAccounting(v));
@@ -3805,7 +3820,7 @@ function biDetectColType(colName) {
 
   // Returns true if v looks like a date (excluded from numeric Y axis).
   function isDateVal(v) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+    return biIsDateText(v);
   }
 
   // Returns true if v is plottable as a number (mirrors the server's strip logic).
@@ -3978,7 +3993,7 @@ function biDetectColType(colName) {
       if (vals.length === 0) return;
       // Exclude date-shaped columns.
       if (vals.every(function (v) {
-        return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+        return biIsDateText(v);
       })) return;
       // Only show columns whose non-empty values are all numeric.
       if (!vals.every(function (v) {
@@ -4050,7 +4065,7 @@ function biDetectColType(colName) {
       }).filter(function (v) { return v !== ''; });
       if (vals.length === 0) return;
       if (vals.every(function (v) {
-        return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+        return biIsDateText(v);
       })) return;
       if (!vals.every(function (v) { return !isNaN(parseAccounting(v)); })) return;
       var opt = document.createElement('option');
@@ -4118,7 +4133,7 @@ function biDetectColType(colName) {
       }).filter(function (v) { return v !== ''; });
       if (vals.length === 0) return;
       if (vals.every(function (v) {
-        return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+        return biIsDateText(v);
       })) return;
       if (!vals.every(function (v) { return !isNaN(parseAccounting(v)); })) return;
       var opt = document.createElement('option');
@@ -4254,7 +4269,7 @@ function biDetectColType(colName) {
       }).filter(function (v) { return v !== ''; });
       if (vals.length === 0) return;
       if (vals.every(function (v) {
-        return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+        return biIsDateText(v);
       })) return;
       if (!vals.every(function (v) { return v === '' || !isNaN(parseAccounting(v)); })) return;
       var optX = document.createElement('option');
@@ -4364,7 +4379,7 @@ function biDetectColType(colName) {
       }).filter(function (v) { return v !== ''; });
       if (vals.length === 0) return;
       if (vals.every(function (v) {
-        return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+        return biIsDateText(v);
       })) return;
       if (!vals.every(function (v) { return v === '' || !isNaN(parseAccounting(v)); })) return;
       var optBar = document.createElement('option');
@@ -4493,7 +4508,7 @@ function biDetectColType(colName) {
       }).filter(function (v) { return v !== ''; });
       if (vals.length === 0) return;
       if (vals.every(function (v) {
-        return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+        return biIsDateText(v);
       })) return;
       if (!vals.every(function (v) { return v === '' || !isNaN(parseAccounting(v)); })) return;
       var opt = document.createElement('option');
@@ -4561,7 +4576,7 @@ function biDetectColType(colName) {
   }
 
   function isDate(v) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+    return biIsDateText(v);
   }
 
   // A cloud of a number column would be a cloud of "1", "2" and "3", so only
@@ -4974,7 +4989,7 @@ function biDetectColType(colName) {
 
   // --- Colour-coding controls ---
   function isMapDateVal(v) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(v);
+    return biIsDateText(v);
   }
 
   function buildColorSelect() {

@@ -1787,18 +1787,13 @@ sub _is_iso_date {
 	return Database::BI::Util::is_iso_date($_[0]);
 }
 
-# Convert M/D/YYYY or YYYY-MM-DD to YYYY-MM-DD; returns undef for other formats.
-# A value that is already ISO is returned unchanged, including its time part: a
-# timestamp cell is the caller's to compare, not this sub's to truncate.
+# Convert M/D/YYYY, D-Mon-YYYY or YYYY-MM-DD to YYYY-MM-DD; returns undef for
+# other formats.  A value that is already ISO is returned unchanged, including
+# its time part: a timestamp cell is the caller's to compare, not this sub's to
+# truncate.  The reading is Util::to_iso_date, the one every date reader shares.
 sub _to_iso_date {
-	my ($v) = @_;
-	return unless defined $v;
-	return $v if _is_iso_date($v);
-	# [0-9], not \d: \d takes other scripts' digits, which sprintf reads as 0
-	if (my ($m, $d, $y) = $v =~ m{\A([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})\z}) {
-		return sprintf '%04d-%02d-%02d', $y, $m, $d;
-	}
-	return;
+	my $iso = Database::BI::Util::to_iso_date($_[0]);
+	return defined $iso ? $iso : ();
 }
 
 # _time_columns(\@columns, \@records) -> \@names
@@ -3438,20 +3433,14 @@ sub _sort_records ($rows, $column, $dir) {
 	my @filled = grep { length } @text;
 
 	my $key_of;	# cell text -> number; text sorts when there is none
-	if (@filled && !(grep { !m{\A(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\z} } @filled)) {
+	if (@filled && !(grep { !defined Database::BI::Util::date_text_key($_, 1) } @filled)) {
 		my $month_first = 1;
 		for (@filled) {
 			my ($p1, $p2) = m{\A(\d{1,2})/(\d{1,2})/} or next;
 			if ($p1 > 12) { $month_first = 0; last }
 			if ($p2 > 12) { last }
 		}
-		$key_of = sub ($v) {
-			return $1 * 10_000 + $2 * 100 + $3 if $v =~ /\A(\d{4})-(\d{2})-(\d{2})\z/;
-			if ($v =~ m{\A(\d{1,2})/(\d{1,2})/(\d{4})\z}) {
-				return $month_first ? $3 * 10_000 + $1 * 100 + $2 : $3 * 10_000 + $2 * 100 + $1;
-			}
-			return $NO_NUMBER;
-		};
+		$key_of = sub ($v) { Database::BI::Util::date_text_key($v, $month_first) // $NO_NUMBER };
 	} elsif (@filled && !(grep { !defined Database::BI::Util::parse_number($_) } @filled)) {
 		$key_of = sub ($v) { Database::BI::Util::parse_number($v) // $NO_NUMBER };
 	}

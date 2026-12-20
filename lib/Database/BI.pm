@@ -32,10 +32,6 @@ use version; our $VERSION = version->declare('0.028.0');
 #	SQLite extracts.
 #
 # Technical debt:
-# TODO: One date reader.  _is_iso_date, _to_iso_date, _date_key,
-#	_time_columns, Calc::date_normalise and the browser's biDetectColType
-#	each recognise dates differently (the browser takes DD-Mon-YYYY, the
-#	server's filter does not).  Share one definition.
 # TODO: Move dashboard.html.tt's inline script into static files (allowed by
 #	script-src 'self') so it can be unit-tested, not only run in Playwright.
 # TODO: Loading Dashboard.pm during the compile phase runs Sub::Protected's
@@ -1554,7 +1550,7 @@ it into frozen dates.
 
 The table page offers Time range in its filter bar only when one of the columns
 on the page holds dates or date-times (C<YYYY-MM-DD>, the same with a time after
-C<T> or a space, or C<M/D/YYYY>) in every non-empty cell, and its column menu
+C<T> or a space, C<M/D/YYYY> or C<D-Mon-YYYY>) in every non-empty cell, and its column menu
 lists only those columns.  A range already in force stays in the bar, so it can
 be changed or removed.
 

@@ -11,7 +11,7 @@ our $VERSION = '0.028.0';
 use Mojo::JSON qw(from_json);
 use Readonly;
 use Scalar::Util qw(blessed looks_like_number);
-use Database::BI::Util qw(iso_datetime is_iso_date date_key parse_number);
+use Database::BI::Util qw(iso_datetime is_iso_date date_key to_iso_date parse_number);
 
 use overload '""' => sub { $_[0]{spec} }, fallback => 1;
 
@@ -224,13 +224,11 @@ sub in_values {
 }
 
 # The comparable form of a cell in a date filter: an ISO cell keyed as it is,
-# a M/D/YYYY cell rewritten as ISO first, and anything else as itself.
+# a M/D/YYYY or D-Mon-YYYY cell rewritten as ISO first, and anything else as itself.
 sub _cell_date_key {
 	my ($cell, $precision) = @_;
-	my @part = iso_datetime($cell);
-	if (!@part && defined $cell && $cell =~ m{\A(\d{1,2})/(\d{1,2})/(\d{4})\z}) {
-		@part = iso_datetime(sprintf '%04d-%02d-%02d', $3, $1, $2);
-	}
+	my $iso = to_iso_date($cell);
+	my @part = defined $iso ? iso_datetime($iso) : ();
 	return $cell unless @part;
 	my ($day, $hour, $min, $sec) = @part;
 	return $day if $precision < $SECOND_PRECISION;

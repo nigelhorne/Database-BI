@@ -10,7 +10,7 @@ use Readonly;
 use POSIX ();
 use Carp qw(croak);
 
-our @EXPORT_OK = qw( urlencode parse_number iso_datetime is_iso_date date_key minute_stamp iso8601_utc
+our @EXPORT_OK = qw( urlencode parse_number iso_datetime is_iso_date date_key to_iso_date date_text_key minute_stamp iso8601_utc
 	parse_zone zone_wall frame_epoch local_epoch local_wall data_windows );
 
 # A list rather than any three capitals, or 'SKU 100' would be read as 100.
@@ -307,6 +307,60 @@ sub date_key {
 	return sprintf '%sT%s:%s:%s', $day, $hour // '00', $min // '00', $sec // '00';
 }
 
+# The three-letter month names of a D-Mon-YYYY date (15-Jan-2026).
+Readonly my %MONTH_OF => (
+	jan => 1, feb => 2, mar => 3, apr => 4,  may => 5,  jun => 6,
+	jul => 7, aug => 8, sep => 9, oct => 10, nov => 11, dec => 12,
+);
+
+# to_iso_date($value) -> 'YYYY-MM-DD...' | undef
+#
+# The one reading of a date that is written some other way.  Everything the
+# table sorts, the filters compare and the Time range offers goes through this
+# and iso_datetime, and the browser's biIsDateText accepts the same shapes:
+# t/date-reader.t checks the two lists are the same.  An ISO date or timestamp
+# is returned as written (its time is the caller's to keep); M/D/YYYY and
+# D-Mon-YYYY become YYYY-MM-DD.  Anything else, and undef, is undef.  [0-9], not
+# \d: \d takes other scripts' digits, which sprintf reads as 0.  A day or month
+# that cannot exist is not refused here, as iso_datetime does not (the callers
+# that need a real day check it).  An unknown month name is not a date.
+sub to_iso_date {
+	my ($v) = @_;
+	return undef unless defined $v && !ref $v;
+	return $v if is_iso_date($v);
+	if (my ($m, $d, $y) = $v =~ m{\A([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})\z}) {
+		return sprintf '%04d-%02d-%02d', $y, $m, $d;
+	}
+	if (my ($d, $name, $y) = $v =~ m{\A([0-9]{1,2})-([A-Za-z]{3})-([0-9]{4})\z}) {
+		my $m = $MONTH_OF{lc $name} or return undef;
+		return sprintf '%04d-%02d-%02d', $y, $m, $d;
+	}
+	return undef;
+}
+
+# date_text_key($value, $month_first) -> YYYYMMDD number | undef
+#
+# A date as written in a cell (YYYY-MM-DD, M/D/YYYY or D/M/YYYY by
+# $month_first, D-Mon-YYYY) as a number that sorts in time order.  This is the
+# server's copy of the browser's biDateKey, which the table's header sort uses:
+# change one, change the other.  A timestamp is not a date text here (the
+# table's sort has never taken one), so it is undef.
+sub date_text_key {
+	my ($v, $month_first) = @_;
+	return undef unless defined $v && !ref $v;
+	if (my ($y, $m, $d) = $v =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/) {
+		return $y * 10_000 + $m * 100 + $d;
+	}
+	if (my ($p1, $p2, $y) = $v =~ m{\A([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})\z}) {
+		return $month_first ? $y * 10_000 + $p1 * 100 + $p2 : $y * 10_000 + $p2 * 100 + $p1;
+	}
+	if (my ($d, $name, $y) = $v =~ m{\A([0-9]{1,2})-([A-Za-z]{3})-([0-9]{4})\z}) {
+		my $m = $MONTH_OF{lc $name} or return undef;
+		return $y * 10_000 + $m * 100 + $d;
+	}
+	return undef;
+}
+
 # minute_stamp(@tm) -> 'YYYY-MM-DD HH:MM'
 # iso8601_utc($epoch) -> 'YYYY-MM-DDTHH:MM:SSZ'
 #
@@ -529,6 +583,49 @@ A date or timestamp as a key that sorts as text in time order.
 =head4 OUTPUT
 
 The key, or undef when C<iso_datetime> does not read C<$value>.
+
+=head2 to_iso_date
+
+The one reading of a date written some other way than ISO.
+
+    to_iso_date('2026-11-06T09:15');   # '2026-11-06T09:15' (as written)
+    to_iso_date('5/2/2026');           # '2026-05-02' (month first)
+    to_iso_date('15-Jan-2026');        # '2026-01-15'
+    to_iso_date('Jan 15');             # undef
+
+The filters, the Time range and the table's sort read cells through this, and
+the browser's C<biIsDateText> accepts the same three shapes.  A day or month
+that cannot exist is not refused.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+    $value: scalar, optional
+
+=head4 OUTPUT
+
+The ISO text, or undef.
+
+=head2 date_text_key
+
+A date as a cell writes it, as a number that sorts in time order.
+
+    date_text_key('15-Jan-2026', 1);   # 20260115
+    date_text_key('3/4/2026', 1);      # 20260304
+    date_text_key('3/4/2026', 0);      # 20260403
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+    $value:       scalar, optional
+    $month_first: boolean; reads a slash date as M/D/YYYY, else D/M/YYYY
+
+=head4 OUTPUT
+
+YYYYMMDD as a number, or undef when the text is not YYYY-MM-DD, a slash date or
+D-Mon-YYYY.
 
 =head2 parse_zone
 
