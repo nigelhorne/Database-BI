@@ -10832,14 +10832,12 @@ sub croak_rethrow {
 		is canvas_doc($tm, $id)->{visuals}[2]{title}, 'Again', 'a good card is appended';
 	};
 
-	subtest 'analyses_delete_visual -- only a text card, and the layout follows' => sub {
+	subtest 'analyses_delete_visual -- any card, and the layout follows' => sub {
 		my ($tm, undef, $id) = canvas_app();
 		$tm->patch_ok("/api/analyses/$id" => json => {
 			layout    => [ { visual => 0, x => 1, y => 1, w => 6, h => 1 }, { visual => 1, x => 7, y => 1, w => 6, h => 1 } ],
 			bookmarks => [ { name => 'b', state => 'cv=1&cf=region:eq:North' } ],
 		})->status_is(200);
-		$tm->delete_ok("/api/analyses/$id/visuals/0")->status_is($KX{bad})
-			->json_is('/error', 'Only a text card can be removed');
 		$tm->delete_ok("/api/analyses/$id/visuals/7")->status_is($KX{not_found})->json_is('/error', 'No visual at index 7');
 		$tm->delete_ok("/api/analyses/$id/visuals/x")->status_is($KX{bad});
 		$tm->delete_ok("/api/analyses/$KX{missing}/visuals/1")->status_is($KX{not_found});

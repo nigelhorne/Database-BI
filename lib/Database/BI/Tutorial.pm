@@ -900,7 +900,7 @@ my @CHAPTERS = (
 			'Click Open canvas. The current table or chart is the first card.',
 			'Click Add visual... to add another view from a data file.',
 			'In that panel, choose the Aggregate a chart works out: Sum, Average, Median, Std dev, or a percentile.',
-			'Drag a card by its header to move it. Use the Size menu to change its width and height.',
+			'Drag a card by its header to move it. Use the Size menu to change its width and height. Click Remove in its header to take a card off the canvas; run the recipe again to put it back.',
 			'Click Add text to put a title or an explanation on the canvas. The next chapter shows how.',
 			'To show only a recent window on every card, choose a Time range and its column above the cards. Then click Apply range.',
 			'Click Edit cross-row in a card header to see that card\'s cross-row columns, and to change or remove one.',
@@ -938,7 +938,7 @@ my @CHAPTERS = (
 			'Use the Size menu in the header to make the card narrower, or to make it taller.',
 			'To change the words or the look, double-click the text. You can also click Edit text in the header.',
 			'Change what you want and click Save text. The card shows each change as you make it, and Cancel puts it back.',
-			'To remove the card, double-click the text, click Remove card and confirm.',
+			'To remove the card, click Remove in its header and confirm. Any card can be removed this way, not only text.',
 		],
 		tip   => 'Text is shown exactly as you type it, so HTML tags and Markdown appear as ordinary characters. A web address that starts with http:// or https:// becomes a link, which opens in a new tab. A filter never changes a text card, because a text card reads no data.',
 		table => {
@@ -1425,7 +1425,7 @@ my @FAQ = (
 	},
 	{
 		question => 'Undo did not bring back my text card.',
-		answer   => 'Undo and Redo step through filters and other page state. They do not undo a change to a card, so a removed text card has to be added again.',
+		answer   => 'Undo and Redo step through filters and other page state. They do not undo a change to a card, so a removed card has to be added again.',
 	},
 	{
 		question => 'Can I open a MariaDB or MySQL database?',

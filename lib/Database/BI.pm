@@ -308,8 +308,9 @@ saved with the canvas, so a card put in row 4 stays in row 4 rather than
 being packed up the page.  B<Add text> in the toolbar adds a card of plain
 text, for a title, an explanation or a credit (a web address in it is a link), with a font, a size in points, colours and
 an alignment of its own; it can hide its frame and header until it is pointed
-at, and a row holding only one-row text cards is as tall as its text.  Double-click the text, or use B<Edit text>, to change it or
-to remove the card.  B<Add current view> in the toolbar appends another
+at, and a row holding only one-row text cards is as tall as its text.  Double-click the text, or use B<Edit text>, to change it.  B<Remove> in any
+card's header takes that card off the canvas (the cards after it move up), so a
+saved picture is smaller; run the recipe again to bring it back.  B<Add current view> in the toolbar appends another
 table, chart or map without leaving the canvas, and a status region announces
 the card and the new visual count; when the card's script has drawn it, the
 region says the chart or map has finished drawing, and if D3 or Leaflet could

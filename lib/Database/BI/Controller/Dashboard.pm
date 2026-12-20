@@ -227,7 +227,6 @@ Readonly my %MESSAGES => (
 	error_recipe_spec           => '%s is not a spec: it starts table:, path:, url:, redis: or mariadb:',
 	error_text_card_columns     => 'A text card has no columns to change',
 	error_text_card_no_data     => 'A text card has no data to download',
-	error_visual_not_text       => 'Only a text card can be removed',
 	error_param_range           => "Parameter '%s' is out of range (min %s, max %s)",
 	error_param_type            => "Parameter '%s' must be a number",
 	error_map_source            => 'A map needs loc=<column> to geocode, or both lat= and lon= coordinate columns',
@@ -8760,12 +8759,13 @@ absent, so it is still served.
                                        201 { visual, html, head, title, ... }, 400, 404, 422
   PATCH  /api/analyses/:id/visuals/:visual  <- { encode, cross_row, query }; 200, 400, 404, 422
                                        a text card takes { options } instead
-  DELETE /api/analyses/:id/visuals/:visual  -> 200 { deleted: 1 }; 400 unless a text card, 404
+  DELETE /api/analyses/:id/visuals/:visual  -> 200 { deleted: 1 }; 400, 404
 
 A C<text> card reads no data.  Its C<options> are C<text> (required), C<font>,
 C<size> (points), C<colour> and C<background> (C<#rrggbb>; absent follows the
 theme), C<align>, C<bold>, C<italic> and C<plain> (hide the frame and header
-until the card is pointed at).  Only a text card can be removed.
+until the card is pointed at).  Any card can be removed; the cards after it
+move up one place, and a bookmark that named it forgets it.
 
 PATCH checks only the keys it is given.  Every write answers 503 with
 C<error_analysis_storage> when the model store is not writable, and then nothing

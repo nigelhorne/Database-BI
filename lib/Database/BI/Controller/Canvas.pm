@@ -678,7 +678,7 @@ sub analyses_update_visual ($self) {
 	);
 }
 
-# DELETE /api/analyses/:id/visuals/:visual  (remove a text card)
+# DELETE /api/analyses/:id/visuals/:visual  (remove a card of any kind)
 #
 # A visual's index is its identity in the layout and in a cross-filter's cv=, so
 # everything that names a later card moves down by one with it.  The page reloads
@@ -700,8 +700,6 @@ sub analyses_delete_visual ($self) {
 	$index += 0;
 	return $self->render(json => { error => "No visual at index $index" }, status => 404)
 		unless $index < scalar @{ $a->{visuals} // [] };
-	return $self->render(json => { error => Database::BI::Controller::Dashboard::_message_text('error_visual_not_text') }, status => 400)
-		unless ($a->{visuals}[$index]{kind} // '') eq 'text';
 
 	$a->{visuals} = [ @{ $a->{visuals} }[ grep { $_ != $index } 0 .. $#{ $a->{visuals} } ] ];
 
@@ -729,9 +727,7 @@ sub analyses_delete_visual ($self) {
 # _shift_card_param($search, $removed) -> $search
 #
 # A saved query string with its cv= moved down if the card it names came after
-# the one removed.  The canvas never makes a text card a cross-filter's source,
-# but a bookmark is stored as PATCHed, so a cv= naming the removed card is
-# dropped: kept, it would name the card that moved into its place.  A cv= of
+# the one removed.  A cv= naming the removed card is dropped: kept, it would name the card that moved into its place.  A cv= of
 # more than nine digits names no card (_cross_filter_source), so it is left
 # as it is: arithmetic on it came back as cv=1e+20.  A search or index that is
 # not one is returned unchanged.

@@ -3326,9 +3326,6 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		message_ok(Dashboard => 'error_text_card_colour', $text_error->(text => 'x', colour => 'red'));
 		message_ok(Dashboard => 'error_text_card_align', $text_error->(text => 'x', align => 'up'));
 
-		$tm->delete_ok("/api/analyses/$id/visuals/0")->status_is(400);
-		message_ok(Dashboard => 'error_visual_not_text', $tm->tx->res->json->{error});
-
 		$tm->post_ok("/api/analyses/$id/visuals" => json => { kind => 'text', options => { text => 'x' } })->status_is(201);
 		my $text_at = $tm->tx->res->json->{visual};
 		$tm->patch_ok("/api/analyses/$id/visuals/$text_at" => json => {})->status_is(400);
