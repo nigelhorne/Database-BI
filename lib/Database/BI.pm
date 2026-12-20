@@ -4039,8 +4039,8 @@ sub startup ($self) {
 	$r->get('/bar')->to('Charts#bar_view');
 	$r->get('/folder')->to('Dashboard#folder_view');
 	$r->get('/tables')->to('Dashboard#tables_view');
-	$r->get('/pivot')->to('Dashboard#pivot_view');
-	$r->get('/stats')->to('Dashboard#stats_view');
+	$r->get('/pivot')->to('Charts#pivot_view');
+	$r->get('/stats')->to('Charts#stats_view');
 	$r->post('/calc/save')    ->to('Models#calc_save');
 	$r->post('/calc/delete')  ->to('Models#calc_delete');
 	$r->get('/calc/list')     ->to('Models#calc_list');
@@ -4071,7 +4071,7 @@ sub startup ($self) {
 	$r->get('/map')           ->to('Geo#map_view');
 	$r->get('/line')          ->to('Charts#graph_view');	# alias for /graph
 	$r->post('/api/ask')       ->to('Dashboard#ask_api');
-	$r->get('/insights')      ->to('Dashboard#insights_view');
+	$r->get('/insights')      ->to('Charts#insights_view');
 	$r->post('/api/summary')  ->to('Dashboard#summary_api');
 
 	# Saved analyses
