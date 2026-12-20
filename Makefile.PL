@@ -108,6 +108,9 @@ WriteMakefile(
 		}, prereqs => {
 			runtime => {
 				recommends => {
+					# AmberDB tables (Database::Abstraction 0.59 reads them, with DB_File):
+					# a table shows its fields as field1, field2 ...; t/amberdb.t skips without it.
+					'AmberDB' => 0,
 					# Geocoding a dataset's location column (Phase 6.2).  Loaded with a
 					# runtime require, never a hard prerequisite: 0.46 added
 					# valid_location() and 0.47 added geocode_many(), 0.48 added the

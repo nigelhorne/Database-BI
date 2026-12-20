@@ -57,6 +57,7 @@ requires 'URI';   # _is_safe_url's early check of an import URL
 requires 'Unicode::Normalize';   # Dashboard.pm's table sort folds accents (core)
 requires 'XML::Simple';   # DMARC-style XML documents (DataSource::_xml_table); D::A reads XML with it too
 requires 'version', '0.77';
+recommends 'AmberDB';   # AmberDB tables; D::A 0.59 and DB_File read them
 recommends 'DBD::MariaDB';
 recommends 'Geo::Coder::Free', '0.48';
 recommends 'Geo::Coder::List', '0.39';

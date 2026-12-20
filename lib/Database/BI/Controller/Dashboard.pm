@@ -6348,6 +6348,10 @@ sub open_file ($self) {
 		);
 	}
 
+	# host:path and user@host:path name a file on another computer, or here when
+	# the host is this computer; both then go the way their plain form does.
+	$file_path = Database::BI::Model::DataSource::host_path($file_path);
+
 	# Remote path /../hostname/dir/file.ext: delegate opening to _open_spec
 	# and render the dashboard directly, bypassing the realpath/local-file path.
 	if ($file_path =~ m{\A/\.\./}) {

@@ -587,6 +587,18 @@ sub new {
 
 	# For remote files (host is set), the directory is on the remote host and
 	# cannot be stat()d locally.  Only check local existence when no host is given.
+	# "host:path" and "user@host:path" are a directory on that computer, as in
+	# Database::Abstraction 0.59: this computer's own name means the folder here.
+	if (!defined $args->{host} && !-d $args->{directory}) {
+		if (my ($rhost, $rpath) = split_remote($args->{directory})) {
+			$args = { %{$args} };
+			if (_is_local_host($rhost)) {
+				$args->{directory} = $rpath;
+			} else {
+				@{$args}{qw(host directory)} = ($rhost, $rpath);
+			}
+		}
+	}
 	croak _fmt('error_directory_missing', $args->{directory})
 		unless defined $args->{host} || -d $args->{directory};
 
@@ -961,6 +973,45 @@ sub _best_id_column {
 	return $fields->[$best];
 }
 
+# _amber_columns( $file ) -> \@columns | undef
+# An AmberDB simple-mode table is a Berkeley DB Hash file whose record values
+# begin with "\0ABR" and which has no header.  Returns ('entry', 'field1' ..
+# 'fieldN'), N being the most fields any record has, the names Database::
+# Abstraction 0.59 gives them; undef when the file is not such a table or
+# AmberDB is not installed.
+sub _amber_columns {
+	my ($file) = @_;
+
+	local ($@, $!);
+	my $names = eval {
+		require DB_File;
+		require Fcntl;
+		my %bdb;
+		my $obj = tie %bdb, 'DB_File', $file, Fcntl::O_RDONLY(), 0644, do { no warnings 'once'; $DB_File::DB_HASH }
+			or return;
+		undef $obj;
+		my ($k) = each %bdb;
+		my $amber = defined($k) && substr($bdb{$k} // '', 0, 4) eq "\0ABR";
+		untie %bdb;
+		return unless $amber;
+
+		require AmberDB;
+		my ($vol, $dir, $base) = File::Spec->splitpath($file);
+		$base =~ s/\.db\z//;
+		my $adb = AmberDB->new(
+			path => { dbase_dir => File::Spec->catpath($vol, $dir, '') },
+			cfg  => { use_simple => 1, no_backup => 1, user => 'Database::BI' },
+		);
+		my $most = 0;
+		for my $rec ($adb->read_all($base)) {
+			next unless ref($rec) eq 'ARRAY' && defined $rec->[0];
+			$most = $#{$rec} if $#{$rec} > $most;
+		}
+		return ['entry', map { "field$_" } 1 .. $most];
+	};
+	return $names;
+}
+
 # _detect_file_info( $dir, $table ) -> \%info
 #
 # Peek at the first header line of a CSV, TSV or PSV file and return a hashref:
@@ -1261,8 +1312,11 @@ sub _detect_file_info :Protected {
 				1;
 			};
 			if ($opens) {
+				# An AmberDB table has no header: Database::Abstraction (0.59)
+				# names its fields field1, field2 ..., so list those.
+				my $amber = _amber_columns($non_sqlite_db);
 				return {
-					columns   => ['entry', 'value'],
+					columns   => $amber || ['entry', 'value'],
 					id        => 'entry',
 					file_size => $fsize,
 				};
@@ -2514,8 +2568,110 @@ sub split_path {
 	# A NUL or a newline cannot be in a Windows file name, and stat on one warns
 	# there ("Invalid \0 character in pathname", "filename containing newline").
 	return ($path, undef) if CORE::index($path, "\0") < 0 && do { no warnings 'newline'; -e $path };
-	return ($1, $2) if $path =~ /\A(.+)#([^#\n]+)\z/s;
-	return ($path, undef);
+	return (host_path($1), $2) if $path =~ /\A(.+)#([^#\n]+)\z/s;
+	return (host_path($path), undef);
+}
+
+=head2 split_remote
+
+  my ($host, $dir) = Database::BI::Model::DataSource::split_remote('web1:/srv/data');
+  # ('web1', '/srv/data')
+
+Splits C<host:path> or C<user@host:path>, the shorthand Database::Abstraction
+0.59 reads as a directory on another computer.  Returns the empty list for
+anything else: a folder that exists here is never split, a path that does not
+start with C</> is not (so C<c:foo> and C<http://...> are left alone), and
+neither is anything on Windows or Cygwin, where a drive letter looks the same.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+    $text   SCALAR   a directory
+
+=head4 OUTPUT
+
+    ($host, $path)   or the empty list
+
+=head3 MESSAGES
+
+None.
+
+=head3 FORMAL SPECIFICATION
+
+  split_remote == lambda t .
+    if windows \/ isdir(t) then ()
+    else if t = h ++ ":" ++ p /\ p starts with "/" /\ p does not start with "//"
+      then (h, p) else ()
+
+=cut
+
+sub split_remote {
+	my ($text) = @_;
+	return () unless defined $text && !ref $text;
+	return () if $^O eq 'MSWin32' || $^O eq 'cygwin';
+	return () if CORE::index($text, "\0") >= 0 || do { no warnings 'newline'; -d $text };
+	return ($1, $2)
+		if $text =~ m{\A((?:[a-zA-Z0-9][a-zA-Z0-9._-]*\@)?[a-zA-Z0-9][a-zA-Z0-9._-]*):(/(?!/)[^\n]*)\z};
+	return ();
+}
+
+=head2 host_path
+
+  my $path = Database::BI::Model::DataSource::host_path('web1:/srv/data/a.csv');
+  # '/../web1/srv/data/a.csv'
+
+Puts a C<host:path> file in the form the rest of the program already reads for
+a file on another computer (C</../host/dir/file>).  When the host is this
+computer (C<localhost>, a loopback address or its own name) the plain path is
+returned, so every check that applies to a local file applies to it.  Anything
+that is not C<host:path>, or names a file that exists here, comes back as it
+was.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+    $path   SCALAR   what follows "path:" in a spec
+
+=head4 OUTPUT
+
+    SCALAR   the path, rewritten when it is host:path
+
+=head3 MESSAGES
+
+None.
+
+=head3 FORMAL SPECIFICATION
+
+  host_path == lambda p .
+    if exists(p) \/ split_remote(p) = () then p
+    else let (h, d) = split_remote(p) in
+      if local(h) then d else "/../" ++ h ++ d
+
+=cut
+
+sub host_path {
+	my ($path) = @_;
+	return $path unless defined $path && !ref $path;
+	return $path if CORE::index($path, "\0") < 0 && do { no warnings 'newline'; -e $path };
+	my ($host, $dir) = split_remote($path) or return $path;
+	return $dir if _is_local_host($host);
+	return "/../$host$dir";
+}
+
+# _is_local_host($host) -> $bool: localhost, a loopback address or this
+# computer's own name, with or without a user@ prefix.
+sub _is_local_host {
+	my ($host) = @_;
+	(my $bare = lc $host) =~ s/\A[^@]*@//;
+	return 1 if $bare =~ /\A(?:localhost|127\.0\.0\.1|::1)\z/;
+	require Sys::Hostname;
+	my $me = lc Sys::Hostname::hostname();
+	return 1 if $bare eq $me;
+	(my $me_short = $me) =~ s/\..*//;
+	(my $bare_short = $bare) =~ s/\..*//;
+	return $bare_short eq $me_short;
 }
 
 =head2 json_lists

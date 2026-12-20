@@ -418,6 +418,9 @@ perl Makefile.PL
                                        a file whose own name has a # is that file
     /../hostname/dir/file.csv          remote file via SFTP (hostname: A-Z a-z 0-9 . _ -,
                                        starting with a letter or digit, optionally user@)
+    hostname:/dir/file.csv             the same, written host:path (or user@host:path);
+                                       not on Windows; this computer's own name,
+                                       localhost or 127.0.0.1 means the file here
     redis:tablename|redis://host:port  Redis hash store (requires Redis module)
     mariadb:server/table               a table on a server in mariadb_servers
     mariadb:server                     lists that server's tables

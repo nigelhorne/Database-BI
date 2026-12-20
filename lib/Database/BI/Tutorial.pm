@@ -60,7 +60,7 @@ my @CHAPTERS = (
 			'Click the card. The file opens as a table: a grid of rows and columns, like a spreadsheet.',
 			'You can also drop a file from your computer onto the page. The program opens it at once.',
 		],
-		tip   => 'The program reads CSV, TSV, PSV, XLSX, XML, JSON, SQLite and Berkeley DB files. Start with a CSV file if you can. If no cards appear, the data folder is empty: drop a file on the page. An Excel file with several sheets shows one card for each sheet.',
+		tip   => 'The program reads CSV, TSV, PSV, XLSX, XML, JSON, SQLite and Berkeley DB files, including AmberDB tables. Start with a CSV file if you can. If no cards appear, the data folder is empty: drop a file on the page. An Excel file with several sheets shows one card for each sheet.',
 		try   => { href => '/', label => 'Open the home page' },
 		routes => [ '/' ],
 	},
@@ -133,6 +133,8 @@ my @CHAPTERS = (
 		steps => [
 			'In the path box, type /../hostname/folder/file.csv where hostname is the server name.',
 			'To connect as a specific user, type /../user@hostname/folder/file.csv instead.',
+			'You can also write it as hostname:/folder/file.csv, or user@hostname:/folder/file.csv. This works on Linux and Mac, not on Windows.',
+			'If hostname is this computer, such as localhost, the program opens the file here.',
 			'Click Open. The program downloads the file over SSH and shows it as a table.',
 			'The remote path also works in the Merge data panel and the column selector.',
 			'Files with unusual extensions such as .log are read and detected automatically.',
@@ -1383,7 +1385,7 @@ my @FAQ = (
 	},
 	{
 		question => 'The program will not open my file.',
-		answer   => 'Check the end of the file name. The program reads CSV, TSV, PSV, XLSX, XML, JSON, SQLite and Berkeley DB files.',
+		answer   => 'Check the end of the file name. The program reads CSV, TSV, PSV, XLSX, XML, JSON, SQLite and Berkeley DB files, including AmberDB tables.',
 	},
 	{
 		question => 'Accents and symbols look wrong in my file.',
@@ -1474,7 +1476,7 @@ my @FAQ = (
 
 my @GLOSSARY = (
 	{ term => 'Aggregate',   meaning => 'Work one number out of many, such as a sum, an average or a count.' },
-	{ term => 'Berkeley DB', meaning => 'A database file that ends in .db.' },
+	{ term => 'Berkeley DB', meaning => 'A database file that ends in .db. An AmberDB table is one of these. It has no column names, so its columns are called field1, field2 and so on.' },
 	{ term => 'Breadcrumb',  meaning => 'The row of links that shows each page between Home and this one.' },
 	{ term => 'Browser',     meaning => 'The program that shows web pages, for example Firefox or Chrome.' },
 	{ term => 'Bin',         meaning => 'One bar of a histogram: a range of values, such as 10 to 20.' },
