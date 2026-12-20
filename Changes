@@ -4,6 +4,11 @@ Revision history for Database-BI
 	[ Other ]
 	- Dashboard.pm is split by area into controllers of their own (charts,
 	  canvas, model stores, export and access, geo); the routes are unchanged.
+	- A filter (f=, cf=, h=, a canvas card's own) is read in one place,
+	  Database::BI::Filter, so every page reads it the same way.  A filter
+	  with no column or no operator, which never filtered anything, is now
+	  also left out of the canvas's cross-filter chip and no longer stops a
+	  chart's totals being worked out by the database.
 
 0.027.0	Thu Dec 17 09:10:20 AM EST 2026
 	[ Security ]

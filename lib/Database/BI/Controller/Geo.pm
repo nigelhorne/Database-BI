@@ -16,6 +16,7 @@ use Database::BI::I18N ();
 use Unicode::Normalize ();
 use Database::BI::Tutorial;
 use Database::BI::Util;
+use Database::BI::Filter ();
 use Mojo::File;
 use Mojo::JSON		qw(encode_json decode_json from_json to_json);
 use Mojo::Parameters;

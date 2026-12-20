@@ -16,6 +16,7 @@ use Database::BI::I18N ();
 use Unicode::Normalize ();
 use Database::BI::Tutorial;
 use Database::BI::Util;
+use Database::BI::Filter ();
 use Mojo::File;
 use Mojo::JSON		qw(encode_json decode_json from_json to_json);
 use Mojo::Parameters;
@@ -426,13 +427,6 @@ Readonly my @TIME_RANGES => (
 	{ name => 'last_year',     label => 'Last year',     year  => -1 },
 );
 Readonly my %TIME_RANGE => map { $_->{name} => $_ } @TIME_RANGES;
-
-# The operators an f= filter may name (_apply_filter_spec), as written: an
-# operator in capitals is refused with the rest, not read as another one.
-# differ (the Delta button) is the one whose value is another column's name:
-# f=a:differ:b keeps the rows where a and b do not hold identical text.
-Readonly my @FILTER_OPS => qw(eq ne contains starts lt le gt ge empty notempty between in differ);
-Readonly my %FILTER_OP  => map { $_ => 1 } @FILTER_OPS;
 
 # How many column names a refusal lists before it says how many more there are.
 Readonly my $FILTER_COLUMNS_LISTED => 20;
@@ -1054,20 +1048,19 @@ sub _crumb_spec_name_other {
 sub _crumb_view_suffix {
 	my ($q) = @_;
 	my @bits;
-	for my $spec (@{ $q->every_param('f') }) {
-		my ($col, $op, $val) = split /:/, $spec, 3;
-		next unless length($col // '') && length($op // '');
+	for my $f (Database::BI::Filter->parse_all(@{ $q->every_param('f') })) {
+		my ($col, $op, $val) = ($f->column, $f->op, $f->value);
 		next unless $col =~ $CRUMB_TEXT_RE;
 		# A list is JSON, which the crumb text pattern refuses: say how long it is.
 		if ($op eq 'in') {
-			my $n = () = _filter_in_values($val);
+			my $n = () = $f->in_list;
 			push @bits, "$col $CRUMB_OP{in} $n value" . ($n == 1 ? '' : 's');
 			next;
 		}
-		next if length($val // '') && $val !~ $CRUMB_TEXT_RE;
+		next if length($val) && $val !~ $CRUMB_TEXT_RE;
 		my $word = $CRUMB_OP{$op} // $op;
 		push @bits, ($op eq 'empty' || $op eq 'notempty')
-			? "$col $word" : "$col $word " . (($val // '') =~ s/:/ and /r);
+			? "$col $word" : "$col $word " . ($val =~ s/:/ and /r);
 	}
 	my $extra = @bits > 2 ? @bits - 2 : 0;
 	splice @bits, 2 if $extra;
@@ -1762,47 +1755,6 @@ sub _get_columns {
 	return ($id, sort keys %all);
 }
 
-# _apply_filter_spec($records, $spec) -> \@filtered_records
-#
-# Purpose: Apply one "col:op:val" filter to an arrayref of record hashrefs and
-#          return a new (possibly shorter) arrayref.  The original is not mutated.
-#          Value may contain colons: "col:op:val:with:colons" -- split limit 3
-#          puts everything after the second colon into $val.
-#          Unknown operators fall through to 1 (all rows pass) so new operators
-#          added in future do not break existing callers.
-# Entry:   $records is an arrayref of hashrefs; $spec is a colon-delimited string.
-# Exit:    Returns filtered arrayref (same reference if spec is invalid/unparseable).
-#
-# Domain Constraints (operator names):
-#   Operator names are CASE-SENSITIVE.  Only the exact lowercase forms below are
-#   recognised; an uppercase or mixed-case name (e.g. "EQ", "Lt") falls through
-#   to the default `1` branch and all rows pass unfiltered.
-#   Valid operators:
-#     String (value comparison is case-insensitive via lc()):
-#       eq, ne, contains, starts
-#     Numeric (Perl <, <=, >, >= coercion):
-#       lt (strict), le (inclusive), gt (strict), ge (inclusive)
-#     Unary (val is ignored):
-#       empty (cell eq ''), notempty (cell ne '')
-#     List (val = a JSON array of strings; compared as eq is):
-#       in -- lc(cell) is one of them; a val that is not such an array matches nothing
-#     Range (val = lo:hi, both ends included, whichever is written first;
-#       see _between_bounds for where a timestamp's colons leave it):
-#       between -- two numbers compare as numbers, two dates or timestamps
-#       as times (at the precision of the bounds), anything else as text,
-#       case-insensitively
-#   Boundary rules for numeric operators:
-#     le/ge include the boundary value; lt/gt exclude it.
-#   contains/starts with empty val ('') match every record (index always 0).
-#
-# Reduction: split(/:/, $spec, 3) always produces at least one defined element,
-# so "defined $col" is structurally guaranteed true and is removed.
-# "$_->{$col} // ''" replaces the equivalent ternary form.
-#
-# Optimisation: $lval = lc($val) is computed once before the grep.  Without this
-# precompute, every case-insensitive operator (eq, ne, contains, starts) would
-# call lc($val) O(N) times for N records -- a pure O(N) waste since $val is
-# constant within a single filter application.
 # _is_iso_date($value) -> bool
 #
 # Purpose: Report whether a filter value names a point in time rather than a
@@ -1814,7 +1766,7 @@ sub _get_columns {
 #          JSON APIs write.  A zone is applied when config time_zone is set
 #          (Util::iso_datetime).
 sub _is_iso_date {
-	return scalar(() = Database::BI::Util::iso_datetime($_[0])) ? 1 : 0;
+	return Database::BI::Util::is_iso_date($_[0]);
 }
 
 # Convert M/D/YYYY or YYYY-MM-DD to YYYY-MM-DD; returns undef for other formats.
@@ -1966,12 +1918,7 @@ sub _heatmap_triples ($totals, $x_col, $y_col, $x_labels, $y_labels) {
 #          is not date-shaped at all returns undef, and the caller keeps the
 #          raw cell instead.
 sub _date_key {
-	my ($value, $precision) = @_;
-	return undef unless defined $value;
-	my ($day, $hour, $min, $sec) = Database::BI::Util::iso_datetime($value);
-	return undef unless defined $day;
-	return $day if $precision < 19;
-	return sprintf '%sT%s:%s:%s', $day, $hour // '00', $min // '00', $sec // '00';
+	return Database::BI::Util::date_key(@_);
 }
 
 # ---------------------------------------------------------------------------
@@ -2197,16 +2144,14 @@ sub view_heading {
 		between => 'is between', in => 'is one of',
 	);
 	my @filters;
-	for my $spec (@{ $c->every_param('f') // [] }) {
-		my ($col, $op, $val) = split /:/, $spec, 3;
-		next unless defined $col && length $col && defined $op && $word{$op};
-		$val //= '';
+	for my $f (@{ _request_filters($c) }) {
+		my ($col, $op, $val) = ($f->column, $f->op, $f->value);
+		next unless $word{$op};
 		if ($op eq 'between') {
-			my ($lo, $hi) = _between_bounds($val);
+			my ($lo, $hi) = $f->bounds;
 			$val = defined $hi ? "$lo and $hi" : $val;
 		} elsif ($op eq 'in') {
-			my $list = eval { Mojo::JSON::decode_json($val) };
-			$val = join ', ', @$list if ref $list eq 'ARRAY';
+			$val = join ', ', $f->in_list;
 		}
 		push @filters, join ' ', $col, $word{$op}, ($op =~ /\A(?:empty|notempty)\z/ ? () : $val);
 	}
@@ -2223,14 +2168,15 @@ sub view_heading {
 
 # _filter_request($c) -> bool
 #
-# Purpose: Refuse an f= filter whose operator is not one _apply_filter_spec
-#          knows.  Until 0.021.0 such a filter kept every row, with nothing to
+# Purpose: Read the f= filters once, into Database::BI::Filter objects kept in
+#          stash _request_filters for _request_filters, and refuse one whose
+#          operator is not known.  Until 0.021.0 such a filter kept every row, with nothing to
 #          say it had done nothing (f=amount:GT:5, f=amount:gtx:5).  Registered
 #          as a before_dispatch hook in Database::BI::startup beside the time
 #          range's, so every route that reads f= refuses it the same way.
 # Entry:   $c -- the controller for the request.
 # Exit:    True when every filter names a known operator, or has no column or
-#          operator at all (such a spec has always been skipped); otherwise
+#          operator at all (such a spec is skipped everywhere); otherwise
 #          renders 400 (error_filter_op, which lists the operators) and
 #          returns false.
 # Notes:   A filter on a column the view does not have is refused later, once
@@ -2238,17 +2184,29 @@ sub view_heading {
 #          stored filters never come through here: they are ignored when stale,
 #          by design.
 sub _filter_request ($c) {
-	for my $spec (@{ $c->every_param('f') // [] }) {
-		my ($col, $op) = split /:/, $spec, 3;
-		next unless length($col // '') && defined $op && length $op;
-		next if $FILTER_OP{$op};
+	my @filters = Database::BI::Filter->parse_all(@{ $c->every_param('f') // [] });
+	$c->stash(_request_filters => \@filters);
+	for my $f (@filters) {
+		next if $f->known;
 		$c->render(
-			text   => sprintf(_message_text('error_filter_op'), $op, $spec, join(', ', @FILTER_OPS)),
+			text   => sprintf(_message_text('error_filter_op'), $f->op, $f->spec,
+				join(', ', Database::BI::Filter->operators)),
 			status => 400,
 		);
 		return 0;
 	}
 	return 1;
+}
+
+# _request_filters($self) -> \@filters
+#
+# Purpose: The request's f= filters as Database::BI::Filter objects, in order,
+#          without the malformed ones: the list _filter_request parsed, or,
+#          for a controller that never went through it (a test's), parsed now.
+sub _request_filters {
+	my ($self) = @_;
+	return $self->stash('_request_filters')
+		// [ Database::BI::Filter->parse_all(@{ $self->every_param('f') // [] }) ];
 }
 
 # _unknown_filter_column($self, \@columns, \%later) -> $message | undef
@@ -2275,14 +2233,10 @@ sub _unknown_filter_column {
 		return join(', ', @names[0 .. $FILTER_COLUMNS_LISTED - 1])
 			. sprintf(' and %d more', @names - $FILTER_COLUMNS_LISTED);
 	};
-	for my $spec (@{ $self->every_param('f') // [] }) {
-		my ($col, $op, $val) = split /:/, $spec, 3;
-		next unless length($col // '') && defined $op && length $op;
-		# A differ filter names a second column, in its value.
-		my @named = ($op eq 'differ') ? ($col, $val // '') : ($col);
-		my ($missing) = grep { !$known{$_} } @named;
+	for my $f (@{ _request_filters($self) }) {
+		my ($missing) = grep { !$known{$_} } $f->columns;
 		next unless defined $missing;
-		return sprintf(_message_text('error_filter_column'), $missing, $spec, $listed->());
+		return sprintf(_message_text('error_filter_column'), $missing, $f->spec, $listed->());
 	}
 	my $range = $self->stash('time_range');
 	if (ref $range eq 'HASH' && !$known{ $range->{col} // '' }) {
@@ -2292,149 +2246,28 @@ sub _unknown_filter_column {
 }
 
 # _filter_in_values($val) -> @strings
-#
-# The values an f=col:in:<val> filter lists: $val is a JSON array, and only its
-# plain scalars count (a null is the empty cell).  Anything else lists nothing,
-# so a damaged link matches no row rather than every row.
-sub _filter_in_values {
-	my ($val) = @_;
-	local $@;
-	my $list;
-	return () unless eval { $list = from_json($val // q{}); 1 };
-	return () unless ref($list) eq 'ARRAY';
-	return map { $_ // '' } grep { !ref } @{$list};
-}
-
 # _between_bounds($val) -> ($lo, $hi) | ()
-#
-# Purpose: Split a between value, "lo:hi", into its two bounds.  The
-#          separator is a colon, and a timestamp holds colons of its own, so
-#          the split is made where both sides read as dates or timestamps if
-#          there is such a place, and at the first colon otherwise.
-# Input:   $val - the filter value.
-# Output:  The two bounds, both non-empty, in the order written; the empty
-#          list when there is no colon or either side is empty.
-sub _between_bounds {
-	my ($val) = @_;
-	return () unless defined $val;
-	my @at;
-	my $pos = -1;
-	push @at, $pos while ($pos = index($val, ':', $pos + 1)) != -1;
-	return () unless @at;
-	for my $i (@at) {
-		my ($lo, $hi) = (substr($val, 0, $i), substr($val, $i + 1));
-		return ($lo, $hi) if _is_iso_date($lo) && _is_iso_date($hi);
-	}
-	my ($lo, $hi) = (substr($val, 0, $at[0]), substr($val, $at[0] + 1));
-	return () unless length $lo && length $hi;
-	return ($lo, $hi);
-}
-
 # _filter_date_key($cell, $precision) -> $key
 #
-# The comparable form of a cell in a date filter: what
-# _date_key(_to_iso_date($cell) // $cell, $precision) // $cell gives, read with
-# one pattern match instead of two.
-#
-# Premise 1: _to_iso_date returns an ISO cell unchanged, and _date_key then
-#            reads that same cell again.
-# Premise 2: reading a cell twice gives the same answer both times.
-# Conclusion: an ISO cell is read once and keyed at once.  Only a M/D/YYYY cell
-#             is rewritten first, and a cell that is neither is its own key.
-sub _filter_date_key {
-	my ($cell, $precision) = @_;
-	my @part = Database::BI::Util::iso_datetime($cell);
-	if (!@part && defined $cell && $cell =~ m{\A(\d{1,2})/(\d{1,2})/(\d{4})\z}) {
-		@part = Database::BI::Util::iso_datetime(sprintf '%04d-%02d-%02d', $3, $1, $2);
-	}
-	return $cell unless @part;
-	my ($day, $hour, $min, $sec) = @part;
-	return $day if $precision < 19;
-	return sprintf '%sT%s:%s:%s', $day, $hour // '00', $min // '00', $sec // '00';
-}
+# The filter's own readings, kept under these names for their callers: see
+# Database::BI::Filter, which holds them.
+sub _filter_in_values { return Database::BI::Filter::in_values(@_) }
+sub _between_bounds   { return Database::BI::Filter::between_bounds(@_) }
+sub _filter_date_key  { return Database::BI::Filter::_cell_date_key(@_) }
 
+# _apply_filter_spec($records, $spec) -> \@filtered_records
+#
+# Purpose: Apply one filter to an arrayref of record hashrefs.
+# Entry:   $records is an arrayref of hashrefs; $spec is a "col:op:val" string
+#          or a Database::BI::Filter (parsed once by the caller that applies
+#          it to many sets of rows).
+# Exit:    A new arrayref of the rows kept (every row for an unknown
+#          operator), or $records itself for a spec with no column or
+#          operator.  The rules are Database::BI::Filter's.
 sub _apply_filter_spec {
 	my ($records, $spec) = @_;
-	my ($col, $op, $val) = split /:/, $spec, 3;
-	return $records unless length($col // '') && defined $op && length $op;
-	$val //= '';
-	# differ: the value is a column name, and a row stays when its two cells do
-	# not hold identical text.  A row that lacks a column counts as empty there,
-	# which also keeps a locked SQL row from croaking on a key it does not have.
-	#
-	# Premise 1: a differ compares two cells as text and nothing else.
-	# Premise 2: the date, number, between and in set-up below is read only by
-	#            the other operators.
-	# Conclusion: a differ returns here, before paying for any of it.
-	if ($op eq 'differ') {
-		my $text = sub { exists $_[0]{ $_[1] } ? ($_[0]{ $_[1] } // '') : '' };
-		return [grep { $text->($_, $col) ne $text->($_, $val) } @{$records}];
-	}
-	my $lval = lc $val;	# precompute once; avoids O(N) redundant lc() inside grep
-	my $between = $op eq 'between';
-	my ($lo, $hi) = $between ? _between_bounds($val) : ();
-	# A between is about times only when both its bounds are.
-	my $is_date = $between
-		? (defined $lo && _is_iso_date($lo) && _is_iso_date($hi))
-		: _is_iso_date($val);
-	# Compare at the precision the bound names: a bound with a time in it asks
-	# about the second, a bare date asks about the day.  Without this, a date
-	# bound compared against a column of timestamps drops every row on the
-	# boundary day, because the cell string carries more characters than the
-	# bound and "2026-10-27T09:15:00" sorts after "2026-10-27".
-	my $prec = ($is_date && (grep { defined((Database::BI::Util::iso_datetime($_))[1]) }
-		$between ? ($lo, $hi) : ($val))) ? 19 : 10;
-	my $nval = $is_date && !$between ? (_date_key($val, $prec) // $val) : $val;
-	# An order is a statement about numbers.  A blank or a word has no place in
-	# one, so it matches none of the four, rather than counting as zero.
-	my $by_number = !$is_date && $op =~ /\A(?:lt|le|gt|ge)\z/;
-	my $num_val = $by_number ? _numeric_cell($val) : undef;
-	# A between of two numbers (a range of years, of prices) compares as
-	# numbers, inclusive at both ends and whichever bound is written first;
-	# "9" sorts after "10" as text.  Anything else keeps the text comparison.
-	# Dates and text likewise: the bounds are put in order before they are
-	# used, so "2026-12-31:2026-01-01" is the year, not nothing.
-	my ($num_lo, $num_hi);
-	if ($between && defined $lo) {
-		if ($is_date) {
-			($lo, $hi) = map { _date_key($_, $prec) // $_ } $lo, $hi;
-		} else {
-			($num_lo, $num_hi) = (_numeric_cell($lo), _numeric_cell($hi));
-			($num_lo, $num_hi) = (undef, undef) unless defined $num_lo && defined $num_hi;
-			($lo, $hi) = (lc $lo, lc $hi);
-		}
-		($num_lo, $num_hi) = ($num_hi, $num_lo) if defined $num_lo && $num_lo > $num_hi;
-		($lo, $hi) = ($hi, $lo) if $lo gt $hi;
-	}
-	my %in_set  = $op eq 'in' ? (map { lc($_) => 1 } _filter_in_values($val)) : ();
-	return [grep {
-		my $cell  = $_->{$col} // '';
-		my $num   = $by_number ? _numeric_cell($cell) : undef;
-		my $both  = defined $num && defined $num_val;
-		# Normalise M/D/YYYY cells to ISO for date comparisons so that the
-		# ISO values produced by <input type="date"> match against either format.
-		my $ncell = $is_date ? _filter_date_key($cell, $prec) : $cell;
-		$op eq 'eq'       ? ($is_date ? $ncell eq $nval  : lc($cell) eq $lval) :
-		$op eq 'ne'       ? ($is_date ? $ncell ne $nval  : lc($cell) ne $lval) :
-		$op eq 'contains' ? index(lc($cell), $lval) != -1                      :
-		$op eq 'starts'   ? index(lc($cell), $lval) == 0                       :
-		$op eq 'lt'       ? ($is_date ? $ncell lt $nval  : $both && $num <  $num_val) :
-		$op eq 'le'       ? ($is_date ? $ncell le $nval  : $both && $num <= $num_val) :
-		$op eq 'gt'       ? ($is_date ? $ncell gt $nval  : $both && $num >  $num_val) :
-		$op eq 'ge'       ? ($is_date ? $ncell ge $nval  : $both && $num >= $num_val) :
-		$op eq 'empty'    ? $cell eq ''                                         :
-		$op eq 'notempty' ? $cell ne ''                                         :
-		$op eq 'in'       ? $in_set{ lc($cell) }                                 :
-		$op eq 'between' && defined $num_lo ? do {
-			my $n = _numeric_cell($cell);
-			defined $n && $n >= $num_lo && $n <= $num_hi
-		} :
-		$op eq 'between'  ? do {
-			my $key = $is_date ? $ncell : lc $cell;
-			defined $lo && $key ge $lo && $key le $hi
-		} :
-		1
-	} @$records];
+	my $f = Database::BI::Filter->parse($spec) or return $records;
+	return $f->apply($records);
 }
 
 # ---------------------------------------------------------------------------
@@ -2926,7 +2759,7 @@ sub _trim {
 #                      whose callers are after the chip list).
 # Exit:    ($records, $columns), reduced -- or untouched, when chips_only is
 #          set.  A malformed f= spec leaves the records alone rather than
-#          croaking, as _apply_filter_spec always has.
+#          croaking (Database::BI::Filter->parse skips it).
 # Notes:   This is stage 5 of the stage order in BI-Phase-7.md section 3, and
 #          it is where that document's stages 6 and 7 are meant to land: the
 #          cross-row pass and the second calculated-field pass.  Both belong
@@ -2954,7 +2787,7 @@ sub _trim {
 #          So the option is not a micro-optimisation; it is what keeps those
 #          six call sites correct once such a stage lands here.
 #
-#          A plain function rather than a method, like _filter_specs and
+#          A plain function rather than a method, like _filters and
 #          _apply_filter_spec beside it: the tests drive the reduce stage with a
 #          controller-shaped mock (build_controller), and only every_param and
 #          stash are ever wanted of $self.
@@ -2975,12 +2808,12 @@ sub _reduce_records {
 		croak $why;
 	}
 	my @late;
-	for my $s (@{ _filter_specs($self) }) {
-		if ($written{ (split /:/, $s, 2)[0] // '' }) {
-			push @late, $s;
+	for my $f (@{ _filters($self) }) {
+		if ($written{ $f->column }) {
+			push @late, $f;
 			next;
 		}
-		$records = _apply_filter_spec($records, $s);
+		$records = $f->apply($records);
 	}
 
 	# d=1 removes duplicate rows after the filters and before the cross-row
@@ -2998,7 +2831,7 @@ sub _reduce_records {
 		($records, $columns) = $self->_apply_cross_row($records, $columns);
 		# Stage 7: the calculated fields stage 4 held back for these columns.
 		($records, $columns) = $self->_apply_held_calc_fields($records, $columns);
-		$records = _apply_filter_spec($records, $_) for @late;
+		$records = $_->apply($records) for @late;
 	}
 
 	return ($records, $columns);
@@ -3034,7 +2867,7 @@ sub _reduce_or_render :Protected ($self, $recs_ref, $cols_ref) {
 
 # _apply_filters($self, $records, $opts) -> ($filtered_records, \@raw_specs, $json_string)
 #
-# Purpose: Read all "f=" query params, apply them in order via _apply_filter_spec,
+# Purpose: Read all "f=" query params, apply them in order through _reduce_records,
 #          and return: the filtered arrayref, the raw spec strings (for building
 #          export URLs), and a script-safe JSON string for pre-populating the UI.
 # Entry:   $records is an arrayref of hashrefs.  $opts is passed straight to
@@ -3042,20 +2875,9 @@ sub _reduce_or_render :Protected ($self, $recs_ref, $cols_ref) {
 #          already reduced and which are here only for the chips.
 # Exit:    Three-element list; never croaks.  $json_string has '</' escaped to
 #          '<\/' so it is safe to embed directly in a <script> block.
-#
-# Reduction: the original code had two sequential loops over @specs -- one to
-# apply filters, one to parse them for JSON.  By Modus Ponens, _apply_filter_spec
-# returns $records unchanged for a malformed spec (same guard condition), so
-# skipping the call for malformed specs is equivalent.  Merging into one loop
-# eliminates a full O(n) pass and the redundant split() on every spec.
 sub _apply_filters :Protected ($self, $records, $opts = undef) {
 	my @specs  = @{ $self->every_param('f') // [] };
-	my @parsed;
-	for my $s (@specs) {
-		my ($col, $op, $val) = split /:/, $s, 3;
-		next unless length($col // '') && defined $op && length $op;
-		push @parsed, { col => $col, op => $op, val => $val // '' };
-	}
+	my @parsed = map { { col => $_->column, op => $_->op, val => $_->value } } @{ _request_filters($self) };
 
 	# The range joins the request's own filters here, but it is not one of them:
 	# @specs -- which the page shows as chips, keeps in its panel forms and
@@ -3091,6 +2913,19 @@ sub _filter_specs {
 	return [
 		@{ $self->every_param('f') // [] },
 		@{ $self->stash('range_specs') // [] },
+	];
+}
+
+# _filters($self) -> \@filters
+#
+# Purpose: _filter_specs as Database::BI::Filter objects, without the
+#          malformed specs, which filter nothing.  The f= ones are those
+#          _filter_request parsed for the request.
+sub _filters {
+	my ($self) = @_;
+	return [
+		@{ _request_filters($self) },
+		Database::BI::Filter->parse_all(@{ $self->stash('range_specs') // [] }),
 	];
 }
 
@@ -3133,21 +2968,11 @@ sub _dedup_records {
 # everything is placed in @residual_specs so the existing _apply_filter_spec
 # Perl path handles them.
 #
-# Pushable mapping (SQLite only):
-#   eq / ne         -- LIKE / NOT LIKE without wildcards.  SQLite LIKE is
-#                      case-insensitive for ASCII, matching the existing Perl
-#                      lc() semantics.  Values containing % or _ are pushed to
-#                      residual to avoid LIKE metacharacter conflicts.
-#   contains        -- LIKE '%val%'.  Residual when value contains % or _.
-#   starts          -- LIKE 'val%'.   Residual when value contains % or _.
-#   lt / le / gt / ge -- SQL numeric comparison.  Residual when the value is
-#                      not a plain number (avoids column-affinity surprises
-#                      with currency or comma-formatted values).
-#   in              -- Always residual (a list of values, matched as eq is).
-#   differ          -- Always residual (compares two columns of one row).
-#   empty / notempty -- Always residual.  Must match both SQL NULL and the
-#                      literal empty string; cannot be expressed as a single
-#                      D::A criterion without an -or grouping.
+# What may be pushed, and as what, is Database::BI::Filter->criterion (SQLite
+# LIKE is case-insensitive for ASCII, as the Perl comparison is; a value with
+# % or _, a date, or an order on something that is not a plain number stays in
+# Perl; in, differ, between, empty and notempty always do).  @specs may hold
+# strings or Filter objects; @residual_specs gives back the caller's own.
 #
 # Column collision: if a column already has a pushable criterion, the second
 # spec for that column is placed in @residual_specs.  This keeps the AND logic
@@ -3162,60 +2987,20 @@ sub _filter_specs_to_criteria {
 		&& $source->dbi_source();
 	return ({}, [@$specs]) unless $is_sql;
 
-	require Scalar::Util;
 	my (%criteria, @residual);
 
 	for my $spec (@$specs) {
-		my ($col, $op, $val) = split /:/, $spec, 3;
-		next unless length($col // '') && defined $op && length $op;
-		$val //= '';
+		my $f = Database::BI::Filter->parse($spec) or next;
+		my $col = $f->column;
 
 		# A second spec on the same column goes to residual.
 		if (exists $criteria{$col}) {
 			push @residual, $spec;
 			next;
 		}
-
-		if ($op eq 'eq' || $op eq 'ne') {
-			# A date compares by the day in Perl (a timestamp cell is on the
-			# day it names); LIKE would want the cell to be the date exactly.
-			if ($val =~ /[%_]/ || _is_iso_date($val)) {
-				push @residual, $spec;
-			} else {
-				$criteria{$col} = ($op eq 'eq')
-					? { -like     => $val }
-					: { -not_like => $val };
-			}
-		} elsif ($op eq 'contains') {
-			if ($val =~ /[%_]/) {
-				push @residual, $spec;
-			} else {
-				$criteria{$col} = { -like => "%${val}%" };
-			}
-		} elsif ($op eq 'starts') {
-			if ($val =~ /[%_]/) {
-				push @residual, $spec;
-			} else {
-				$criteria{$col} = { -like => "${val}%" };
-			}
-		} elsif ($op eq 'lt') {
-			Scalar::Util::looks_like_number($val)
-				? ($criteria{$col} = { '<'  => $val })
-				: push @residual, $spec;
-		} elsif ($op eq 'le') {
-			Scalar::Util::looks_like_number($val)
-				? ($criteria{$col} = { '<=' => $val })
-				: push @residual, $spec;
-		} elsif ($op eq 'gt') {
-			Scalar::Util::looks_like_number($val)
-				? ($criteria{$col} = { '>'  => $val })
-				: push @residual, $spec;
-		} elsif ($op eq 'ge') {
-			Scalar::Util::looks_like_number($val)
-				? ($criteria{$col} = { '>=' => $val })
-				: push @residual, $spec;
+		if (my $criterion = $f->criterion) {
+			$criteria{$col} = $criterion;
 		} else {
-			# empty, notempty, between, unknown operator: always residual.
 			push @residual, $spec;
 		}
 	}
@@ -3433,7 +3218,7 @@ sub _grouped_totals :Protected ($self, $pipeline, $spec) {
 	# specs as possible to SQL criteria.  The push path is used only when ALL
 	# specs are SQL-pushable (no residual); otherwise the Perl fold handles the
 	# pre-filtered records the caller already passed in.
-	my @f_specs    = grep { /\S/ } @{ _filter_specs($self) };
+	my @f_specs    = @{ _filters($self) };
 	my $has_filter = !!@f_specs;
 
 	# SQL::Statement 1.414 (the SQL engine under DBD::CSV) uses
@@ -3473,7 +3258,7 @@ sub _grouped_totals :Protected ($self, $pipeline, $spec) {
 	# the backend and would cause a "No such column" SQL error before the fold fallback.
 	my $virt        = $self->stash('_virtual_columns') // {};
 	my $has_virtual = grep { $virt->{$_} }
-		(@$by, (defined $val_col ? $val_col : ()), map { (split /:/, $_, 2)[0] // () } @f_specs);
+		(@$by, (defined $val_col ? $val_col : ()), map { $_->column } @f_specs);
 
 	unless ($ENV{BI_FORCE_PERL_AGG} || _dedup_requested($self) || $has_virtual || !$can_push_filters || $has_null_by_key || !$source
 		|| !_measure_pushable($source, $fn, $val_col, $records)) {
@@ -3743,11 +3528,8 @@ sub _fetch_page :Protected ($self, $source, $params) {
 	$sort_col = undef unless defined $sort_col && length $sort_col;
 	my $sort_dir = ($params->{sort_dir} // $self->param('dir') // 'asc') =~ /\Adesc\z/i ? 'desc' : 'asc';
 
-	# Collect and validate the filters, the range's bounds included.
-	my @f_specs = grep {
-		my ($c, $o) = split /:/, $_, 3;
-		length($c // '') && defined $o && length $o;
-	} @{ _filter_specs($self) };
+	# The filters, the range's bounds included.
+	my @f_specs = @{ _filters($self) };
 
 	# Determine whether the source has a SQL backend that supports LIMIT/OFFSET.
 	# DBD::CSV / SQL::Statement do not implement LIMIT/OFFSET; passing them emits
@@ -3793,7 +3575,7 @@ sub _fetch_page :Protected ($self, $source, $params) {
 		return (_rows_of_page($all, $offset, $per_page), $has_next);
 	}
 
-	# Always fetch all rows in Perl and filter with _apply_filter_spec.
+	# Always fetch all rows in Perl and filter with Database::BI::Filter.
 	# SQL criteria pushdown (passing %criteria to selectall_arrayref) is
 	# intentionally avoided: on some Perl/D::A version combinations the WHERE
 	# clause is silently dropped, returning the full unfiltered set.  The Perl
@@ -3853,8 +3635,8 @@ sub _fetch_page :Protected ($self, $source, $params) {
 		$refuse->($why);
 		return ();
 	}
-	my @late    = grep { $written{ (split /:/, $_, 2)[0] } } @f_specs;
-	$all = _apply_filter_spec($all, $_) for grep { !$written{ (split /:/, $_, 2)[0] } } @f_specs;
+	my @late    = grep { $written{ $_->column } } @f_specs;
+	$all = $_->apply($all) for grep { !$written{ $_->column } } @f_specs;
 
 	if ($dedup) {
 		my $cols = $source->columns;
@@ -3877,7 +3659,7 @@ sub _fetch_page :Protected ($self, $source, $params) {
 			$refuse->($@);
 			return ();
 		}
-		$all = _apply_filter_spec($all, $_) for @late;
+		$all = $_->apply($all) for @late;
 	}
 
 	# The whole reduced set, sorted, before the page is cut.  A column the view
@@ -4754,12 +4536,12 @@ sub _canvas_cross_filter :Protected ($self, $records, $columns, $specs) {
 		map { $_->{name} } @{ $self->stash('_held_calc_fields') // [] };
 	delete @written{ @$columns };
 	my @late;
-	for my $spec (@$specs) {
-		if ($written{ (split /:/, $spec, 2)[0] // '' }) {
-			push @late, $spec;
+	for my $f (Database::BI::Filter->parse_all(@$specs)) {
+		if ($written{ $f->column }) {
+			push @late, $f;
 			next;
 		}
-		$records = _apply_filter_spec($records, $spec);
+		$records = $f->apply($records);
 	}
 	return ($records, \@late);
 }

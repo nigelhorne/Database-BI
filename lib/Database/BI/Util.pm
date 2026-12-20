@@ -10,7 +10,7 @@ use Readonly;
 use POSIX ();
 use Carp qw(croak);
 
-our @EXPORT_OK = qw( urlencode parse_number iso_datetime minute_stamp iso8601_utc
+our @EXPORT_OK = qw( urlencode parse_number iso_datetime is_iso_date date_key minute_stamp iso8601_utc
 	parse_zone zone_wall frame_epoch local_epoch local_wall data_windows );
 
 # A list rather than any three capitals, or 'SKU 100' would be read as 100.
@@ -287,6 +287,26 @@ sub iso_datetime {
 	return _in_zone($day, $hour, $minute, $second, $zone =~ /\A[Zz]\z/ ? '+00:00' : $zone);
 }
 
+# is_iso_date($value) -> 1 | 0
+#
+# Whether a value names a point in time, by iso_datetime's reading.
+sub is_iso_date {
+	return scalar(() = iso_datetime($_[0])) ? 1 : 0;
+}
+
+# date_key($value, $precision) -> comparable key | undef
+#
+# A date or timestamp as a key that compares as text: the day alone when
+# $precision is under 19, else YYYY-MM-DDTHH:MM:SS with missing parts as 00.
+# undef for a value iso_datetime does not read.
+sub date_key {
+	my ($value, $precision) = @_;
+	my ($day, $hour, $min, $sec) = iso_datetime($value);
+	return undef unless defined $day;
+	return $day if $precision < 19;
+	return sprintf '%sT%s:%s:%s', $day, $hour // '00', $min // '00', $sec // '00';
+}
+
 # minute_stamp(@tm) -> 'YYYY-MM-DD HH:MM'
 # iso8601_utc($epoch) -> 'YYYY-MM-DDTHH:MM:SSZ'
 #
@@ -477,6 +497,38 @@ callers that need a real day check it themselves.  The return is a list: the
 day (C<YYYY-MM-DD>), then the hour, minute and second as written (two digits
 each, C<undef> when absent), or the empty list when the value is not an ISO
 date or timestamp.
+
+=head2 is_iso_date
+
+True (1) when C<iso_datetime> reads the value, else 0.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+    $value: scalar, optional
+
+=head4 OUTPUT
+
+1 or 0.
+
+=head2 date_key
+
+A date or timestamp as a key that sorts as text in time order.
+
+    date_key('2026-10-27 09:15', 10);   # '2026-10-27'
+    date_key('2026-10-27 09:15', 19);   # '2026-10-27T09:15:00'
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+    $value:     scalar, optional
+    $precision: integer; under 19 keys by the day, 19 by the second
+
+=head4 OUTPUT
+
+The key, or undef when C<iso_datetime> does not read C<$value>.
 
 =head2 parse_zone
 

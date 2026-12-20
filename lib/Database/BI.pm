@@ -32,10 +32,6 @@ use version; our $VERSION = version->declare('0.028.0');
 #	SQLite extracts.
 #
 # Technical debt:
-# TODO: One validated filter representation.  f= is split in _filter_request,
-#	_apply_filter_spec, _filter_specs_to_criteria, _fetch_page and the
-#	canvas, each with its own rules; parse it once into a typed form at the
-#	boundary.
 # TODO: One date reader.  _is_iso_date, _to_iso_date, _date_key,
 #	_time_columns, Calc::date_normalise and the browser's biDetectColType
 #	each recognise dates differently (the browser takes DD-Mon-YYYY, the

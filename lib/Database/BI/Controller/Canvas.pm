@@ -16,6 +16,7 @@ use Database::BI::I18N ();
 use Unicode::Normalize ();
 use Database::BI::Tutorial;
 use Database::BI::Util;
+use Database::BI::Filter ();
 use Mojo::File;
 use Mojo::JSON		qw(encode_json decode_json from_json to_json);
 use Mojo::Parameters;
@@ -1146,7 +1147,7 @@ sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vi
 	# dereferenced.
 	my $encode  = ref($vis->{encode})  eq 'HASH'  ? $vis->{encode}  : {};
 	my $options = ref($vis->{options}) eq 'HASH'  ? $vis->{options} : {};
-	my $filters = ref($vis->{filters}) eq 'ARRAY' ? [ grep { defined && !ref } @{ $vis->{filters} } ] : [];
+	my $filters = ref($vis->{filters}) eq 'ARRAY' ? [ Database::BI::Filter->parse_all(@{ $vis->{filters} }) ] : [];
 	my $title   = $vis->{title}   // '';
 
 	# Every chart on a canvas needs an element id of its own: HTML::D3 names the
@@ -1180,11 +1181,11 @@ sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vi
 	my $vis_recs = $records;
 	my @late_filters;
 	for my $f (@$filters) {
-		if ($written{ (split /:/, $f, 2)[0] // '' }) {
+		if ($written{ $f->column }) {
 			push @late_filters, $f;
 			next;
 		}
-		$vis_recs = Database::BI::Controller::Dashboard::_apply_filter_spec($vis_recs, $f);
+		$vis_recs = $f->apply($vis_recs);
 	}
 
 	# Stage 6, per card.  A canvas names cs= once, but by the time the pass runs
@@ -1215,8 +1216,8 @@ sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vi
 
 	my %col_set = map { $_ => 1 } @$columns;
 
-	$vis_recs = Database::BI::Controller::Dashboard::_apply_filter_spec($vis_recs, $_)
-		for @late_filters, grep { $col_set{ (split /:/, $_, 2)[0] // '' } } @{ $late_cf // [] };
+	$vis_recs = $_->apply($vis_recs)
+		for @late_filters, grep { $col_set{ $_->column } } Database::BI::Filter->parse_all(@{ $late_cf // [] });
 
 	# The aggregate function this card picked for itself, if any (encode.agg).
 	# It is read and checked here, before the dispatch, so a misspelt function
@@ -2118,7 +2119,7 @@ sub canvas_render ($self) {
 		# builds its own pipeline, so it applies the range itself from the same
 		# two specs.
 		if (my $range = $self->stash('time_range')) {
-			for my $spec (@{ $self->stash('range_specs') // [] }) {
+			for my $spec (Database::BI::Filter->parse_all(@{ $self->stash('range_specs') // [] })) {
 				$records = Database::BI::Controller::Dashboard::_apply_filter_spec($records, $spec);
 			}
 		}
@@ -2129,6 +2130,7 @@ sub canvas_render ($self) {
 		# Semantics: self-highlighting (source shown in full; others filtered).
 		# Multiple simultaneous selections are not supported in this version.
 		my @cf_specs  = grep { /\S/ } @{ $self->every_param('cf') // [] };
+		my @cf_filters = Database::BI::Filter->parse_all(@cf_specs);
 		my $cf_source = _cross_filter_source($self->param('cv'));
 		my $cf_active = !!@cf_specs;
 
@@ -2141,9 +2143,8 @@ sub canvas_render ($self) {
 		my $cf_display = '';
 		if ($cf_active) {
 			my @parts;
-			for my $spec (@cf_specs) {
-				my ($col, $op, $val) = split /:/, $spec, 3;
-				$val //= '';
+			for my $f (@cf_filters) {
+				my ($col, $op, $val) = ($f->column, $f->op, $f->value);
 				my $sym = ($op eq 'eq') ? '='  : ($op eq 'ne') ? '!='
 				        : ($op eq 'lt') ? '<'  : ($op eq 'le') ? '<='
 				        : ($op eq 'gt') ? '>'  : ($op eq 'ge') ? '>='
@@ -2206,11 +2207,7 @@ sub canvas_render ($self) {
 			# Extract drilled values: each crossed level contributes a
 			# cf=<col>:eq:<val> param in the URL.
 			my %cf_by_col;
-			for my $cf (@cf_specs) {
-				my ($col, $op, $val) = split /:/, $cf, 3;
-				$cf_by_col{$col} = ($val // '')
-					if length($col // '') && ($op // '') eq 'eq';
-			}
+			$cf_by_col{ $_->column } = $_->value for grep { $_->op eq 'eq' } @cf_filters;
 
 			# "All" crumb -- keep ?dd=, remove dl/cf/cv.
 			my $all_url = $self->req->url->clone;

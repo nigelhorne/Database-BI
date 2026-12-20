@@ -16,6 +16,7 @@ use Database::BI::I18N ();
 use Unicode::Normalize ();
 use Database::BI::Tutorial;
 use Database::BI::Util;
+use Database::BI::Filter ();
 use Mojo::File;
 use Mojo::JSON		qw(encode_json decode_json from_json to_json);
 use Mojo::Parameters;
@@ -285,7 +286,7 @@ sub graph_view ($self) {
 	# Try aggregate() push path for the global min/max/avg reference lines.
 	# Falls back to List::Util on the already-extracted @y_vals when push is
 	# not available (no source, filters active, or non-pushable column).
-	my @f_specs    = grep { /\S/ } @{ Database::BI::Controller::Dashboard::_filter_specs($self) };
+	my @f_specs    = @{ Database::BI::Controller::Dashboard::_filters($self) };
 	my $has_filter = !!@f_specs;
 	if (!$ENV{BI_FORCE_PERL_AGG} && $src && !$has_filter && !Database::BI::Controller::Dashboard::_dedup_requested($self)
 		&& Database::BI::Controller::Dashboard::_measure_pushable($src, 'avg', $y_col, $records)) {
@@ -1022,7 +1023,7 @@ sub pivot_view ($self) {
 	# Post-aggregation HAVING filters (h=<as>:<op>:<val>) applied row-by-row.
 	# Each filter operates on a virtual row whose keys are the measure aliases.
 	# -----------------------------------------------------------------------
-	my @h_specs = @{ $self->every_param('h') // [] };
+	my @h_specs = Database::BI::Filter->parse_all(@{ $self->every_param('h') // [] });
 	if (@h_specs) {
 		my @keep;
 		for my $rkey (@row_key_order) {
@@ -1042,8 +1043,7 @@ sub pivot_view ($self) {
 			}
 			my $ok = 1;
 			for my $hs (@h_specs) {
-				my $passed = Database::BI::Controller::Dashboard::_apply_filter_spec([\%vrow], $hs);
-				$ok = 0 unless @$passed;
+				$ok = 0 unless $hs->matches(\%vrow);
 			}
 			push @keep, $rkey if $ok;
 		}

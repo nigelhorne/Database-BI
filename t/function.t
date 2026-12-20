@@ -1836,7 +1836,7 @@ subtest '_reduce_records -- the stage has one implementation, not seventeen' => 
 	my $source = join "\n", map { Mojo::File->new($_)->slurp }
 		sort(glob(File::Spec->catfile('lib', 'Database', 'BI', 'Controller', '*.pm')));
 
-	my $loops = () = $source =~ /for my \$s \(\@\{ _filter_specs/g;
+	my $loops = () = $source =~ /for my \$f \(\@\{ _filters\(/g;
 	is $loops, 1, 'the filter loop is written once, inside _reduce_records';
 
 	# The routes go through _reduce_or_render, which is the one caller of the
