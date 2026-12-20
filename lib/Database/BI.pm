@@ -2700,7 +2700,8 @@ under it.
   histogram   column                        bins
   map         place, or latitude and        size, add to each place, bounds,
               longitude                     heat, weight, shade, shade colour,
-                                            popup, zoom
+                                            colour, colour rule, colour
+                                            default, popup, zoom
   wordcloud   column                        top
   table       nothing                       columns, rows
 
@@ -2720,7 +2721,10 @@ A text card's C<font> is C<arial>, C<georgia>, C<times>, C<verdana>,
 C<trebuchet> or C<courier>; C<colour> and C<background> are C<#rrggbb>;
 C<align> is C<left>, C<centre> or C<right>.  It hides its frame until pointed
 at, as a new text card does, unless it says C<framed>.  A web address in it is
-a link.  A map's C<bounds> is C<country>, C<state>, C<county>, C<city>,
+a link.  A map's C<colour COLUMN> colours its markers by that column's values; each
+C<colour rule "VALUE" #rrggbb> line gives one value its colour (the first to match
+wins), and C<colour default #rrggbb> colours the rest.  A map's C<bounds> is
+C<country>, C<state>, C<county>, C<city>,
 C<town> or C<neighbourhood>.
 
 Anything else a stored card holds can be set by its stored name, with

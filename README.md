@@ -2600,7 +2600,8 @@ treemap     group                         category, value, colour, measure
 histogram   column                        bins
 map         place, or latitude and        size, add to each place, bounds,
             longitude                     heat, weight, shade, shade colour,
-                                          popup, zoom
+                                          colour, colour rule, colour
+                                          default, popup, zoom
 wordcloud   column                        top
 table       nothing                       columns, rows
 ```
@@ -2621,7 +2622,10 @@ A text card's `font` is `arial`, `georgia`, `times`, `verdana`,
 `trebuchet` or `courier`; `colour` and `background` are `#rrggbb`;
 `align` is `left`, `centre` or `right`.  It hides its frame until pointed
 at, as a new text card does, unless it says `framed`.  A web address in it is
-a link.  A map's `bounds` is `country`, `state`, `county`, `city`,
+a link.  A map's `colour COLUMN` colours its markers by that column's values; each
+`colour rule "VALUE" #rrggbb` line gives one value its colour (the first to match
+wins), and `colour default #rrggbb` colours the rest.  A map's `bounds` is
+`country`, `state`, `county`, `city`,
 `town` or `neighbourhood`.
 
 Anything else a stored card holds can be set by its stored name, with
