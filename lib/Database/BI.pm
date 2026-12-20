@@ -32,8 +32,6 @@ use version; our $VERSION = version->declare('0.028.0');
 #	SQLite extracts.
 #
 # Technical debt:
-# TODO: Move dashboard.html.tt's inline script into static files (allowed by
-#	script-src 'self') so it can be unit-tested, not only run in Playwright.
 # TODO: Loading Dashboard.pm during the compile phase runs Sub::Protected's
 #	CHECK, which alone turned the SQL path's sums into JSON strings
 #	(t/time-bucket.t).  The server never loads it that way; find which
@@ -3631,7 +3629,9 @@ sub startup ($self) {
 	# before anything asked for it still has one, and it is fresh for every
 	# request: markup that reached a page through its data cannot know it.
 	$self->hook(before_dispatch => sub {
-		shift->stash(csp_nonce => _new_nonce());
+		# asset_version goes on the address of a static script, so a browser that
+		# kept the last release's copy asks for this release's.
+		shift->stash(csp_nonce => _new_nonce(), asset_version => "$VERSION");
 	});
 
 	# The language this request's messages are given in, chosen by CGI::Lingua

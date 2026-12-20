@@ -1,4 +1,4 @@
-[%#
+/*
   parseAccounting(text) -> number | NaN, for PROCESS inside a <script>.
   The number a cell holds, by the server's rule (Database::BI::Util's
   parse_number; change one, change the other): only what dresses a number up
@@ -6,7 +6,7 @@
   currency symbols and a known currency code -- and any other letter stays and
   fails the match, so "T27" and "CT4" are text, not 27 and 4.  "(1,234.56)"
   is -1234.56: the bracket is read before it is removed.
--%]
+ */
 var BI_CURRENCY_CODES = 'AUD|BRL|CAD|CHF|CNY|DKK|EUR|GBP|HKD|INR|JPY|MXN|NOK|NZD|SEK|SGD|USD|ZAR';
 var BI_CURRENCY_RE = new RegExp('(?:^|(?<=[\\s(]))(?:' + BI_CURRENCY_CODES + ')(?=[\\s\\d.])'
   + '|(?<=[\\s\\d])(?:' + BI_CURRENCY_CODES + ')(?=[\\s)]|$)', 'g');

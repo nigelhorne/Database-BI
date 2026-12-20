@@ -8,6 +8,8 @@ use Test::Most;
 use Test::Mojo;
 use File::Spec;
 use Mojo::File qw(path);
+use lib 't/lib';
+use BI::Test::DashboardJs qw(dashboard_js dashboard_page);
 use Database::BI::Util qw(to_iso_date date_text_key);
 use Database::BI::Filter;
 use Database::BI::Controller::Dashboard;
@@ -48,7 +50,7 @@ subtest 'the filters, the sort and Time range read all three' => sub {
 };
 
 subtest 'the browser script reads the same dates' => sub {
-	my $tt = path('templates/web/en/dashboard.html.tt')->slurp;
+	my $tt = dashboard_js();
 	my @copies = $tt =~ m{(/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$/\.test)}g;
 	is scalar @copies, 1, 'the ISO pattern is written once (in biIsDateText)';
 	my ($months) = $tt =~ /var BI_DATE_MONTHS = \{(.*?)\};/s or fail 'month table';
