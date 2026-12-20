@@ -57,6 +57,7 @@ WriteMakefile(
 		'Scalar::Util'			=> 0,		# Used in DataSource.pm (blessed, looks_like_number)
 		'JSON::PP'			=> 0,		# Boundary.pm reads Nominatim's replies with it (core, declared for completeness)
 		'DB_File'			=> 0,		# Used in DataSource.pm for Berkeley DB magic-byte detection
+		'IO::Uncompress::Gunzip'	=> 0,		# DataSource unzips a .gz file (core); Addresses reads gzipped ranges
 		'Mojolicious'	=> '9.49',
 		'Mojolicious::Plugin::Buffer'          => '0.001.1',
 		'Mojolicious::Plugin::TemplateToolkit' => 0,
@@ -78,6 +79,8 @@ WriteMakefile(
 	}, TEST_REQUIRES => {
 		'DBI' => 0,	# SQLite fixtures; the application itself uses Database::Join::Catalog
 		'DBD::CSV' => 0,
+		'IO::Compress::Gzip' => 0,	# t/gzip.t makes gzipped fixtures (core)
+		'Test::Which' => 0,	# t/gzip.t checks its files against the system gunzip, when there is one
 		'JSON::MaybeXS' => 0,	# The browser tests speak Marionette and decode its frames
 		'Test::DescribeMe' => 0,	# Author tests (t/pod.t, t/manifest.t, t/version.t) declare themselves with this; the tools they need are optional and skipped without them
 		'Test::Memory::Cycle' => 0,

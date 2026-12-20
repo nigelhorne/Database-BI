@@ -2600,7 +2600,9 @@ table NAME> for one table of a SQLite file), C<files "PATTERN"> (every data
 file the pattern matches, with C<*>, C<?> and C<[...]>, stacked in name
 order as Browse's I<Combine selected> does: fields and lookups are filed under
 the first), C<url "ADDRESS">, C<mariadb SERVER/TABLE> or C<spec "SPEC"> (any
-spec the routes take, such as C<redis:...>).
+spec the routes take, such as C<redis:...>).  A C<file> PATH may be C<host:/dir/file> or C<user@host:/dir/file>: a file on
+another computer, read over SFTP (not while C<file_roots> is set), or the file
+here when the host is this computer.  A C<files> pattern is local only.
 
 =item C<join SOURCE on COLUMN> / C<join SOURCE on COLUMN = COLUMN>
 
@@ -3210,6 +3212,15 @@ C<.xml>, C<.psv>, C<.tsv>, C<.xlsx>, C<.json>, C<.jsonl> and C<.ndjson> files.  
 and C<inventory.sqlite3> are both opened as SQLite databases without renaming.
 Excel C<.xlsx> files are read by L<Database::Abstraction>, using
 C<Spreadsheet::ParseXLSX>.
+
+Any of them may be gzipped: C<shop.csv.gz> is the table C<shop>, and a rotated log
+such as C<vwf.log.1.gz> is read by what is inside it (CSV, TSV, PSV, JSON or XML).
+The file is unzipped (in Perl, with no program needed) into a folder of its own
+for as long as the table is open, up to 1 GiB, and several members joined
+together are read as one.  A C<.tar.gz> is not a table.  When C<shop.csv> and
+C<shop.csv.gz> are side by side, the zipped one is read, as Database::Abstraction
+does.  It works for C<host:path> and C</../host/...> files too, which are unzipped
+after they are fetched.
 
 A C<.json> file is a table when it is a list of objects (each one a row), an
 object of objects (each key a row, shown in a column C<id>, or C<key> when the

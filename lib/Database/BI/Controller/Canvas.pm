@@ -2690,6 +2690,17 @@ sub _recipe_source {
 		return (undef, sprintf(Database::BI::Controller::Dashboard::_message_text('error_recipe_spec'), $value));
 	}
 	if ($form eq 'file') {
+		# host:path and user@host:path: a file on another computer (read over SFTP, so
+		# there is no file here to test), or here when the host is this computer.
+		require Database::BI::Model::DataSource;
+		my $named = Database::BI::Model::DataSource::host_path($value);
+		if ($named =~ m{\A/\.\./([^/]+)/}) {
+			my $host = $1;
+			return (undef, sprintf(Database::BI::Controller::Dashboard::_message_text('error_recipe_file'), $value))
+				unless Database::BI::Controller::Dashboard::_remote_allowed($c, $host);
+			return (['path:' . $named . (defined $source->{table} ? "#$source->{table}" : '')]);
+		}
+		$value = $named;
 		my $path = Database::BI::Controller::Dashboard::_recipe_path($c, $value);
 		my $refusal = Database::BI::Controller::Dashboard::_outside_roots($c, $path);
 		return (undef, $refusal) if $refusal;

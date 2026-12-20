@@ -507,4 +507,29 @@ subtest 'script/bi-recipe' => sub {
 	is $code, 2, 'a --set without =: 2';
 };
 
+# host:path, as a file statement: this computer's own name is the file here, and
+# another computer is read over SFTP, which file_roots refuses.
+SKIP: {
+	skip('host:path is not read on Windows', 1) if $^O eq 'MSWin32' || $^O eq 'cygwin';
+	subtest 'file "host:path"' => sub {
+		my $t = new_app();
+		my $sales = $data_dir->child('sales.csv')->to_string;
+		for my $host (qw(localhost 127.0.0.1)) {
+			my $r = run_ok($t, qq{recipe "H"\ndata file "$host:$sales"\nfield f = 1\ncanvas "C"\n  table\n});
+			is $r->{ok}, 1, "data file $host:path is read" or diag explain $r;
+		}
+		my $r = run_ok($t, qq{recipe "H"\ndata file "localhost:$data_dir/none.csv"\nfield f = 1});
+		like $r->{errors}[0], qr/\Aline 2: there is no file/, 'a file that is not there is reported';
+
+		my $outside = Mojo::File->new(tempdir(CLEANUP => 1));
+		$outside->child('secret.csv')->spew("a\n1\n");
+		$t = new_app(file_roots => [ $data_dir->to_string ]);
+		$r = run_ok($t, qq{recipe "H"\ndata file "localhost:$outside/secret.csv"\nfield f = 1});
+		like $r->{errors}[0], qr/\Aline 2: .*outside/i, 'localhost:path obeys file_roots';
+		$r = run_ok($t, qq{recipe "H"\ndata file "me\@elsewhere.invalid:/tmp/x.csv"\nfield f = 1});
+		like $r->{errors}[0], qr/\Aline 2: there is no file/, 'another computer is refused while file_roots is set';
+	};
+}
+
+
 done_testing();

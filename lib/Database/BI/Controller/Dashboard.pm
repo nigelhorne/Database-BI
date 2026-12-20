@@ -58,7 +58,7 @@ Readonly my $DEFAULT_CATEGORICAL_SCHEME => 'tableau10';
 Readonly my @SUPPORTED_EXT => qw( csv db sql sqlite sqlite3 xml tsv psv xlsx json jsonl ndjson );
 # The encodings an upload can be converted from, as /open?enc= may name them.
 Readonly my %UPLOAD_ENCODINGS => map { $_ => 1 } qw(Windows-1252 UTF-16LE UTF-16BE);
-Readonly our $EXT_RE        => do { my $p = join '|', @SUPPORTED_EXT; qr/\.(?:$p)\z/i };
+Readonly our $EXT_RE        => do { my $p = join '|', @SUPPORTED_EXT; qr/(?:\.(?:$p)|(?<!\.tar)\.gz)\z/i };
 
 # Table name safe-identifier pattern -- must match DataSource's TABLE_NAME_RE
 # exactly: first character must be a letter or underscore (not a digit), so
@@ -1267,9 +1267,26 @@ sub _scan_data_dir :Protected ($self) {
 	return $files->map(sub {
 		my $base = $_->basename;
 		return unless $base =~ $EXT_RE;
-		(my $name = $base) =~ s/\.[^.]+\z//;
+		my $name = _file_stem($base);
 		{ name => $name, file => $base, path => $_->to_string }
 	})->to_array;
+}
+
+# _file_stem($basename) -> $name
+#
+# Purpose: A data file's table name: its name without the extension, and a
+#          zipped file without .gz and the extension it holds (shop.csv.gz is
+#          shop); a zipped file whose own name has none keeps it (vwf.log.1).
+sub _file_stem {
+	my ($base) = @_;
+	my $name = $base;
+	if ($name =~ s/\.gz\z//i) {
+		my $known = join '|', @SUPPORTED_EXT;
+		$name =~ s/\.(?:$known)\z//i;
+	} else {
+		$name =~ s/\.[^.]+\z//;
+	}
+	return $name;
 }
 
 # _scan_join_tables($self) -> \@table_list
@@ -1369,7 +1386,8 @@ sub _model_dir_of {
 sub _table_stem ($data_dir, $name, @exts) {
 	@exts = @SUPPORTED_EXT unless @exts;
 	for my $stem ($name, lc $name) {
-		return $stem if grep { -f $data_dir->child("$stem.$_") } @exts;
+		# a zipped file (shop.csv.gz) is the table shop too
+		return $stem if grep { -f $data_dir->child("$stem.$_") || -f $data_dir->child("$stem.$_.gz") } @exts;
 	}
 	return undef;	## no critic (ProhibitExplicitReturnUndef)
 }

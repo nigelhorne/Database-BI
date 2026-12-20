@@ -60,7 +60,7 @@ my @CHAPTERS = (
 			'Click the card. The file opens as a table: a grid of rows and columns, like a spreadsheet.',
 			'You can also drop a file from your computer onto the page. The program opens it at once.',
 		],
-		tip   => 'The program reads CSV, TSV, PSV, XLSX, XML, JSON, SQLite and Berkeley DB files, including AmberDB tables. Start with a CSV file if you can. If no cards appear, the data folder is empty: drop a file on the page. An Excel file with several sheets shows one card for each sheet.',
+		tip   => 'The program reads CSV, TSV, PSV, XLSX, XML, JSON, SQLite and Berkeley DB files, including AmberDB tables. Any of them may be gzipped, such as shop.csv.gz. Start with a CSV file if you can. If no cards appear, the data folder is empty: drop a file on the page. An Excel file with several sheets shows one card for each sheet.',
 		try   => { href => '/', label => 'Open the home page' },
 		routes => [ '/' ],
 	},
@@ -1385,7 +1385,7 @@ my @FAQ = (
 	},
 	{
 		question => 'The program will not open my file.',
-		answer   => 'Check the end of the file name. The program reads CSV, TSV, PSV, XLSX, XML, JSON, SQLite and Berkeley DB files, including AmberDB tables.',
+		answer   => 'Check the end of the file name. The program reads CSV, TSV, PSV, XLSX, XML, JSON, SQLite and Berkeley DB files, including AmberDB tables, and any of them zipped with gzip.',
 	},
 	{
 		question => 'Accents and symbols look wrong in my file.',

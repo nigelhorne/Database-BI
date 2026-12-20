@@ -2499,7 +2499,9 @@ absolute is in `data_dir`, whoever runs the recipe and from wherever.
     file the pattern matches, with `*`, `?` and `[...]`, stacked in name
     order as Browse's _Combine selected_ does: fields and lookups are filed under
     the first), `url "ADDRESS"`, `mariadb SERVER/TABLE` or `spec "SPEC"` (any
-    spec the routes take, such as `redis:...`).
+    spec the routes take, such as `redis:...`).  A `file` PATH may be `host:/dir/file` or `user@host:/dir/file`: a file on
+    another computer, read over SFTP (not while `file_roots` is set), or the file
+    here when the host is this computer.  A `files` pattern is local only.
 
 - `join SOURCE on COLUMN` / `join SOURCE on COLUMN = COLUMN`
 
@@ -3139,6 +3141,15 @@ export "failing.csv" to "~/reports"
     and `inventory.sqlite3` are both opened as SQLite databases without renaming.
     Excel `.xlsx` files are read by [Database::Abstraction](https://metacpan.org/pod/Database%3A%3AAbstraction), using
     `Spreadsheet::ParseXLSX`.
+
+    Any of them may be gzipped: `shop.csv.gz` is the table `shop`, and a rotated log
+    such as `vwf.log.1.gz` is read by what is inside it (CSV, TSV, PSV, JSON or XML).
+    The file is unzipped (in Perl, with no program needed) into a folder of its own
+    for as long as the table is open, up to 1 GiB, and several members joined
+    together are read as one.  A `.tar.gz` is not a table.  When `shop.csv` and
+    `shop.csv.gz` are side by side, the zipped one is read, as Database::Abstraction
+    does.  It works for `host:path` and `/../host/...` files too, which are unzipped
+    after they are fetched.
 
     A `.json` file is a table when it is a list of objects (each one a row), an
     object of objects (each key a row, shown in a column `id`, or `key` when the

@@ -262,6 +262,9 @@ header.
 # it will be called in preference to this table.
 # ---------------------------------------------------------------------------
 
+# The most a gzipped file may hold once unzipped, so a small file cannot fill the disc.
+our $GZ_MAX_MIB = 1024;	# not Readonly: t/gzip.t lowers it with local
+
 Readonly our %MESSAGES => (
 	error_directory_required	=> 'DataSource: argument "directory" is required',
 	error_table_required		=> 'DataSource: argument "table" is required',
@@ -279,6 +282,8 @@ Readonly our %MESSAGES => (
 	error_table_name_others		=> 'Open another table in the file instead: %s.',
 	error_no_usable_tables		=> 'No table in "%s" can be opened, because their names contain characters other than letters, digits and underscores: %s. To open one, rename it in a copy of the file, for example with sqlite3: ALTER TABLE "%s" RENAME TO %s;',
 	error_unsupported_db		=> 'DataSource: "%s" is a Berkeley DB file but the installed DB_File library cannot open it (file may use a newer Berkeley DB format)',
+	error_gz_unreadable		=> 'DataSource: "%s" is not a readable gzip file: %s',
+	error_gz_too_big		=> 'DataSource: "%s" is more than %d MiB once unzipped',
 	error_redis_invalid		=> 'DataSource: Redis URL "%s" must begin with redis://',
 	error_mariadb_unknown_server	=> 'DataSource: no MariaDB server is called "%s"; add it to mariadb_servers in the configuration',
 	error_mariadb_settings		=> 'DataSource: MariaDB server "%s" needs a valid %s in mariadb_servers in the configuration',
@@ -545,6 +550,8 @@ Returns C<$self> (a blessed hashref). Croaks on invalid arguments.
   error_no_tables             -- SQLite file opened successfully but contains no user-defined tables
   error_unsupported_db        -- .db file has BerkeleyDB magic bytes but DB_File could not open it
                                  (file likely uses a newer BDB format than the installed libdb supports)
+  error_gz_unreadable         -- a .gz file could not be unzipped (not gzip, or cut short)
+  error_gz_too_big            -- a .gz file is more than $GZ_MAX_MIB MiB once unzipped
   error_fetch_failed          -- fetch_all raised an exception (wraps the underlying DBI/D::A error)
   error_url_invalid           -- URL passed to the url=> constructor path does not begin
                                  with http:// or https://
@@ -2123,6 +2130,71 @@ sub _cache_key :Protected {
 	return undef;
 }
 
+# _unpack_gz( $self, $dir, $raw_table ) -> ($dir, $raw_table, $gz_path) | ()
+#
+# A gzipped file is read as the file it holds: it is unzipped into a folder of
+# its own (kept in $self->{_gz_tmpdir}, so it goes with the object) and the
+# rest of the opening goes on there, so every format a plain file may have
+# works zipped, and Database::Abstraction need not know.  Looked for: <table>.<ext>.gz for each extension, then
+# <table>.gz; when a plain file is beside it, the zipped one is read, as
+# Database::Abstraction reads shop.csv.gz before shop.csv.
+# What the second holds is told by its own name when that ends in
+# a known extension (shop.csv.gz is shop.csv), else by what is inside it
+# (vwf.log.1.gz), as for a remote file with an extension of its own.  The
+# stem comes back without the zipped extension, so a table is "shop", and
+# the real file's path is returned for its mtime and size to count.
+# Returns the empty list when there is no such file.
+sub _unpack_gz {
+	my ($self, $dir, $raw_table) = @_;
+
+	my @ext = qw(csv db sql sqlite sqlite3 xml tsv psv xlsx xls json jsonl ndjson);
+	my ($gz, $stem, $ext);
+	for my $e (@ext) {
+		my $p = File::Spec->catfile($dir, "$raw_table.$e.gz");
+		next unless -f $p;
+		($gz, $stem, $ext) = ($p, $raw_table, $e);
+		last;
+	}
+	unless (defined $gz) {
+		my $p = File::Spec->catfile($dir, "$raw_table.gz");
+		return () unless -f $p;
+		$gz = $p;
+		my $known = join '|', @ext;
+		($stem, $ext) = $raw_table =~ /\A(.+)\.($known)\z/i ? ($1, lc $2) : ($raw_table, undef);
+	}
+
+	require File::Temp;
+	require IO::Uncompress::Gunzip;
+	my $tmp  = File::Temp->newdir(CLEANUP => 1);
+	my $out  = File::Spec->catfile("$tmp", "$stem." . ($ext // 'tmp'));
+	my $in   = IO::Uncompress::Gunzip->new($gz, MultiStream => 1, Transparent => 0)
+		or croak $self->_msg('error_gz_unreadable', $gz, $IO::Uncompress::Gunzip::GunzipError);
+	my $max  = $GZ_MAX_MIB * 1024 * 1024;
+	my ($total, $buf) = (0, '');
+	open my $ofh, '>:raw', $out;
+	while ((my $n = $in->read($buf, 65_536)) > 0) {
+		$total += $n;
+		if ($total > $max) {
+			close $ofh;
+			croak $self->_msg('error_gz_too_big', $gz, $GZ_MAX_MIB);
+		}
+		print {$ofh} $buf;
+	}
+	my $err = $IO::Uncompress::Gunzip::GunzipError;
+	close $ofh;
+	close $in;
+	croak $self->_msg('error_gz_unreadable', $gz, $err) if $err;
+
+	unless (defined $ext) {
+		$ext = _sniff_data_ext($out);
+		my $named = File::Spec->catfile("$tmp", "$stem.$ext");
+		{ no autodie; rename $out, $named }
+	}
+	$self->{_gz_tmpdir} = $tmp;	# prevents cleanup until $self is destroyed
+	return ("$tmp", $stem, File::Spec->rel2abs($gz));
+}
+
+
 # _init_backend( $self ) -> void
 #
 # Strategy: Database::Abstraction is designed as a base class where the
@@ -2136,6 +2208,7 @@ sub _cache_key :Protected {
 # no_entry => 1: a BI viewer wants every row; we do not need O(1) keyed
 # lookups on a primary key.  This stores data as an arrayref instead of a
 # hashref, which the fast-track path in selectall_arrayref returns directly.
+
 sub _init_backend :Protected {
 	my $self      = shift;
 	my $table     = $self->{_table};     # sanitized: used for pkg name and D::A table param
@@ -2154,7 +2227,7 @@ sub _init_backend :Protected {
 		my ($user, $host) = $self->{_host} =~ /\A([^@]+)\@(.+)\z/
 			? ($1, $2) : (undef, $self->{_host});
 		my $tmpdir = File::Temp->newdir(CLEANUP => 1);
-		my @remote_exts = qw(csv tsv psv xlsx xls sql sqlite sqlite3 db xml json jsonl ndjson);
+		my @remote_exts = qw(csv tsv psv xlsx xls sql sqlite sqlite3 db xml json jsonl ndjson gz);
 		# Try the caller-supplied extension first (e.g. .log), then fall back.
 		if (defined $self->{_file_ext}) {
 			my $hint = lc $self->{_file_ext};
@@ -2188,7 +2261,7 @@ sub _init_backend :Protected {
 		# We do this by sniffing the first bytes/line for format signatures.
 		my %KNOWN_EXT = map { $_ => 1 }
 			qw(csv tsv psv xlsx xls sql sqlite sqlite3 db xml json jsonl ndjson);
-		unless ($KNOWN_EXT{lc $fetched_ext}) {
+		unless ($KNOWN_EXT{lc $fetched_ext} || lc $fetched_ext eq 'gz') {
 			my $orig_file = File::Spec->catfile("$tmpdir", "$raw_table.$fetched_ext");
 			my $std_ext   = _sniff_data_ext($orig_file);
 			if ($std_ext ne lc $fetched_ext) {
@@ -2199,6 +2272,15 @@ sub _init_backend :Protected {
 		}
 
 		$dir = "$tmpdir";	# switch to local temp dir for all subsequent processing
+	}
+
+	# A gzipped file is unzipped and read as the file it holds (see _unpack_gz).
+	my $gz_path;
+	if (my ($gdir, $gstem, $gpath) = $self->_unpack_gz($dir, $raw_table)) {
+		($dir, $raw_table, $gz_path) = ($gdir, $gstem, $gpath);
+		($table = $raw_table) =~ s/[^A-Za-z0-9_]/_/g;
+		$table = '_' . $table if $table =~ /\A[0-9]/;
+		@{$self}{qw(_table _raw_table)} = ($table, $raw_table);
 	}
 
 	require Database::Abstraction;
@@ -2221,6 +2303,9 @@ sub _init_backend :Protected {
 			last;
 		}
 	}
+
+	# The real file is the zipped one: its mtime and size are what count.
+	$self->{_file_path} = $gz_path if defined $gz_path;
 
 	# A JSON file's lists of objects are its tables, as a SQLite file's are.
 	$self->{_sqlite_tables} = $info->{_json_lists}

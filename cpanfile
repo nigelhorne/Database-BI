@@ -9,6 +9,7 @@ requires 'Carp';
 requires 'Crypt::URandom';   # The login's password salt (script/database-bi password); Windows has no /dev/urandom
 requires 'Cwd';   # For realpath() in the data_dir guard (Dashboard.pm)
 requires 'DB_File';   # Used in DataSource.pm for Berkeley DB magic-byte detection
+requires 'IO::Uncompress::Gunzip';   # DataSource unzips a .gz file (core)
 requires 'Database::Abstraction', '0.57';   # 0.56 reads "" inside a quoted field as one quote; 0.55 requires the CSV and XML readers it loads (DBD::CSV, Text::xSV::Slurp, XML::Simple); 0.54 reads a table named data (Export > SQLite); 0.50 added redis_key + standalone-key support; 0.49 added aggregate(); 0.48 added limit/offset support in selectall_arrayref
 requires 'Database::Join', '0.011.4';   # 0.011.1: a driver failure always has a message; 0.011.0 added Database::Join::Catalog, through which every table list, column list and SQLite write goes; 0.009.0 added aggregate(), limit/offset/sort_by, dbi_source(); 0.004.0 added backend=>'auto' SQLite spill
 requires 'Digest::MD5';   # For Extract.pm fingerprinting (Phase 4.1)
@@ -80,6 +81,8 @@ on 'test' => sub {
 	requires 'Test::Permissions', '0.001.2';
 	requires 'Test::Returns', '0.005';
 	requires 'Test::Without::Module';
+requires 'Test::Which';   # t/gzip.t
+requires 'IO::Compress::Gzip';   # t/gzip.t (core)
 	requires 'Text::xSV::Slurp';
 	recommends 'DBD::MariaDB';
 	recommends 'Redis';

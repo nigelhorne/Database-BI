@@ -2,10 +2,15 @@ Revision history for Database-BI
 
 0.028.0
 	[ Enhancements ]
+	- A gzipped data file (shop.csv.gz, or a rotated log such as vwf.log.1.gz) is
+	  read as the file it holds, whatever its format, on disc, in a recipe and on
+	  another computer.  It is unzipped in Perl, up to 1 GiB, so no gunzip is
+	  needed.
 	- A file on another computer may be written host:path or user@host:path
 	  (as Database::Abstraction 0.59 reads a directory), in a path: source or
 	  /open?path=.  The computer's own name, localhost or a loopback address
 	  means the file here, under the same file_roots check.  Not on Windows.
+	  A recipe's data file "host:path" line reads it too.
 
 	[ Bug fixes ]
 	- An AmberDB table showed two columns, entry and value, with every cell

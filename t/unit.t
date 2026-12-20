@@ -3003,6 +3003,20 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		my $bdb = unit_csv('junk.db', ('x' x $BDB_MAGIC_AT) . "\x61\x15\x06\x00" . ('x' x $BDB_MAGIC_AT));
 		message_ok(DataSource => 'error_unsupported_db', $err->(directory => $dir_of->($bdb), table => 'junk'), ['junk']);
 
+		# A zipped file that is not gzip, and one that is far too big once unzipped.
+		my $notgz = unit_csv('notgz.csv.gz', "plain text, not gzip\n");
+		message_ok(DataSource => 'error_gz_unreadable', $err->(directory => $dir_of->($notgz), table => 'notgz'), [$notgz, undef]);
+		require IO::Compress::Gzip;
+		my $bigtext = "id,v\n" . join('', map { "$_,some text to fill the file out\n" } 1 .. 60_000);
+		my $bigdir  = tempdir(CLEANUP => 1);
+		my $bigfile = File::Spec->catfile($bigdir, 'huge.csv.gz');
+		IO::Compress::Gzip::gzip(\$bigtext => $bigfile) or die 'gzip failed';
+		{
+			no warnings 'once';
+			local $Database::BI::Model::DataSource::GZ_MAX_MIB = 1;
+			message_ok(DataSource => 'error_gz_too_big', $err->(directory => $bigdir, table => 'huge'), [$bigfile, 1]);
+		}
+
 		# The backend is what fails here, and only a mock can make it fail on demand.
 		mock('Database::Abstraction::new' => sub { require Carp; Carp::croak('backend down') });
 		my $big = unit_csv('fine.csv', "id,v\n1,2\n");
