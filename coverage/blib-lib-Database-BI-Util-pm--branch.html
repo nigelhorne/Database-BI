@@ -20,7 +20,7 @@ https://pjcj.net
 <h1>Branch Coverage</h1>
 <table>
 <tr><td class="h" align="right">File:</td><td align="left">blib/lib/Database/BI/Util.pm</td></tr>
-<tr><td class="h" align="right">Coverage:</td><td align="left" class="c2">90.6%</td></tr>
+<tr><td class="h" align="right">Coverage:</td><td align="left" class="c2">91.9%</td></tr>
 </table>
 <div><br/></div>
 <table>
@@ -50,29 +50,43 @@ https://pjcj.net
 <tr><td class="h"><a id="L211">211</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$mp &lt; 10 ? :</td></tr>
 <tr><td class="h"><a id="L212">212</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$mon &lt;= 2 ? :</td></tr>
 <tr><td class="h"><a id="L226">226</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $ZONE and $Database::BI::Util::ZONE-&gt;{&#39;kind&#39;} eq &quot;fixed&quot;</td></tr>
-<tr><td class="h"><a id="L235">235</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$m &lt;= 2 ? :</td></tr>
-<tr><td class="h"><a id="L236">236</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$y &gt;= 0 ? :</td></tr>
-<tr><td class="h"><a id="L238">238</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$m &gt; 2 ? :</td></tr>
-<tr><td class="h"><a id="L254">254</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$y % 4 == 0 &amp;&amp; $y % 100 != 0 || $y % 400 == 0 ? :</td></tr>
-<tr><td class="h"><a id="L255">255</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $mon &gt;= 1 and $mon &lt;= 12 and $dom &gt;= 1 and $dom &lt;= $dim[$mon - 1] and $hour &lt;= 23 and $minute &lt;= 59 and ($second // 0) &lt;= 59</td></tr>
-<tr><td class="h"><a id="L260">260</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($zone_text =~ /\A([+-])([0-9]{2}):?([0-9]{2})?\z/)</td></tr>
-<tr><td class="h"><a id="L261">261</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$1 eq &#39;-&#39; ? :</td></tr>
-<tr><td class="h"><a id="L267">267</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $second ? :</td></tr>
-<tr><td class="h"><a id="L284">284</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value and not ref $value</td></tr>
-<tr><td class="h"><a id="L285">285</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my($day, $hour, $minute, $second, $zone) = $value =~ /$ISO_DATETIME_FAST/</td></tr>
-<tr><td class="h"><a id="L286">286</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $zone and $ZONE</td></tr>
-<tr><td class="h"><a id="L287">287</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$zone =~ /\A[Zz]\z/ ? :</td></tr>
-<tr><td class="h"><a id="L298">298</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @tm &gt;= 6</td></tr>
-<tr><td class="h"><a id="L304">304</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $epoch ? :</td></tr>
-<tr><td class="h"><a id="L316">316</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$z &gt;= 0 ? :</td></tr>
-<tr><td class="h"><a id="L322">322</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$mp &lt; 10 ? :</td></tr>
-<tr><td class="h"><a id="L323">323</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$m &lt;= 2 ? :</td></tr>
-<tr><td class="h"><a id="L333">333</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $m == 2 and $d == 29 and not $leap</td></tr>
-<tr><td class="h"><a id="L355">355</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $day and not ref $day and $day =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/</td></tr>
-<tr><td class="h"><a id="L357">357</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $m &gt;= 1 and $m &lt;= 12 and $d &gt;= 1 and $d &lt;= 31</td></tr>
-<tr><td class="h"><a id="L359">359</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless join($&quot;, @back) eq &quot;$y $m $d&quot;</td></tr>
-<tr><td class="h"><a id="L364">364</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $first &gt; $last</td></tr>
-<tr><td class="h"><a id="L371">371</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $end &lt; $last</td></tr>
+<tr><td class="h"><a id="L236">236</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$m &lt;= 2 ? :</td></tr>
+<tr><td class="h"><a id="L237">237</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$y &gt;= 0 ? :</td></tr>
+<tr><td class="h"><a id="L239">239</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$m &gt; 2 ? :</td></tr>
+<tr><td class="h"><a id="L255">255</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$y % 4 == 0 &amp;&amp; $y % 100 != 0 || $y % 400 == 0 ? :</td></tr>
+<tr><td class="h"><a id="L256">256</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $mon &gt;= 1 and $mon &lt;= 12 and $dom &gt;= 1 and $dom &lt;= $dim[$mon - 1] and $hour &lt;= 23 and $minute &lt;= 59 and ($second // 0) &lt;= 59</td></tr>
+<tr><td class="h"><a id="L261">261</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($zone_text =~ /\A([+-])([0-9]{2}):?([0-9]{2})?\z/)</td></tr>
+<tr><td class="h"><a id="L262">262</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$1 eq &#39;-&#39; ? :</td></tr>
+<tr><td class="h"><a id="L268">268</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $second ? :</td></tr>
+<tr><td class="h"><a id="L285">285</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $value and not ref $value</td></tr>
+<tr><td class="h"><a id="L286">286</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my($day, $hour, $minute, $second, $zone) = $value =~ /$ISO_DATETIME_FAST/</td></tr>
+<tr><td class="h"><a id="L287">287</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $zone and $ZONE</td></tr>
+<tr><td class="h"><a id="L288">288</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$zone =~ /\A[Zz]\z/ ? :</td></tr>
+<tr><td class="h"><a id="L295">295</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">scalar(() = iso_datetime($_[0])) ? :</td></tr>
+<tr><td class="h"><a id="L306">306</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $day</td></tr>
+<tr><td class="h"><a id="L307">307</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $precision &lt; 19</td></tr>
+<tr><td class="h"><a id="L330">330</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $v and not ref $v</td></tr>
+<tr><td class="h"><a id="L331">331</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if is_iso_date($v)</td></tr>
+<tr><td class="h"><a id="L332">332</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (my($m, $d, $y) = $v =~ m[\A([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})\z])</td></tr>
+<tr><td class="h"><a id="L335">335</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (my($d, $name, $y) = $v =~ /\A([0-9]{1,2})-([A-Za-z]{3})-([0-9]{4})\z/)</td></tr>
+<tr><td class="h"><a id="L336">336</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my $m = $MONTH_OF{lc $name}</td></tr>
+<tr><td class="h"><a id="L351">351</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $v and not ref $v</td></tr>
+<tr><td class="h"><a id="L352">352</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (my($y, $m, $d) = $v =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/)</td></tr>
+<tr><td class="h"><a id="L355">355</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (my($p1, $p2, $y) = $v =~ m[\A([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})\z])</td></tr>
+<tr><td class="h"><a id="L356">356</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$month_first ? :</td></tr>
+<tr><td class="h"><a id="L358">358</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (my($d, $name, $y) = $v =~ /\A([0-9]{1,2})-([A-Za-z]{3})-([0-9]{4})\z/)</td></tr>
+<tr><td class="h"><a id="L359">359</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my $m = $MONTH_OF{lc $name}</td></tr>
+<tr><td class="h"><a id="L373">373</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @tm &gt;= 6</td></tr>
+<tr><td class="h"><a id="L379">379</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $epoch ? :</td></tr>
+<tr><td class="h"><a id="L391">391</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$z &gt;= 0 ? :</td></tr>
+<tr><td class="h"><a id="L397">397</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$mp &lt; 10 ? :</td></tr>
+<tr><td class="h"><a id="L398">398</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$m &lt;= 2 ? :</td></tr>
+<tr><td class="h"><a id="L408">408</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $m == 2 and $d == 29 and not $leap</td></tr>
+<tr><td class="h"><a id="L430">430</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $day and not ref $day and $day =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/</td></tr>
+<tr><td class="h"><a id="L432">432</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $m &gt;= 1 and $m &lt;= 12 and $d &gt;= 1 and $d &lt;= 31</td></tr>
+<tr><td class="h"><a id="L434">434</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless join($&quot;, @back) eq &quot;$y $m $d&quot;</td></tr>
+<tr><td class="h"><a id="L439">439</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $first &gt; $last</td></tr>
+<tr><td class="h"><a id="L446">446</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $end &lt; $last</td></tr>
 </table>
 </body>
 </html>

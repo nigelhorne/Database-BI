@@ -1,0 +1,2609 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CPD: lib/Database/BI/Controller/Geo.pm</title>
+<style>
+
+/* --------------------------------------------------
+   CSS Variables (Light Mode Default)
+-------------------------------------------------- */
+
+:root {
+    --bg: #ffffff;
+    --text: #000000;
+    --table-header: #333;
+    --table-header-text: #ffffff;
+
+    --survived-1: #f8d7da;
+    --survived-2: #f5b7b1;
+    --survived-3: #ec7063;
+
+    --killed: #d4edda;
+    --border: #cccccc;
+}
+
+/* --------------------------------------------------
+   Dark Mode Overrides
+-------------------------------------------------- */
+
+html[data-theme='dark'] {
+    --bg: #1e1e1e;
+    --text: #dddddd;
+    --table-header: #222;
+    --table-header-text: #ffffff;
+
+    --survived-1: #5c2b2e;
+    --survived-2: #7b2c2f;
+    --survived-3: #a93226;
+
+    --killed: #1e4620;
+    --border: #555;
+}
+
+/* --------------------------------------------------
+   Global Styles
+-------------------------------------------------- */
+
+body {
+	font-family: sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    background: var(--table-header);
+    color: var(--table-header-text);
+}
+
+.survived-1 { background-color: var(--survived-1); }
+.survived-2 { background-color: var(--survived-2); }
+.survived-3 { background-color: var(--survived-3); }
+
+.killed { background-color: var(--killed); }
+
+.legend {
+    border: 1px solid #ccc;
+    background: #fafafa;
+    padding: 10px;
+    margin: 15px 0;
+    font-size: 0.9em;
+}
+
+.legend pre {
+    background: #f4f4f4;
+    padding: 5px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0 6px 0 20px;
+    vertical-align: middle;
+    border: 1px solid var(--border);
+}
+
+/* White box for non-mutated lines */
+.legend-box.none {
+	background-color: var(--bg);
+}
+
+/* --------------------------------------------------
+   Suggested Test Box Styling
+   Theme-aware and readable in light & dark modes
+-------------------------------------------------- */
+
+.suggested-test {
+    margin-top: 6px;
+    margin-bottom: 12px;
+
+    /* Use theme variables instead of hardcoded colors */
+    background: var(--bg);
+    color: var(--text);
+
+    padding: 8px;
+    border-radius: 4px;
+
+    /* Subtle border for visual separation */
+    border: 1px solid var(--border);
+}
+
+/* Label styling */
+.suggest-label {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+/* Ensure the test code block inherits readable colors */
+.suggested-test pre {
+    background: transparent;   /* Prevent nested dark blocks */
+    color: inherit;            /* Match theme text color */
+    margin: 0;
+    font-family: monospace;
+}
+
+pre { line-height: 1.4; }
+
+pre > details {
+    margin: 0.2em 0;
+}
+
+pre > details:first-child {
+    margin-top: 0;
+}
+
+pre > details:last-child {
+    margin-bottom: 0;
+}
+
+pre details,
+pre summary,
+pre ul,
+pre li {
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.nav { margin-bottom: 1em; }
+
+.toggle {
+    float: right;
+    cursor: pointer;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+/* Tooltip container */
+.tooltip {
+	position: relative;
+	cursor: help;
+}
+
+/* Tooltip bubble */
+.tooltip:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    background: var(--table-header);
+    color: var(--table-header-text);
+    padding: 6px 10px;
+    white-space: normal;
+    max-width: 300px;
+    min-width: 30ch;
+    font-size: 12px;
+    border-radius: 6px;
+    z-index: 1000;
+    margin-left: 10ch;   /* move tooltip ~10 characters to the right */
+}
+
+.mutant-details {
+	margin-left: 2em;
+	font-size: 0.9em;
+}
+
+/* Indent the list of mutations that displays when expanding by 8 characters */
+pre details.mutant-details ul {
+	padding-left: 8ch;
+	margin: 0.2em 0;
+}
+
+.mutant-details summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.lcsaj-dot {
+    color: #5555ff;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-dot-uncovered {
+    color: #cc4444;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-tip {
+	position: relative;
+	display: inline-block;
+}
+
+.lcsaj-tip .lcsaj-tip-text {
+	visibility: hidden;
+	background-color: #333;
+	color: #fff;
+	padding: 4px 8px;
+	border-radius: 4px;
+	font-size: 11px;
+	white-space: nowrap;
+	position: fixed;
+	z-index: 9999;
+	pointer-events: none;
+}
+
+.lcsaj-tip:hover .lcsaj-tip-text {
+	visibility: visible;
+}
+
+.cpd-dot {
+    color: #cc8800;
+    font-size: 10px;
+    margin-right: 3px;
+    cursor: help;
+    text-decoration: none;
+}
+a.cpd-dot { cursor: pointer; }
+a.cpd-dot:hover { color: #ff8800; }
+
+.cpd-tip {
+    position: relative;
+    display: inline-block;
+}
+
+.cpd-tip .cpd-tip-text {
+    visibility: hidden;
+    background-color: #333;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.cpd-tip:hover .cpd-tip-text {
+    visibility: visible;
+}
+
+/* CPD drill-down page styles */
+.dup-line { background-color: #fff3cd; display: block; }
+.dup-line:hover { background-color: #ffe082; }
+.intra-dot { color: #9944cc; margin-right: 4px; cursor: help; text-decoration: none; }
+a.intra-dot { cursor: pointer; }
+a.intra-dot:hover { color: #7700bb; }
+.cpd-legend {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    display: inline-block;
+    padding: 6px 10px;
+    margin-bottom: 1em;
+    font-size: 0.9em;
+}
+
+</style>
+</head>
+<body>
+<button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
+<div class="nav">&larr; <a href="Charts.pm.html">lib/Database/BI/Controller/Charts.pm</a> &nbsp; <a href="../../../../../index.html">&uarr; Dashboard</a> &nbsp; <a href="Models.pm.html">lib/Database/BI/Controller/Models.pm</a> &rarr; &nbsp; &nbsp;
+<a href="https://github.com/nigelhorne/Database-BI/blob/d2f0e8db4ba81efc238281c49f1793e9d5b279d8/lib/Database/BI/Controller/Geo.pm" target="_blank">View on GitHub &#128269;</a></div>
+<h1>lib/Database/BI/Controller/Geo.pm &mdash; Duplicate Code Regions</h1>
+<div class="legend cpd-legend">
+  <span class="cpd-dot">&#9670;</span> Amber lines duplicate code in another file &mdash; hover for location.<br>
+  <span class="intra-dot">&#9670;</span> Purple: duplicate of another region within this same file.
+</div>
+<pre>
+    1: package Database::BI::Controller::Geo;
+    2: 
+    3: use strict;
+    4: use warnings;
+    5: 
+    6: our $VERSION = '0.028.0';
+    7: 
+    8: use Mojo::Base 'Database::BI::Controller::Dashboard', -strict, -signatures;
+    9: 
+   10: use Carp		qw(croak carp);
+   11: use Cwd			qw(realpath);
+   12: use List::Util		qw(all min max sum);
+   13: use CGI::Info;
+   14: use CGI::Lingua;
+   15: use Database::BI::I18N ();
+   16: use Unicode::Normalize ();
+   17: use Database::BI::Tutorial;
+   18: use Database::BI::Util;
+   19: use Database::BI::Filter ();
+   20: use Mojo::File;
+   21: use Mojo::JSON		qw(encode_json decode_json from_json to_json);
+   22: use Mojo::Parameters;
+   23: use Mojo::URL;
+   24: use Encode ();
+   25: use Mojo::Transaction::HTTP ();
+   26: use Database::BI::Alert ();
+   27: use Mojo::Util		qw(url_escape encode xml_escape secure_compare);
+   28: use Digest::SHA		qw(hmac_sha256_hex);
+   29: use Scalar::Util ();
+   30: use Database::BI::Password ();
+   31: use File::Path		qw(remove_tree);
+   32: use File::Spec;
+   33: use Fcntl		qw(:flock);
+   34: use File::Temp		qw(tempfile tempdir);
+   35: use Time::HiRes		();
+   36: use Readonly;
+   37: use Sub::Protected;
+   38: 
+   39: # Shared with the base class by alias: one value, one definition.
+   40: our ($MAX_WHOLE_NUMBER_DIGITS, %SCATTER_SCHEMES);
+   41: BEGIN {
+   42: 	no warnings 'once';
+   43: 	*MAX_WHOLE_NUMBER_DIGITS = \$Database::BI::Controller::Dashboard::MAX_WHOLE_NUMBER_DIGITS;
+   44: 	*SCATTER_SCHEMES = \%Database::BI::Controller::Dashboard::SCATTER_SCHEMES;
+   45: }
+   46: 
+   47: Readonly my $DEFAULT_MAP_GEOCODE_MAX =&gt; 500;   # new lookups per request (map_geocode_max)
+   48: 
+   49: # Places looked up online (OpenStreetMap's Nominatim) per request.  Nominatim
+   50: # allows one request a second, so this is roughly the seconds a page can wait
+   51: # for it: twenty keeps a page well inside hypnotoad's 50-second heartbeat, and
+   52: # script/bi-geocode, which has no page to hold, asks without a limit.
+   53: Readonly my $DEFAULT_MAP_GEOCODE_ONLINE_MAX =&gt; 20;   # map_geocode_online_max
+   54: 
+   55: Readonly my $DEFAULT_MAP_MAX_MARKERS =&gt; 2_000; # markers drawn per request (map_max_markers)
+   56: 
+   57: Readonly my $DEFAULT_MAP_POPUP_ROWS  =&gt; 10;    # rows listed in one marker's popup (map_popup_rows)
+   58: 
+   59: Readonly my $DEFAULT_MARKER_COLOR  =&gt; '#3388ff'; # Leaflet default blue
+   60: 
+   61: # A bubble map's size key: the bubbles' own colour when they have one, and
+   62: # this grey when the colour says something else (a colour column)
+   63: Readonly my $MAP_SIZE_KEY_COLOR  =&gt; '#888888';
+   64: 
+   65: Readonly my %NAMED_COLORS          =&gt; map { $_ =&gt; 1 } qw(
+   66: 	red orange yellow green teal cyan blue navy purple
+   67: 	magenta pink brown maroon olive silver gray grey gold lime white black
+   68: );
+   69: 
+   70: # Categorical palettes for map series colouring, matching the D3 schemes the
+   71: # chart pages offer.  The map draws per-marker icons rather than D3 marks, so
+   72: # the hexes live here instead of in a template.
+   73: Readonly my %CATEGORY_PALETTES =&gt; (
+   74: 	tableau10  =&gt; [ '#4e79a7', '#f28e2c', '#e15759', '#76b7b2', '#59a14f',
+   75: 	                '#edc949', '#af7aa1', '#ff9da7', '#9c755f', '#bab0ab' ],
+   76: 	category10 =&gt; [ '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd',
+   77: 	                '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf' ],
+   78: 	set2       =&gt; [ '#66c2a5', '#fc8d62', '#8da0cb', '#e78ac3', '#a6d854',
+   79: 	                '#ffd92f', '#e5c494', '#b3b3b3' ],
+   80: 	set3       =&gt; [ '#8dd3c7', '#ffffb3', '#bebada', '#fb8072', '#80b1d3',
+   81: 	                '#fdb462', '#b3de69', '#fccde5', '#d9d9d9', '#bc80bd',
+   82: 	                '#ccebc5', '#ffed6f' ],
+   83: 	paired     =&gt; [ '#a6cee3', '#1f78b4', '#b2df8a', '#33a02c', '#fb9a99',
+   84: 	                '#e31a1c', '#fdbf6f', '#ff7f00', '#cab2d6', '#6a3d9a',
+   85: 	                '#ffff99', '#b15928' ],
+   86: );
+   87: 
+   88: # add_circle_marker() accepts only hex colours, while the icon path also takes
+   89: # the named colours _parse_color() allows.  Map the names once, here.
+   90: Readonly my %NAMED_COLOR_HEX =&gt; (
+   91: 	red     =&gt; '#ff0000', orange  =&gt; '#ffa500', yellow  =&gt; '#ffff00',
+   92: 	green   =&gt; '#008000', teal    =&gt; '#008080', cyan    =&gt; '#00ffff',
+   93: 	blue    =&gt; '#0000ff', navy    =&gt; '#000080', purple  =&gt; '#800080',
+   94: 	magenta =&gt; '#ff00ff', pink    =&gt; '#ffc0cb', brown   =&gt; '#a52a2a',
+   95: 	maroon  =&gt; '#800000', olive   =&gt; '#808000', silver  =&gt; '#c0c0c0',
+   96: 	gray    =&gt; '#808080', grey    =&gt; '#808080', gold    =&gt; '#ffd700',
+   97: 	lime    =&gt; '#00ff00', white   =&gt; '#ffffff', black   =&gt; '#000000',
+   98: );
+   99: 
+  100: # geo_save: POST /geo/save?l=&lt;spec&gt;&amp;col=&lt;col&gt;&amp;kind=lat|lon|location|location_suffix[&amp;replace=1][&amp;loc_text=&lt;text&gt;]
+  101: # location_suffix is the column whose cells follow the place's, after ", "
+  102: # (a country after an address).  loc_text= is the text the map adds to the end
+  103: # of each place ("Virginia, USA"); it is not a column, so it is kept beside
+  104: # them, as geo.&lt;spec&gt;.loc_text, and replace=1 forgets it too.
+  105: # col= and kind= may repeat, in pairs, so a latitude and a longitude are saved
+  106: # in one request.  replace=1 forgets the spec's saved columns first: the map
+  107: # panel's "Remember" sends it, so a new choice replaces the old one rather than
+  108: # leaving, say, a place-name column beside the latitude chosen after it.
+  109: sub geo_save ($self) {
+  110: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+  111: 	my $spec  = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l') // '');
+  112: 	my @cols  = @{ $self-&gt;every_param('col')  // [] };
+  113: 	my @kinds = @{ $self-&gt;every_param('kind') // [] };
+  114: 
+  115: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  116: 		unless length $spec;
+  117: 	return $self-&gt;render(json =&gt; { error =&gt; 'col= required' }, status =&gt; 400)
+  118: 		unless @cols &amp;&amp; !grep { !length } @cols;
+  119: 	return $self-&gt;render(json =&gt; { error =&gt; 'kind must be lat, lon, location or location_suffix' }, status =&gt; 400)
+  120: 		unless @kinds == @cols &amp;&amp; !grep { !/\A(?:lat|lon|location|location_suffix)\z/ } @kinds;
+  121: 	my $loc_text_raw = $self-&gt;param('loc_text') // '';
+  122: 	my ($loc_text) = _map_loc_text($loc_text_raw);
+  123: 	return $self-&gt;render(json =&gt; { error =&gt; $self-&gt;_i18n('error_map_loc_text', $Database::BI::Model::Geocode::PLACE_TEXT_MAX, $loc_text_raw) }, status =&gt; 400)
+  124: 		unless defined $loc_text;
+  125: 
+  126: 	my $models = $self-&gt;_read_models;
+  127: 	if ($self-&gt;param('replace')) {
+  128: 		delete $models-&gt;{geo}{$spec}{columns};
+  129: 		delete $models-&gt;{geo}{$spec}{loc_text};
+  130: 	}
+  131: 	$models-&gt;{geo}{$spec}{columns}{ $cols[$_] } = { kind =&gt; $kinds[$_] } for 0 .. $#cols;
+  132: 	$models-&gt;{geo}{$spec}{loc_text} = $loc_text if length $loc_text;
+<span class="dup-line">  133: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a>	$self-&gt;_write_models($models);</span><span class="dup-line">  134: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a>	$self-&gt;render(json =&gt; { ok =&gt; 1 });</span><span class="dup-line">  135: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a>}</span><span class="dup-line">  136: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a></span><span class="dup-line">  137: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a># geo_delete: POST /geo/delete?l=&lt;spec&gt;&amp;col=&lt;col&gt;</span><span class="dup-line">  138: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a># Omit col= to clear all column preferences for the spec, and its loc_text.</span><span class="dup-line">  139: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a>sub geo_delete ($self) {</span><span class="dup-line">  140: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a>	my $lock = $self-&gt;_models_lock;	# read, change and write as one step</span><span class="dup-line">  141: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a>	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')   // '');</span><span class="dup-line">  142: <a href="Models.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Models.pm line 238" target="_blank">&#9670;</a>	my $col  = $self-&gt;param('col') // '';</span>  143: 
+  144: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  145: 		unless length $spec;
+  146: 
+  147: 	my $models = $self-&gt;_read_models;
+  148: 	if (length $col) {
+  149: 		delete $models-&gt;{geo}{$spec}{columns}{$col};
+  150: 	} else {
+  151: 		delete $models-&gt;{geo}{$spec}{columns};
+  152: 		delete $models-&gt;{geo}{$spec}{loc_text};
+  153: 	}
+  154: 	$self-&gt;_write_models($models);
+  155: 	$self-&gt;render(json =&gt; { ok =&gt; 1 });
+  156: }
+  157: 
+  158: # geo_list: GET /geo/list?l=&lt;spec&gt;
+  159: # Returns { columns: { col: { kind: "lat"|"lon"|"location"|"location_suffix" }, ... } },
+  160: # with loc_text: "&lt;text&gt;" when that is remembered too.
+  161: sub geo_list ($self) {
+  162: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l') // '');
+  163: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  164: 		unless length $spec;
+  165: 
+  166: 	my $models = $self-&gt;_read_models;
+  167: 	my $loc_text = $models-&gt;{geo}{$spec}{loc_text};
+  168: 	$self-&gt;render(json =&gt; {
+  169: 		columns =&gt; $models-&gt;{geo}{$spec}{columns} // {},
+  170: 		(defined($loc_text) &amp;&amp; !ref($loc_text) &amp;&amp; length($loc_text) ? (loc_text =&gt; $loc_text) : ()),
+  171: 	});
+  172: }
+  173: 
+  174: # ---------------------------------------------------------------------------
+  175: # Scatter chart  (GET /scatter)
+  176: # ---------------------------------------------------------------------------
+  177: 
+  178: # _map_loc_columns($loc) -&gt; @columns
+  179: #
+  180: # The place-name columns of a map, in order, from loc: one name (a canvas card
+  181: # saved before a place could span columns), or a list of them (loc= repeated,
+  182: # or a card's encode.loc array).  Empty and non-string entries are dropped, and
+  183: # a column named twice is used once.
+  184: sub _map_loc_columns {
+  185: 	my $loc = shift;
+  186: 	my @names = ref($loc) eq 'ARRAY' ? @{$loc} : ($loc);
+  187: 	my %seen;
+  188: 	return grep { defined($_) &amp;&amp; !ref($_) &amp;&amp; length($_) &amp;&amp; !$seen{$_}++ } @names;
+  189: }
+  190: 
+  191: # _map_loc_text($value) -&gt; ($text) | ()
+  192: #
+  193: # The text added to the end of each place (loc_text=, a card's
+  194: # encode.loc_text): "Virginia, USA" for a column of county names, tidied by
+  195: # Geocode-&gt;place_text, as bi-geocode's --text is.  Nothing is returned for a
+  196: # value that is not one short line, which the map page refuses and a card,
+  197: # stored unchecked, leaves out.
+  198: sub _map_loc_text {
+  199: 	my ($value) = @_;
+  200: 	require Database::BI::Model::Geocode;
+  201: 	return Database::BI::Model::Geocode-&gt;place_text($value);
+  202: }
+  203: 
+  204: # How many outlines holding several markers the map page lists, the fullest
+  205: # first; a map of shops has thousands, and the list is for looking into a few.
+  206: Readonly my $MAP_OUTLINE_GROUPS_MAX =&gt; 50;
+  207: 
+  208: # _map_outline_groups($outlines, \@markers, \@records, \@columns) -&gt; @groups
+  209: #
+  210: # Purpose: Why a map has fewer outlines than markers, for the reader to look
+  211: #          into: which outlines hold more than one marker, and which markers
+  212: #          are in no outline.  Geocoded places that land in the wrong county
+  213: #          show up here, as two places in one outline.
+  214: # Entry:   $outlines as Boundary's outlines() returns it; each marker has
+  215: #          lat, lon, row_indexes (or first_row) and, when it was geocoded,
+  216: #          value (the place); the columns that tell rows apart, for the links.
+  217: # Exit:    One entry for each outline holding two markers or more, the
+  218: #          fullest first, at most $MAP_OUTLINE_GROUPS_MAX of them, then one
+  219: #          with none =&gt; 1 for the markers in no outline, when there are any:
+  220: #          { name, markers, places =&gt; [text, ...], rows, filters }.  A marker
+  221: #          still waiting for its outline is in neither.  () when every marker
+  222: #          has an outline to itself.
+  223: # Side effects: none.
+  224: sub _map_outline_groups {
+  225: 	my ($outlines, $markers, $records, $columns) = @_;
+  226: 
+  227: 	require Database::BI::Model::Boundary;
+  228: 	my $inside  = $outlines-&gt;{inside} // {};
+  229: 	my %waiting = map { $_ =&gt; 1 } @{ $outlines-&gt;{pending} // [] };
+  230: 	my (%held, @none);
+  231: 	for my $marker (@{$markers}) {
+  232: 		my $key = Database::BI::Model::Boundary-&gt;point_key($marker-&gt;{lat}, $marker-&gt;{lon});
+  233: 		next if !defined($key) || $waiting{$key};
+  234: 		if (defined(my $osm = $inside-&gt;{$key})) { push @{ $held{$osm} }, $marker }
+  235: 		else                                    { push @none, $marker }
+  236: 	}
+  237: 
+  238: 	my $group = sub {
+  239: 		my ($name, $in, %more) = @_;
+  240: 		my @rows = map { @{ $_-&gt;{row_indexes} // [ $_-&gt;{first_row} ] } } @{$in};
+  241: 		return {
+  242: 			name    =&gt; $name,
+  243: 			markers =&gt; scalar(@{$in}),
+  244: 			# A geocoded marker is known by its place, another by where it is
+  245: 			places  =&gt; [ map {
+  246: 				(defined($_-&gt;{value}) &amp;&amp; !ref($_-&gt;{value}) &amp;&amp; length($_-&gt;{value}))
+  247: 					? $_-&gt;{value} : "$_-&gt;{lat}, $_-&gt;{lon}"
+  248: 			} @{$in} ],
+  249: 			rows    =&gt; scalar(@rows),
+  250: 			filters =&gt; [ _map_rows_filters($records, \@rows, $columns) ],
+  251: 			%more,
+  252: 		};
+  253: 	};
+  254: 
+  255: 	my @shared = grep { @{ $held{ $_-&gt;{properties}{osm} // '' } // [] } &gt; 1 } @{ $outlines-&gt;{features} };
+  256: 	@shared = sort {
+  257: 		@{ $held{ $b-&gt;{properties}{osm} } } &lt;=&gt; @{ $held{ $a-&gt;{properties}{osm} } }
+  258: 	} @shared;
+  259: 	splice(@shared, $MAP_OUTLINE_GROUPS_MAX) if @shared &gt; $MAP_OUTLINE_GROUPS_MAX;
+  260: 
+  261: 	return (
+  262: 		(map { $group-&gt;($_-&gt;{properties}{name} // '', $held{ $_-&gt;{properties}{osm} }) } @shared),
+  263: 		(@none ? $group-&gt;('', \@none, none =&gt; 1) : ()),
+  264: 	);
+  265: }
+  266: 
+  267: # _map_rows_filters(\@records, \@row_indexes, \@columns) -&gt; @filters
+  268: #
+  269: # Purpose: Filters that select exactly the given rows, for a link from the
+  270: #          map to them in the table.
+  271: # Entry:   Indexes into @records; the columns that tell the rows apart (the
+  272: #          place columns, or latitude and longitude).
+  273: # Exit:    One "col:in:[...]" filter a column, listing the cells those rows
+  274: #          hold.  () when together they would select another row too (two
+  275: #          columns' lists can pair up into a row that was not asked for), or
+  276: #          when no row or column is given: a link must not show the wrong rows.
+  277: # Side effects: none.
+  278: sub _map_rows_filters {
+  279: 	my ($records, $indexes, $columns) = @_;
+  280: 
+  281: 	my @rows = grep { ref($_) eq 'HASH' } map { $records-&gt;[$_] } @{$indexes};
+  282: 	return () unless @rows &amp;&amp; @{$columns};
+  283: 
+  284: 	my @filters = map {
+  285: 		my $col = $_;
+  286: 		my %cells = map { my $cell = $_-&gt;{$col}; ((defined($cell) &amp;&amp; !ref($cell)) ? $cell : '') =&gt; 1 } @rows;
+  287: 		"$col:in:" . to_json([ sort keys %cells ]);
+  288: 	} @{$columns};
+  289: 
+  290: 	# Tried on every row: the filters are kept only if they find just these
+  291: 	my $hit = [ grep { ref($_) eq 'HASH' } @{$records} ];
+  292: 	$hit = Database::BI::Controller::Dashboard::_apply_filter_spec($hit, $_) for @filters;
+  293: 	return scalar(@{$hit}) == scalar(@rows) ? @filters : ();
+  294: }
+  295: 
+  296: # _map_unplotted(\@records, \@places, $loc_col, \@loc_cols, \%resolved)
+  297: #     -&gt; (\@entries, \@all_filters)
+  298: #
+  299: # The places a geocoded map could not plot, so that the page can say which
+  300: # they are: one entry for each, in the order of the first row that names it,
+  301: # as { place, rows, reason, filters }.  reason is 'empty' (no place in the
+  302: # row), 'refused' (not a place name: a bare number), 'not_found', or 'later'
+  303: # (not looked up yet: past a cap, or waiting for OpenStreetMap).  filters are
+  304: # f= specs that select the place's rows in the table, built from the cells of
+  305: # its first row: one for each place column, eq that cell, or empty.
+  306: #
+  307: # @all_filters select every unplotted row at once: for each place column, in
+  308: # the list of its cells in those rows.  Columns filtered apart can pair a cell
+  309: # of one row with a cell of another, which may name a place that was plotted,
+  310: # so the filters are tried on the rows and kept only when they select exactly
+  311: # the unplotted ones; otherwise @all_filters is empty.
+  312: sub _map_unplotted {
+  313: 	my ($records, $places, $loc_col, $loc_cols, $resolved) = @_;
+  314: 
+  315: 	my %reason;
+  316: 	for my $value (@{ $resolved-&gt;{skipped} // [] }) {
+  317: 		my $key = (defined($value) &amp;&amp; !ref($value)) ? $value : '';
+  318: 		$reason{$key} = length($key) ? 'refused' : 'empty';
+  319: 	}
+  320: 	$reason{$_} = 'not_found' for grep { defined } @{ $resolved-&gt;{unresolved}    // [] };
+  321: 	$reason{$_} = 'later'     for grep { defined } @{ $resolved-&gt;{not_attempted} // [] };
+  322: 
+  323: 	my (%rows, %first, %cells);
+  324: 	my $total = 0;
+  325: 	for my $index (0 .. $#{$places}) {
+  326: 		my $place = $places-&gt;[$index];
+  327: 		my $value = ref($place) eq 'HASH' ? $place-&gt;{$loc_col} : undef;
+  328: 		my $key   = (defined($value) &amp;&amp; !ref($value)) ? $value : '';
+  329: 		next unless exists $reason{$key};
+  330: 		$rows{$key}++;
+  331: 		$total++;
+  332: 		$first{$key} //= $index;
+  333: 
+  334: 		my $row = $records-&gt;[$index];
+  335: 		for my $col (@{$loc_cols}) {
+  336: 			my $cell = ref($row) eq 'HASH' ? $row-&gt;{$col} : undef;
+  337: 			$cells{$col}{ (defined($cell) &amp;&amp; !ref($cell)) ? $cell : '' } = 1;
+  338: 		}
+  339: 	}
+  340: 
+  341: 	my @all_filters;
+  342: 	if ($total) {
+  343: 		@all_filters = map { "$_:in:" . to_json([ sort keys %{ $cells{$_} } ]) } @{$loc_cols};
+  344: 		# Only rows can be filtered; one that is not is never selected.
+  345: 		my $hit = [ grep { ref($_) eq 'HASH' } @{$records} ];
+  346: 		$hit = Database::BI::Controller::Dashboard::_apply_filter_spec($hit, $_) for @all_filters;
+  347: 		@all_filters = () unless scalar(@{$hit}) == $total;
+  348: 	}
+  349: 
+  350: 	my @entries = map {
+  351: 		my $row = $records-&gt;[ $first{$_} ];
+  352: 		$row = {} unless ref($row) eq 'HASH';
+  353: 		+{
+  354: 			place   =&gt; $_,
+  355: 			rows    =&gt; $rows{$_},
+  356: 			reason  =&gt; $reason{$_},
+  357: 			filters =&gt; [ map {
+  358: 				my $cell = $row-&gt;{$_};
+  359: 				(defined($cell) &amp;&amp; !ref($cell) &amp;&amp; length($cell)) ? "$_:eq:$cell" : "$_:empty";
+  360: 			} @{$loc_cols} ],
+  361: 		};
+  362: 	} sort { $first{$a} &lt;=&gt; $first{$b} } keys %first;
+  363: 
+  364: 	return (\@entries, \@all_filters);
+  365: }
+  366: 
+  367: # _map_region($config) -&gt; $region or undef
+  368: #
+  369: # The country hint for the local geocoder: config map_region when it is two
+  370: # letters, else none.
+  371: sub _map_region {
+  372: 	my $cfg = shift;
+  373: 	my $region = $cfg-&gt;{map_region};
+  374: 
+  375: 	return (defined($region) &amp;&amp; !ref($region) &amp;&amp; $region =~ /\A[A-Za-z]{2}\z/) ? $region : undef;
+  376: }
+  377: 
+  378: # _map_geocoder($self, $online) -&gt; Database::BI::Model::Geocode
+  379: #
+  380: # The geocoder a map asks, built from the config the same way for the map page,
+  381: # a canvas card and /geo/lookup.  The geocoder is a config seam first and a
+  382: # recommended dependency second: a deployment may hand in an object, and a test
+  383: # does exactly that.  With neither, the model reports the module as unavailable
+  384: # and the map is still the map.
+  385: #
+  386: # map_geocode_online =&gt; 0 keeps every lookup on this machine: a place the local
+  387: # data does not know is then not sent to OpenStreetMap.  A false $online does
+  388: # the same for one request (the progress run, once Nominatim has failed).
+  389: # Geo::Coder::List keeps its answers in files, so a place Nominatim found is not
+  390: # asked again by another request, worker or restart.  Geocode-&gt;new chooses the
+  391: # directory (Object::Configure, CACHEDIR, CACHE_DIR, cache_dir in this config,
+  392: # then &lt;model_dir&gt;/geocode-cache).  A model_dir that is refused (inside
+  393: # data_dir) gives no default, and with nothing else set the module falls back
+  394: # on a cache in this process's memory.
+  395: sub _map_geocoder :Protected ($self, $online) {
+  396: 	require Database::BI::Model::Geocode;
+  397: 
+  398: 	my $cfg         = $self-&gt;app-&gt;config;
+  399: 	my $models_path = $self-&gt;_calc_models_path;
+  400: 	my $injected    = $cfg-&gt;{geocoder};
+  401: 
+  402: 	return Database::BI::Model::Geocode-&gt;new(
+  403: 		(defined($models_path)
+  404: 			? (model_dir =&gt; Mojo::File-&gt;new($models_path)-&gt;dirname-&gt;to_string)
+  405: 			: ()),
+  406: 		config =&gt; $cfg,
+  407: 		home   =&gt; $self-&gt;app-&gt;home-&gt;to_string,
+  408: 		(defined($injected) &amp;&amp; ref($injected) &amp;&amp; $injected-&gt;can('geocode_many')
+  409: 			? (geocoder =&gt; $injected) : ()),
+  410: 		(defined($cfg-&gt;{openaddr}) &amp;&amp; length($cfg-&gt;{openaddr})
+  411: 			? (openaddr =&gt; $cfg-&gt;{openaddr}) : ()),
+  412: 		online     =&gt; (($online &amp;&amp; ($cfg-&gt;{map_geocode_online} // 1)) ? 1 : 0),
+  413: 		online_max =&gt; _map_limit($cfg-&gt;{map_geocode_online_max}, $DEFAULT_MAP_GEOCODE_ONLINE_MAX),
+  414: 	);
+  415: }
+  416: 
+  417: # _map_boundary($self, $level, $online) -&gt; Database::BI::Model::Boundary
+  418: #
+  419: # What finds the outline around each marker, for the map and /geo/boundary
+  420: # alike.  It asks OpenStreetMap only when the operator allows the geocoder to
+  421: # (map_geocode_online), and at most map_geocode_online_max times a request.
+  422: # Its answers are kept beside the geocode cache, under model_dir, so they
+  423: # outlive the process and are shared by every worker; with no model_dir it
+  424: # keeps them in memory.  Config map_bounds_ranks adds or changes the place rank
+  425: # that is a county in a country (checked at startup).
+  426: sub _map_boundary :Protected ($self, $level, $online) {
+  427: 	require Database::BI::Model::Boundary;
+  428: 
+  429: 	my $cfg         = $self-&gt;app-&gt;config;
+  430: 	my $models_path = $self-&gt;_calc_models_path;
+  431: 	my $cache;
+  432: 	if (defined $models_path) {
+  433: 		my $dir = Mojo::File-&gt;new($models_path)-&gt;dirname-&gt;to_string;
+  434: 		$cache = eval { Database::BI::Model::Boundary-&gt;file_cache($dir) };
+  435: 	}
+  436: 
+  437: 	return Database::BI::Model::Boundary-&gt;new(
+  438: 		level      =&gt; $level,
+  439: 		online     =&gt; (($online &amp;&amp; ($cfg-&gt;{map_geocode_online} // 1)) ? 1 : 0),
+  440: 		online_max =&gt; _map_limit($cfg-&gt;{map_geocode_online_max}, $DEFAULT_MAP_GEOCODE_ONLINE_MAX),
+  441: 		(defined($cache) ? (cache =&gt; $cache) : ()),
+  442: 		(ref($cfg-&gt;{map_bounds_ranks}) eq 'HASH' ? (ranks =&gt; $cfg-&gt;{map_bounds_ranks}) : ()),
+  443: 	);
+  444: }
+  445: 
+  446: # The colours of the outlines on a heat map, low to high: green, amber,
+  447: # red, as the top of the heat layer's own gradient (lime, yellow, red).  An
+  448: # outline's colour is one of $OUTLINE_STEPS steps between them, so outlines of
+  449: # about the same total share a layer.
+  450: Readonly my @OUTLINE_STOPS =&gt; ([ 0x1a, 0x98, 0x50 ], [ 0xf5, 0xa6, 0x23 ], [ 0xd7, 0x30, 0x27 ]);
+  451: Readonly my $OUTLINE_STEPS =&gt; 9;
+  452: # How an outline is drawn: thin and grey on a plain map, heavier when its
+  453: # colour carries a meaning, so the colour can be told apart on a busy map.
+  454: Readonly my %OUTLINE_PLAIN =&gt; (colour =&gt; '#555555', weight =&gt; 1.5, opacity =&gt; 0.8);
+  455: Readonly my %OUTLINE_HEAT  =&gt; (weight =&gt; 2.5, opacity =&gt; 0.9);
+  456: # Colour shade (shade=): each outline filled in a shade of one colour, darker
+  457: # for a larger total, as a census map is.  $SHADE_STEPS shades, the lightest
+  458: # $SHADE_LIGHTEST of the way from white to the colour so that it still shows;
+  459: # the fill lets the map underneath through.
+  460: Readonly my $SHADE_STEPS         =&gt; 5;
+  461: Readonly my $SHADE_LIGHTEST      =&gt; 0.15;
+  462: Readonly my $SHADE_OPACITY       =&gt; 0.65;
+  463: Readonly my $DEFAULT_SHADE_COLOR =&gt; '#d94801';
+  464: # A key's totals are rounded to $KEY_FIGURES significant figures, from
+  465: # $KEY_ROUND_FROM up; smaller ones are short enough as they are.
+  466: Readonly my $KEY_FIGURES    =&gt; 2;
+  467: Readonly my $KEY_ROUND_FROM =&gt; 100;
+  468: 
+  469: # _map_outline_layers($self, $outlines, \@markers, $records, $weight_col)
+  470: #     -&gt; list of { features, colour, weight, opacity }
+  471: #
+  472: # The county outlines as layers for add_geojson.  Without the heat layer
+  473: # ($weight_col undef) they are one grey layer.  With it, each outline is
+  474: # coloured by the total of what is in it: the weight column summed over every
+  475: # row of every marker inside it (a cell that is not a number adds nothing), or,
+  476: # with no weight column (''), its rows counted.  _outline_shares places each
+  477: # total between green and red.  A lone outline, or totals all alike, stays
+  478: # grey with no key, having nothing to be compared with; $noun is what an
+  479: # outline is called there, for the key's title.  The layers go from low to high, so where two
+  480: # outlines share a border the higher is drawn on top; the first carries the
+  481: # key to the colours, high to low with the totals each covers.  Each popup names the
+  482: # outline and its total.  Leaflet reads a popup as HTML, and a name from
+  483: # OpenStreetMap is text, so it is escaped.
+  484: sub _map_outline_layers :Protected ($self, $outlines, $markers, $records, $weight_col, $noun) {
+  485: 	return () unless $outlines &amp;&amp; @{ $outlines-&gt;{features} };
+  486: 
+  487: 	my @features = @{ $outlines-&gt;{features} };
+  488: 	my $named = sub {
+  489: 		my ($feature, $text) = @_;
+  490: 		# osm stays, so the fill (shade=) can find the outline's total
+  491: 		return { %{$feature}, properties =&gt; { name =&gt; xml_escape($text), osm =&gt; $feature-&gt;{properties}{osm} } };
+  492: 	};
+  493: 
+  494: 	# No heat layer: nothing to total, so one grey layer and no key.
+  495: 	unless (defined $weight_col) {
+  496: 		return {
+  497: 			features =&gt; [ map { $named-&gt;($_, $_-&gt;{properties}{name} // '') } @features ],
+  498: 			%OUTLINE_PLAIN,
+  499: 		};
+  500: 	}
+  501: 
+  502: 	my $total  = _map_outline_totals($self, $outlines-&gt;{inside} // {}, $markers, $records, $weight_col);
+  503: 	my @totals = map { $total-&gt;{ $_-&gt;{properties}{osm} } // 0 } @features;
+  504: 
+  505: 	my %seen;
+  506: 	my @distinct = grep { !$seen{$_}++ } sort { $a &lt;=&gt; $b } @totals;
+  507: 
+  508: 	# One outline, or totals all alike: there is nothing to compare, so a
+  509: 	# colour would mean nothing.  Grey, with no key, but the popups still
+  510: 	# give the totals.
+  511: 	if (@distinct &lt; 2) {
+  512: 		return {
+  513: 			features =&gt; [ map {
+  514: 				$named-&gt;($features[$_], _map_outline_popup($self, 
+  515: 					$features[$_]{properties}{name} // '', $totals[$_], $weight_col))
+  516: 			} 0 .. $#features ],
+  517: 			%OUTLINE_PLAIN,
+  518: 		};
+  519: 	}
+  520: 	my $share_of = _outline_shares(\@distinct);
+  521: 
+  522: 	# Lowest first: a layer is made the first time its step is met, so the
+  523: 	# layers come out in the order they must be drawn.
+  524: 	my (%layer_of, @layers);
+  525: 	for my $i (sort { $totals[$a] &lt;=&gt; $totals[$b] } 0 .. $#features) {
+  526: 		my $share = $share_of-&gt;{ $totals[$i] };
+  527: 		my $step  = int($share * ($OUTLINE_STEPS - 1) + 0.5);
+  528: 		my $layer = $layer_of{$step} //= do {
+  529: 			push @layers, { features =&gt; [], totals =&gt; [],
+  530: 				colour =&gt; _outline_colour($step / ($OUTLINE_STEPS - 1)), %OUTLINE_HEAT };
+  531: 			$layers[-1];
+  532: 		};
+  533: 		# Sorted already, so each layer's totals are low to high for the key.
+  534: 		push @{ $layer-&gt;{totals} }, $totals[$i];
+  535: 		my $feature = $features[$i];
+  536: 		push @{ $layer-&gt;{features} }, $named-&gt;($feature,
+  537: 			_map_outline_popup($self, $feature-&gt;{properties}{name} // '', $totals[$i], $weight_col));
+  538: 		# Drawn inside its own edge (HTML::OSM 0.17's bands), so a neighbour of
+  539: 		# another colour is beside it, not over it.
+  540: 		$layer-&gt;{features}[-1]{properties}{colours} = [ $layer-&gt;{colour} ];
+  541: 		$layer-&gt;{bands} = 1;
+  542: 	}
+  543: 
+  544: 	# HTML::OSM 0.16 shows one key a layer name and hides it with the layer;
+  545: 	# an older copy ignores it.  The totals were only for the key.
+  546: 	$layers[0]{key} = _map_outline_key($self, \@layers, $weight_col, $noun);
+  547: 	delete $_-&gt;{totals} for @layers;
+  548: 	return @layers;
+  549: }
+  550: 
+  551: # _map_outline_marker_layers($self, $outlines, \@markers)
+  552: #     -&gt; list of { features, colour, weight, opacity, bands }
+  553: #
+  554: # Purpose: The outlines coloured as the markers in them, for a map whose
+  555: #          markers are coloured by a column.
+  556: # Entry:   $outlines as Boundary's outlines() returns it, or undef; each
+  557: #          coloured marker has lat, lon and colour (#rgb or #rrggbb).
+  558: # Exit:    One layer for each distinct list of colours, the outlines of one
+  559: #          colour first.  An outline whose markers differ lists every colour,
+  560: #          the one most of its markers have first (the earliest on a tie), in
+  561: #          its feature's "colours" property.  A coloured layer has bands set:
+  562: #          HTML::OSM 0.17 then draws each outline just inside its own edge, a
+  563: #          line of each colour side by side, the first outermost, so
+  564: #          neighbours of different colours are beside each other; "colour"
+  565: #          (the first) is what an older HTML::OSM draws, along the edge.  () when there is nothing to draw or no marker has a
+  566: #          colour, so the caller can fall back.
+  567: # Side effects: none.
+  568: sub _map_outline_marker_layers :Protected ($self, $outlines, $markers) {
+  569: 	return () unless $outlines &amp;&amp; @{ $outlines-&gt;{features} };
+  570: 
+  571: 	require Database::BI::Model::Boundary;
+  572: 	my $inside = $outlines-&gt;{inside} // {};
+  573: 	# How many markers of each colour are in each outline, in the order the
+  574: 	# colours were first met there.
+  575: 	my (%count, %order);
+  576: 	for my $marker (@{$markers}) {
+  577: 		my $colour = $marker-&gt;{colour} // next;
+  578: 		# The script takes #rrggbb only, so #rgb is written out in full
+  579: 		$colour =~ s/\A#(.)(.)(.)\z/#$1$1$2$2$3$3/;
+  580: 		my $key = Database::BI::Model::Boundary-&gt;point_key($marker-&gt;{lat}, $marker-&gt;{lon});
+  581: 		my $osm = defined($key) ? $inside-&gt;{$key} : undef;
+  582: 		next unless defined $osm;
+  583: 		push @{ $order{$osm} }, $colour unless $count{$osm}{$colour}++;
+  584: 	}
+  585: 	return () unless %count;
+  586: 
+  587: 	my (%layer_of, @layers);
+  588: 	for my $feature (@{ $outlines-&gt;{features} }) {
+  589: 		my $osm  = $feature-&gt;{properties}{osm} // '';
+  590: 		my $seen = $order{$osm} // [];
+  591: 		my %place = map { $seen-&gt;[$_] =&gt; $_ } 0 .. $#{$seen};
+  592: 		my @colours = sort { $count{$osm}{$b} &lt;=&gt; $count{$osm}{$a} || $place{$a} &lt;=&gt; $place{$b} } @{$seen};
+  593: 		# An outline none of whose markers is coloured stays grey
+  594: 		my $style = @colours ? { colour =&gt; $colours[0], %OUTLINE_HEAT } : { %OUTLINE_PLAIN };
+  595: 		my $layer = $layer_of{"@colours"} //= do {
+  596: 			push @layers, { features =&gt; [], %{$style}, bands =&gt; (@colours ? 1 : 0), mixed =&gt; (@colours &gt; 1 ? 1 : 0) };
+  597: 			$layers[-1];
+  598: 		};
+  599: 		# Leaflet reads a popup as HTML, and a name from OpenStreetMap is text
+  600: 		push @{ $layer-&gt;{features} }, {
+  601: 			%{$feature},
+  602: 			properties =&gt; { name =&gt; xml_escape($feature-&gt;{properties}{name} // ''), colours =&gt; \@colours, osm =&gt; $osm },
+  603: 		};
+  604: 	}
+  605: 	# Those of several colours last: only an older HTML::OSM, which draws every
+  606: 	# outline along its edge, can draw one over another, and then they show.
+  607: 	return sort { $a-&gt;{mixed} &lt;=&gt; $b-&gt;{mixed} } @layers;
+  608: }
+  609: 
+  610: # _map_outline_shade($self, \@layers, $outlines, \@markers, $records, $col, $colour, $noun, $lower)
+  611: #     -&gt; list of layers, each with fill
+  612: #
+  613: # Purpose: Colour shade: fill each outline in a shade of a colour, by the
+  614: #          total of $col in it.
+  615: # Entry:   @layers as _map_outline_layers or _map_outline_marker_layers made
+  616: #          them (each feature keeps its osm and an escaped name); $col is a
+  617: #          column of $records.  $colour is the one colour to shade, as
+  618: #          _parse_color takes one, or undef for the default.  $lower, when a
+  619: #          hashref, says the markers are coloured and no colour was asked for:
+  620: #          each outline is then shaded in its own line colour (its markers'),
+  621: #          and $lower-&gt;{&lt;#rrggbb&gt;} is true for a colour whose rule is "less
+  622: #          than", where the smaller total is the stronger.
+  623: # Exit:    Each layer split by shade, so every part has one line style and
+  624: #          one "fill" (#rrggbb), in the order given.  One colour: darker for a
+  625: #          larger total, across every outline.  The markers' colours: each
+  626: #          colour is a scale of its own over the outlines of that colour,
+  627: #          stronger the further the total is into what the colour stands for
+  628: #          (larger, or smaller for a "less than" colour), so a county well
+  629: #          under a "below 20,000" rule is greener than one just under it; a
+  630: #          colour with one total is its middle shade.  The shade follows
+  631: #          _outline_shares, as the heat colours do.  Each popup names the
+  632: #          outline and its total; the first layer carries the key, every
+  633: #          shade in use by size, the largest totals first, drawn as boxes (HTML::OSM 0.18; an older copy
+  634: #          draws lines).  () with one colour when fewer than two totals
+  635: #          differ: nothing to compare, so the caller leaves the outlines
+  636: #          unfilled.
+  637: # Side effects: none.
+  638: sub _map_outline_shade :Protected ($self, $layers, $outlines, $markers, $records, $col, $colour, $noun, $lower) {
+  639: 	return () unless $outlines &amp;&amp; @{$layers};
+  640: 
+  641: 	my $total  = _map_outline_totals($self, $outlines-&gt;{inside} // {}, $markers, $records, $col);
+  642: 	my $amount = sub { return $total-&gt;{ $_[0]{properties}{osm} // '' } // 0 };
+  643: 	my $one    = _color_hex(_parse_color($colour // '') // $DEFAULT_SHADE_COLOR);
+  644: 
+  645: 	# The colour each layer is shaded in: the one colour, or its own line's.
+  646: 	# Written out as #rrggbb, which _shade_colour reads.
+  647: 	my $hue_of = sub {
+  648: 		my $hue = $lower ? $_[0]{colour} : $one;
+  649: 		$hue =~ s/\A#(.)(.)(.)\z/#$1$1$2$2$3$3/;
+  650: 		return lc $hue;
+  651: 	};
+  652: 
+  653: 	# Each colour's totals, then where each sits on that colour's scale.
+  654: 	my (%totals_of, @hues);
+  655: 	for my $layer (@{$layers}) {
+  656: 		my $hue = $hue_of-&gt;($layer);
+  657: 		push @hues, $hue unless $totals_of{$hue};
+  658: 		$totals_of{$hue}{ $amount-&gt;($_) } = 1 for @{ $layer-&gt;{features} };
+  659: 	}
+  660: 	return () if !$lower &amp;&amp; keys(%{ $totals_of{ $hues[0] } }) &lt; 2;
+  661: 	my %share_of;
+  662: 	for my $hue (@hues) {
+  663: 		my @distinct = sort { $a &lt;=&gt; $b } keys %{ $totals_of{$hue} };
+  664: 		my $shares   = @distinct &gt; 1 ? _outline_shares(\@distinct) : { $distinct[0] =&gt; 0.5 };
+  665: 		# A "less than" colour is the stronger the smaller the total
+  666: 		$shares = { map { $_ =&gt; 1 - $shares-&gt;{$_} } keys %{$shares} } if $lower &amp;&amp; $lower-&gt;{$hue};
+  667: 		$share_of{$hue} = $shares;
+  668: 	}
+  669: 
+  670: 	my (@shaded, %amounts);
+  671: 	for my $layer (@{$layers}) {
+  672: 		my $hue = $hue_of-&gt;($layer);
+  673: 		my (%part, @steps);
+  674: 		for my $feature (@{ $layer-&gt;{features} }) {
+  675: 			my $sum  = $amount-&gt;($feature);
+  676: 			my $step = int($share_of{$hue}{$sum} * ($SHADE_STEPS - 1) + 0.5);
+  677: 			push @steps, $step unless $part{$step};
+  678: 			push @{ $amounts{$hue}{$step} }, $sum;
+  679: 			# The name is escaped already; the column is text of the reader's
+  680: 			push @{ $part{$step} }, {
+  681: 				%{$feature},
+  682: 				properties =&gt; {
+  683: 					%{ $feature-&gt;{properties} },
+  684: 					name =&gt; $self-&gt;_i18n('map_bounds_total',
+  685: 						$feature-&gt;{properties}{name} // '', _map_total_text($sum), xml_escape($col)),
+  686: 				},
+  687: 			};
+  688: 		}
+  689: 		push @shaded, map {
+  690: 			+{ %{$layer}, features =&gt; $part{$_}, fill =&gt; _shade_colour($hue, $_ / ($SHADE_STEPS - 1)) }
+  691: 		} sort { $a &lt;=&gt; $b } @steps;
+  692: 	}
+  693: 
+  694: 	# One key for the fills, in place of any the lines had: for each colour
+  695: 	# the shades in use, strongest first as _map_outline_key lists them,
+  696: 	# drawn as boxes.
+  697: 	delete $_-&gt;{key} for @shaded;
+  698: 	# They are listed by size whatever their colour, the largest totals at the
+  699: 	# top, so a key of red above 100,000 and green below 20,000 runs from the
+  700: 	# strongest red down to the strongest green.
+  701: 	my @in_use = sort { $a-&gt;{totals}[-1] &lt;=&gt; $b-&gt;{totals}[-1] || $a-&gt;{totals}[0] &lt;=&gt; $b-&gt;{totals}[0] } map {
+  702: 		my $hue = $_;
+  703: 		map {
+  704: 			+{ colour =&gt; _shade_colour($hue, $_ / ($SHADE_STEPS - 1)),
+  705: 				totals =&gt; [ sort { $a &lt;=&gt; $b } @{ $amounts{$hue}{$_} } ] }
+  706: 		} keys %{ $amounts{$hue} };
+  707: 	} @hues;
+  708: 	$shaded[0]{key} = { %{ _map_outline_key($self, \@in_use, $col, $noun) }, shape =&gt; 'box' };
+  709: 	return @shaded;
+  710: }
+  711: 
+  712: # _shade_colour($hex, $share) -&gt; '#rrggbb': $hex (#rrggbb) at its full
+  713: # strength for a share of 1, down to $SHADE_LIGHTEST of the way from white for
+  714: # a share of 0.
+  715: sub _shade_colour {
+  716: 	my ($hex, $share) = @_;
+  717: 	$share = 0 if $share &lt; 0;
+  718: 	$share = 1 if $share &gt; 1;
+  719: 	my $strength = $SHADE_LIGHTEST + (1 - $SHADE_LIGHTEST) * $share;
+  720: 	return sprintf('#%02x%02x%02x',
+  721: 		map { int(255 + (hex($_) - 255) * $strength + 0.5) } $hex =~ /\A#(..)(..)(..)\z/);
+  722: }
+  723: 
+  724: # _map_outline_totals($self, \%inside, \@markers, $records, $weight_col) -&gt; \%total
+  725: #
+  726: # Purpose: What is in each outline, for its colour.
+  727: # Entry:   %inside maps a point key to the osm of the outline it is in (from
+  728: #          Boundary's outlines()); each marker has lat, lon and row_indexes
+  729: #          (or first_row); $weight_col is a column, or '' to count rows.
+  730: # Exit:    { osm =&gt; total }; an outline no marker is in has no entry.
+  731: # Side effects: none.  Rows are only read, so locked SQL rows are safe.
+  732: sub _map_outline_totals :Protected ($self, $inside, $markers, $records, $weight_col) {
+  733: 	require Database::BI::Model::Boundary;
+  734: 	my %total;
+  735: 	for my $marker (@{$markers}) {
+  736: 		my $key = Database::BI::Model::Boundary-&gt;point_key($marker-&gt;{lat}, $marker-&gt;{lon});
+  737: 		my $osm = defined($key) ? $inside-&gt;{$key} : undef;
+  738: 		next unless defined $osm;
+  739: 		# A marker stands for every row at its place, not only the first.
+  740: 		for my $index (@{ $marker-&gt;{row_indexes} // [ $marker-&gt;{first_row} ] }) {
+  741: 			my $row = $records-&gt;[$index];
+  742: 			next unless ref($row) eq 'HASH';
+  743: 			# A cell that is not a number adds nothing, as on the heat layer.
+  744: 			$total{$osm} += length($weight_col) ? (Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$weight_col} // '') // 0) : 1;
+  745: 		}
+  746: 	}
+  747: 	return \%total;
+  748: }
+  749: 
+  750: # _map_outline_popup($self, $name, $total, $weight_col) -&gt; $text
+  751: #
+  752: # Purpose: The text of a coloured outline's popup: its name and its total.
+  753: # Entry:   $weight_col is the column totalled, or '' when rows were counted.
+  754: # Exit:    Plain text (the caller escapes it); one row is "1 row", not "1 rows".
+  755: # Side effects: none.
+  756: sub _map_outline_popup :Protected ($self, $name, $total, $weight_col) {
+  757: 	return $self-&gt;_i18n('map_bounds_total', $name, _map_total_text($total), $weight_col) if length $weight_col;
+  758: 	return $total == 1
+  759: 		? $self-&gt;_i18n('map_bounds_row', $name)
+  760: 		: $self-&gt;_i18n('map_bounds_rows', $name, _map_total_text($total));
+  761: }
+  762: 
+  763: # _map_outline_key($self, \@layers, $weight_col) -&gt; { title, entries }
+  764: #
+  765: # Purpose: The key to the outline colours, for add_geojson's key option.
+  766: # Entry:   Each layer has its colour and its totals, low to high; the layers
+  767: #          are low to high too, and there is at least one.
+  768: # Exit:    The entries are the highest colour first, each labelled with the
+  769: #          total it covers, or the range when it covers unequal totals.
+  770: # Side effects: none.
+  771: sub _map_outline_key :Protected ($self, $layers, $weight_col, $noun) {
+  772: 	my @entries = map {
+  773: 		my ($low, $high) = @{ $_-&gt;{totals} }[0, -1];
+  774: 		+{
+  775: 			colour =&gt; $_-&gt;{colour},
+  776: 			# Round figures: a key is read at a glance, and the popups
+  777: 			# give each outline's exact total.
+  778: 			label  =&gt; (_map_key_number($low) eq _map_key_number($high) ? _map_key_number($low)
+  779: 				: $self-&gt;_i18n('map_bounds_key_range', _map_key_number($low), _map_key_number($high))),
+  780: 		};
+  781: 	} reverse @{$layers};
+  782: 	return {
+  783: 		title   =&gt; (length($weight_col)
+  784: 			? $self-&gt;_i18n('map_bounds_key_total', $weight_col, $noun)
+  785: 			: $self-&gt;_i18n('map_bounds_key_rows', $noun)),
+  786: 		entries =&gt; \@entries,
+  787: 	};
+  788: }
+  789: 
+  790: # _outline_shares(\@distinct) -&gt; { total =&gt; share }
+  791: #
+  792: # Purpose: Where each total sits between the lowest (0) and the highest (1),
+  793: #          which decides its colour.
+  794: # Entry:   At least two distinct totals, sorted low to high.
+  795: # Exit:    When every total is above zero, the share is by size on a log
+  796: #          scale: each step up the colours is the same multiple, so totals
+  797: #          close in size share a colour and totals far apart do not.  A
+  798: #          straight scale would leave most outlines green, because such totals
+  799: #          are skewed (Fairfax County has 500 times the people of Highland).
+  800: #          A total of zero or less has no logarithm, so then the share is by
+  801: #          rank: evenly spread in order, whatever the sizes.
+  802: # Side effects: none.
+  803: sub _outline_shares {
+  804: 	my ($distinct) = @_;
+  805: 	my %share;
+  806: 	if ($distinct-&gt;[0] &gt; 0) {
+  807: 		my ($low, $high) = (log $distinct-&gt;[0], log $distinct-&gt;[-1]);
+  808: 		# The ends are set exactly, so rounding cannot push them off the scale.
+  809: 		%share = map { $_ =&gt; (log($_) - $low) / ($high - $low) } @{$distinct};
+  810: 		@share{ $distinct-&gt;[0], $distinct-&gt;[-1] } = (0, 1);
+  811: 	} else {
+  812: 		%share = map { $distinct-&gt;[$_] =&gt; $_ / $#{$distinct} } 0 .. $#{$distinct};
+  813: 	}
+  814: 	return \%share;
+  815: }
+  816: 
+  817: # _map_outline_noun($self, $outlines, $level) -&gt; $word
+  818: #
+  819: # Purpose: What the outlines drawn are called ("county", "district"), for the
+  820: #          layer's checkbox, the key, the summary line and the notes about
+  821: #          outlines not had yet.
+  822: # Entry:   $outlines as Boundary's outlines() returns it, or undef; $level
+  823: #          the bounds= level they were asked at, or undef.
+  824: # Exit:    The word for the one kind drawn; "area" when the map mixes kinds
+  825: #          (a county and a province); what the level is called by default
+  826: #          ("state", "town") when nothing is drawn, since no country is known
+  827: #          then; "county" with no level.
+  828: # Side effects: none.
+  829: sub _map_outline_noun :Protected ($self, $outlines, $level = undef) {
+  830: 	require Database::BI::Model::Boundary;
+  831: 	my $usual  = Database::BI::Model::Boundary-&gt;level_name($level) // 'county';
+  832: 	my %called = map { ($_-&gt;{properties}{called} // $usual) =&gt; 1 } @{ $outlines ? $outlines-&gt;{features} : [] };
+  833: 	my @kinds = keys %called;
+  834: 	my $kind  = @kinds &gt; 1 ? 'area' : ($kinds[0] // $usual);
+  835: 	return $self-&gt;_i18n("map_bounds_noun_$kind");
+  836: }
+  837: 
+  838: # _outline_colour($share) -&gt; '#rrggbb' at $share (0..1) along @OUTLINE_STOPS
+  839: sub _outline_colour {
+  840: 	my ($share) = @_;
+  841: 	$share = 0 if $share &lt; 0;
+  842: 	$share = 1 if $share &gt; 1;
+  843: 	my $at   = $share * $#OUTLINE_STOPS;
+  844: 	my $from = int($at);
+  845: 	$from = $#OUTLINE_STOPS - 1 if $from &gt;= $#OUTLINE_STOPS;
+  846: 	my $part = $at - $from;
+  847: 	my ($lo, $hi) = @OUTLINE_STOPS[ $from, $from + 1 ];
+  848: 	return sprintf('#%02x%02x%02x', map { int($lo-&gt;[$_] + ($hi-&gt;[$_] - $lo-&gt;[$_]) * $part + 0.5) } 0 .. 2);
+  849: }
+  850: 
+  851: # _map_key_number($n) -&gt; a total as a key shows it: rounded to two figures
+  852: # ("330,000" for 330,818, "1,200,000" for 1,150,309), since a key gives ranges
+  853: # to be read at a glance.  A total under 100 is given as it is.
+  854: sub _map_key_number {
+  855: 	my ($n) = @_;
+  856: 	return _map_total_text($n) if abs($n) &lt; $KEY_ROUND_FROM;
+  857: 	my $unit = 10 ** (POSIX::floor(log(abs($n)) / log(10)) - ($KEY_FIGURES - 1));
+  858: 	return _map_total_text(POSIX::floor($n / $unit + 0.5) * $unit);
+  859: }
+  860: 
+  861: # _map_total_text($n) -&gt; the total as a popup shows it: thousands separated,
+  862: # and at most two decimal places ("1,150,309", "12.5").
+  863: sub _map_total_text {
+  864: 	my ($n) = @_;
+  865: 	my $text = sprintf('%.2f', $n);
+  866: 	$text =~ s/\.?0+\z// if $text =~ /\./;
+  867: 	# A small negative total rounds to nothing; say 0, not "-0".
+  868: 	$text = '0' if $text eq '-0';
+  869: 	my ($whole, $fraction) = split /\./, $text, 2;
+  870: 	1 while $whole =~ s/^(-?\d+)(\d{3})/$1,$2/;
+  871: 	return defined($fraction) ? "$whole.$fraction" : $whole;
+  872: }
+  873: 
+  874: # _map_bounds_level($value) -&gt; the level, or undef when $value names none
+  875: #
+  876: # bounds= on the map page, and a map card's options.bounds, which is stored
+  877: # unchecked.
+  878: sub _map_bounds_level {
+  879: 	my ($value) = @_;
+  880: 	return unless defined($value) &amp;&amp; !ref($value) &amp;&amp; length($value);
+  881: 	require Database::BI::Model::Boundary;
+  882: 	return (grep { $_ eq $value } Database::BI::Model::Boundary-&gt;levels) ? $value : undef;
+  883: }
+  884: 
+  885: # _map_data($self, \@records, \@columns, \%encode, \%options, $spec_key, $id_suffix)
+  886: #     -&gt; \%result
+  887: #
+  888: # Resolve a map's markers and draw its HTML.  The map page and a map card on a
+  889: # canvas both come through here: a map spec names either loc=&lt;column&gt; (places
+  890: # to geocode) or lat=/lon= (coordinates already in the data), and everything
+  891: # else - the marker cap, popups, the geocode cache and HTML::OSM - is the same
+  892: # in both places.  %result has { map_body, map_head, title, messages, ... } on success
+  893: # or { error, status } when the spec cannot be drawn.  $id_suffix makes the
+  894: # Leaflet element ids unique when several maps share one page; undef leaves the
+  895: # map page's own ids alone.
+  896: sub _map_data ($self, $records, $columns, $encode, $options, $spec_key, $id_suffix) {
+  897: 	$spec_key = Database::BI::Controller::Dashboard::canonical_spec($spec_key);
+  898: 	$encode  //= {};
+  899: 	$options //= {};
+  900: 
+  901: 	# loc may name several columns, in order: the place is their cells joined
+  902: 	# with ", " (an address and then its country).  $loc_col is that list's
+  903: 	# name, which is what the page and the geocoder are told.
+  904: 	my @loc_cols = _map_loc_columns($encode-&gt;{loc});
+  905: 	my $loc_col = join(', ', @loc_cols);
+  906: 	my $lat_col = $encode-&gt;{lat} // '';
+  907: 	my $lon_col = $encode-&gt;{lon} // '';
+  908: 	my $by_location = length $loc_col;
+  909: 	my ($loc_text) = _map_loc_text($encode-&gt;{loc_text});
+  910: 	$loc_text = '' unless defined($loc_text) &amp;&amp; $by_location;
+  911: 
+  912: 	return { error =&gt; $self-&gt;_i18n('error_map_source'), status =&gt; 400 }
+  913: 		unless $by_location || length($lat_col) || length($lon_col);
+  914: 	return { error =&gt; $self-&gt;_i18n('error_map_coordinates'), status =&gt; 400 }
+  915: 		if !$by_location &amp;&amp; (!length($lat_col) || !length($lon_col));
+  916: 
+  917: 	my %col_set = map { $_ =&gt; 1 } @$columns;
+  918: 	my $cfg     = $self-&gt;app-&gt;config;
+  919: 
+  920: 	my %loc_set = map { $_ =&gt; 1 } @loc_cols;
+  921: 	my @popup = grep {
+  922: 		defined($_) &amp;&amp; !ref($_) &amp;&amp; length($_) &amp;&amp; !$loc_set{$_} &amp;&amp; $col_set{$_}
+  923: 	} @{ ref($options-&gt;{popup}) eq 'ARRAY' ? $options-&gt;{popup} : [] };
+  924: 
+  925: 	# Default: when no popup columns are requested, show every column that is
+  926: 	# not a coordinate column so the marker tooltip is informative out of the box.
+  927: 	unless (@popup) {
+  928: 		my %coord_set = map { $_ =&gt; 1 }
+  929: 			grep { defined($_) &amp;&amp; length($_) } (@loc_cols, $lat_col, $lon_col);
+  930: 		@popup = grep { !$coord_set{$_} } @$columns;
+  931: 	}
+  932: 
+  933: 	my ($backend, $plotted_rows) = (undef, 0);
+  934: 	my (@markers, @messages, @unplotted, @unplotted_filters, @pending);
+  935: 
+  936: 	# How many rows a popup lists, and where the rest are: the map page passes
+  937: 	# rows_url, which makes a table link from filters; a canvas card has none.
+  938: 	my $popup_rows = _map_limit($cfg-&gt;{map_popup_rows}, $DEFAULT_MAP_POPUP_ROWS);
+  939: 	my $rows_url   = ref($options-&gt;{rows_url}) eq 'CODE' ? $options-&gt;{rows_url} : undef;
+  940: 
+  941: 	if ($by_location) {
+  942: 		for my $col (@loc_cols) {
+  943: 			return { error =&gt; $self-&gt;_i18n('error_map_loc_column', $col), status =&gt; 400 }
+  944: 				unless $col_set{$col};
+  945: 		}
+  946: 
+  947: 		require Database::BI::Model::Geocode;
+  948: 
+  949: 		# What the geocoder is given: one cell a row, under $loc_col, in the
+  950: 		# rows' own order, so a marker's first_row still indexes $records.
+  951: 		my ($places) = Database::BI::Model::Geocode-&gt;place_rows($records, \@loc_cols, $loc_text);
+  952: 
+  953: 		my $geocode = _map_geocoder($self, 1);
+  954: 
+  955: 		# A place name means the same place whichever file's column holds it, so
+  956: 		# the answers live in one shared cache: the second dataset that names a
+  957: 		# place plots it without asking the geocoder.  A per-dataset entry from an
+  958: 		# older model store is folded in as well; the shared answer wins if both
+  959: 		# have the name, and places only the old entry knows about are moved into
+  960: 		# the shared cache below, so the next dataset benefits from them too.
+  961: 		my $cache_spec = ($spec_key // '') . '|loc=' . $loc_col;
+  962: 		my $models     = $self-&gt;_read_models;
+  963: 		my $legacy     = Database::BI::Model::Geocode-&gt;cache_from_models($models, $cache_spec);
+  964: 		my $shared     = Database::BI::Model::Geocode-&gt;shared_cache_from_models($models);
+  965: 		my %cache      = (%$legacy, %$shared);
+  966: 		my $to_share   = grep { !exists $shared-&gt;{$_} } keys %$legacy;
+  967: 		my $region     = _map_region($cfg);
+  968: 
+  969: 		# lookup =&gt; 0 (the map page in a browser) asks nothing here: the
+  970: 		# places not cached yet come back as pending, and the page looks them
+  971: 		# up one at a time through /geo/lookup, with a progress bar.
+  972: 		my $result = $geocode-&gt;resolve_column(
+  973: 			$places, $loc_col,
+  974: 			cache =&gt; \%cache,
+  975: 			(defined($region) ? (region =&gt; $region) : ()),
+  976: 			max   =&gt; _map_limit($cfg-&gt;{map_geocode_max}, $DEFAULT_MAP_GEOCODE_MAX),
+  977: 			lookup =&gt; ((defined($options-&gt;{lookup}) &amp;&amp; !$options-&gt;{lookup}) ? 0 : 1),
+  978: 		);
+  979: 		@pending = @{ $result-&gt;{pending} // [] };
+  980: 
+  981: 		push @messages, @{ $result-&gt;{messages} };
+  982: 		$backend      = $result-&gt;{backend};
+  983: 		$plotted_rows = $result-&gt;{counts}{plotted};
+  984: 		my ($entries, $all) = _map_unplotted($records, $places, $loc_col, \@loc_cols, $result);
+  985: 		@unplotted         = @{$entries};
+  986: 		@unplotted_filters = @{$all};
+  987: 
+  988: 		# Only a request that asked something new, or found old answers to move
+  989: 		# into the shared cache, has something new to remember: rewriting the
+  990: 		# store for a page answered entirely from the shared cache would be a
+  991: 		# write per view.  $to_share empties after the migration, so an old store
+  992: 		# is written once per dataset rather than on every view.
+  993: 		if ($result-&gt;{counts}{attempted} || $to_share) {
+  994: 			my $updated = Database::BI::Model::Geocode-&gt;models_with_shared_cache(
+  995: 				$models, $result-&gt;{cache},
+  996: 				(defined($backend) ? (backend =&gt; $backend) : ()),
+  997: 				built =&gt; Database::BI::Controller::Dashboard::_iso8601_utc(),
+  998: 			);
+  999: 			my $written = $self-&gt;_write_models($updated);
+ 1000: 
+ 1001: 			# A failed migration is not worth a page message: the answers are
+ 1002: 			# still in the old entry, so this dataset is unaffected.  A failed
+ 1003: 			# new lookup is, because the next visit pays for it again.
+ 1004: 			if (!$written &amp;&amp; $result-&gt;{counts}{attempted}) {
+ 1005: 				push @messages, {
+ 1006: 					key  =&gt; 'warn_map_cache_unwritten',
+ 1007: 					text =&gt; $self-&gt;_i18n('warn_map_cache_unwritten'),
+ 1008: 				};
+ 1009: 			}
+ 1010: 		}
+ 1011: 
+ 1012: 		# Every row at a place, keyed as the geocoder keyed the place, so its
+ 1013: 		# popup can list them all and not only the first.
+ 1014: 		my %rows_at;
+ 1015: 		for my $index (0 .. $#{$places}) {
+ 1016: 			my $place = $places-&gt;[$index];
+ 1017: 			my $value = ref($place) eq 'HASH' ? $place-&gt;{$loc_col} : undef;
+ 1018: 			push @{ $rows_at{ (defined($value) &amp;&amp; !ref($value)) ? $value : '' } }, $index;
+ 1019: 		}
+ 1020: 
+ 1021: 		for my $marker (@{ $result-&gt;{markers} }) {
+ 1022: 			my @at  = @{ $rows_at{ $marker-&gt;{value} } // [] };
+ 1023: 			my $row = $records-&gt;[ $at[0] // $marker-&gt;{first_row} ];
+ 1024: 			$row = {} unless ref($row) eq 'HASH';
+ 1025: 			my $more_url = $rows_url ? $rows_url-&gt;([ map {
+ 1026: 				my $cell = $row-&gt;{$_};
+ 1027: 				(defined($cell) &amp;&amp; !ref($cell) &amp;&amp; length($cell)) ? "$_:eq:$cell" : "$_:empty";
+ 1028: 			} @loc_cols ]) : '';
+ 1029: 			push @markers, {
+ 1030: 				%{ $marker },
+ 1031: 				'row_indexes' =&gt; \@at,
+ 1032: 				'label' =&gt; _map_popup(
+ 1033: 					$marker-&gt;{value}, [ @{$records}[@at] ], \@popup, $popup_rows, $more_url,
+ 1034: 				),
+ 1035: 			};
+ 1036: 		}
+ 1037: 
+ 1038: 	} else {
+ 1039: 		return { error =&gt; "Column not found: $lat_col", status =&gt; 400 }
+ 1040: 			unless $col_set{$lat_col};
+ 1041: 		return { error =&gt; "Column not found: $lon_col", status =&gt; 400 }
+ 1042: 			unless $col_set{$lon_col};
+ 1043: 
+ 1044: 		my (%by_key, %rows_at, $out_of_lat, $out_of_lon, $unusable);
+ 1045: 
+ 1046: 		for my $index (0 .. $#$records) {
+ 1047: 			my $row = $records-&gt;[$index];
+ 1048: 			my $lat = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$lat_col} // '');
+ 1049: 			my $lon = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$lon_col} // '');
+ 1050: 
+ 1051: 			# A row is never plotted at (0,0): a fake point in the Gulf of
+ 1052: 			# Guinea is worse than a missing one.  A whole column outside its
+ 1053: 			# range is named instead, because a transposed pair is the error a
+ 1054: 			# user makes here.
+ 1055: 			if (defined($lat) &amp;&amp; ($lat &lt; -90 || $lat &gt; 90)) { $out_of_lat++; next }
+ 1056: 			if (defined($lon) &amp;&amp; ($lon &lt; -180 || $lon &gt; 180)) { $out_of_lon++; next }
+ 1057: 			unless (defined($lat) &amp;&amp; defined($lon)) { $unusable++; next }
+ 1058: 
+ 1059: 			# Rows at one coordinate are one marker: that is what makes a large
+ 1060: 			# file renderable, and "how many are here?" is the question a map
+ 1061: 			# answers.
+ 1062: 			my $key   = sprintf('%.6f,%.6f', $lat, $lon);
+ 1063: 			push @{ $rows_at{$key} }, $index;
+ 1064: 			my $point = $by_key{$key};
+ 1065: 			if ($point) { $point-&gt;{rows}++; next }
+ 1066: 
+ 1067: 			$point = $by_key{$key} = {
+ 1068: 				'lat' =&gt; $lat, 'lon' =&gt; $lon, 'rows' =&gt; 1, 'first_row' =&gt; $index,
+ 1069: 			};
+ 1070: 			push @markers, $point;
+ 1071: 		}
+ 1072: 
+ 1073: 		return { error =&gt; $self-&gt;_i18n('error_map_coordinate_range', $lat_col, 'latitude'),
+ 1074: 			status =&gt; 400 } if !@markers &amp;&amp; $out_of_lat;
+ 1075: 		return { error =&gt; $self-&gt;_i18n('error_map_coordinate_range', $lon_col, 'longitude'),
+ 1076: 			status =&gt; 400 } if !@markers &amp;&amp; $out_of_lon;
+ 1077: 		return { error =&gt; $self-&gt;_i18n('error_map_coordinate_numeric', $lat_col, $lon_col),
+ 1078: 			status =&gt; 400 } if !@markers &amp;&amp; @$records;
+ 1079: 
+ 1080: 		$plotted_rows += $_-&gt;{rows} for @markers;
+ 1081: 
+ 1082: 		push @messages, {
+ 1083: 			key  =&gt; 'warn_map_coordinate_rows',
+ 1084: 			text =&gt; $self-&gt;_i18n('warn_map_coordinate_rows', $plotted_rows,
+ 1085: 				scalar(@$records), scalar(@$records) - $plotted_rows),
+ 1086: 		} if $plotted_rows &lt; scalar @$records;
+ 1087: 
+ 1088: 		for my $marker (@markers) {
+ 1089: 			my $key = sprintf('%.6f,%.6f', $marker-&gt;{lat}, $marker-&gt;{lon});
+ 1090: 			$marker-&gt;{row_indexes} = $rows_at{$key};
+ 1091: 			my $row = $records-&gt;[ $marker-&gt;{first_row} ];
+ 1092: 			my $more_url = $rows_url ? $rows_url-&gt;([
+ 1093: 				"$lat_col:eq:" . ($row-&gt;{$lat_col} // ''),
+ 1094: 				"$lon_col:eq:" . ($row-&gt;{$lon_col} // ''),
+ 1095: 			]) : '';
+ 1096: 			$marker-&gt;{label} = _map_popup(
+ 1097: 				sprintf('%.6f, %.6f', $marker-&gt;{lat}, $marker-&gt;{lon}),
+ 1098: 				[ @{$records}[ @{ $rows_at{$key} } ] ], \@popup, $popup_rows, $more_url,
+ 1099: 			);
+ 1100: 		}
+ 1101: 	}
+ 1102: 
+ 1103: 	my $title = $by_location ? "Map of $loc_col" : "$lat_col and $lon_col";
+ 1104: 	my $cap   = _map_limit($options-&gt;{max},
+ 1105: 		_map_limit($cfg-&gt;{map_max_markers}, $DEFAULT_MAP_MAX_MARKERS));
+ 1106: 
+ 1107: 	if (@markers &gt; $cap) {
+ 1108: 		push @messages, {
+ 1109: 			key  =&gt; 'warn_map_markers_capped',
+ 1110: 			text =&gt; $self-&gt;_i18n('warn_map_markers_capped', $cap, scalar @markers),
+ 1111: 		};
+ 1112: 		@markers = @markers[0 .. $cap - 1];
+ 1113: 	}
+ 1114: 
+ 1115: 	push @messages, {
+ 1116: 		key  =&gt; 'error_map_no_markers',
+ 1117: 		text =&gt; $self-&gt;_i18n('error_map_no_markers'),
+ 1118: 	} unless @markers;
+ 1119: 
+ 1120: 	# The outline of the area around each marker (bounds=county, or another
+ 1121: 	# of Boundary's levels: bounds=state, bounds=city).  Those
+ 1122: 	# not known yet are looked up here, up to the online limit, unless the
+ 1123: 	# caller said lookup =&gt; 0: the map page in a browser lists them for its
+ 1124: 	# progress bar instead, as it does places.
+ 1125: 	my $bounds_level = _map_bounds_level($options-&gt;{bounds});
+ 1126: 	my ($outlines, @bounds_pending);
+ 1127: 	my $bounds_coloured = 0;	# set when the outlines are coloured by their totals
+ 1128: 	my $bounds_as_markers = 0;	# set when they take their markers' colours
+ 1129: 	my $bounds_shade = '';	# the column they are filled by (shade=), when they are
+ 1130: 	my $bounds_shade_as = '';	# 'one' colour, or the 'markers' colours
+ 1131: 	my (@bounds_left_filters, $bounds_left_rows);	# the rows whose marker has no outline
+ 1132: 	my @bounds_groups;	# why there are fewer outlines than markers (_map_outline_groups)
+ 1133: 	if (defined($bounds_level) &amp;&amp; @markers) {
+ 1134: 		my $lookup = (defined($options-&gt;{lookup}) &amp;&amp; !$options-&gt;{lookup}) ? 0 : 1;
+ 1135: 		$outlines = _map_boundary($self, $bounds_level, 1)-&gt;outlines(
+ 1136: 			[ map { [ $_-&gt;{lat}, $_-&gt;{lon} ] } @markers ],
+ 1137: 			lookup =&gt; $lookup,
+ 1138: 		);
+ 1139: 		@bounds_pending = @{ $outlines-&gt;{pending} };
+ 1140: 		if (@bounds_pending) {
+ 1141: 			# The rows behind the markers left without an outline, for a link
+ 1142: 			# to them in the table, as the rows not plotted have.
+ 1143: 			require Database::BI::Model::Boundary;
+ 1144: 			my %left = map { $_ =&gt; 1 } @bounds_pending;
+ 1145: 			my @rows = map { @{ $_-&gt;{row_indexes} // [ $_-&gt;{first_row} ] } } grep {
+ 1146: 				my $key = Database::BI::Model::Boundary-&gt;point_key($_-&gt;{lat}, $_-&gt;{lon});
+ 1147: 				defined($key) &amp;&amp; $left{$key};
+ 1148: 			} @markers;
+ 1149: 			$bounds_left_rows    = scalar @rows;
+ 1150: 			@bounds_left_filters = _map_rows_filters($records, \@rows,
+ 1151: 				[ $by_location ? @loc_cols : ($lat_col, $lon_col) ]);
+ 1152: 			my $key = $outlines-&gt;{offline} ? 'warn_map_bounds_offline'
+ 1153: 				: $outlines-&gt;{failed}      ? 'warn_map_bounds_failed'
+ 1154: 				:                            'warn_map_bounds_pending';
+ 1155: 			push @messages, {
+ 1156: 				key  =&gt; $key,
+ 1157: 				# One place "has" no outline; the key stays the plural's
+ 1158: 				text =&gt; $self-&gt;_i18n($key . (@bounds_pending == 1 ? '_one' : ''),
+ 1159: 					scalar(@bounds_pending), $outlines-&gt;{counts}{points},
+ 1160: 					_map_outline_noun($self, $outlines, $bounds_level)),
+ 1161: 			};
+ 1162: 		}
+ 1163: 		@bounds_groups = _map_outline_groups($outlines, \@markers, $records,
+ 1164: 			[ $by_location ? @loc_cols : ($lat_col, $lon_col) ]);
+ 1165: 	}
+ 1166: 
+ 1167: 	# Leaflet's CSS and JS belong in the head, which the layout owns; the rest of
+ 1168: 	# the map - the search box, the buttons, the div and its script - goes in the
+ 1169: 	# body where the map should appear.
+ 1170: 	my ($map_head, $map_body);
+ 1171: 	if (@markers) {
+ 1172: 		# HTML::OSM is a recommended dependency, so its absence - or an install
+ 1173: 		# older than the options below - is a state the page reports and
+ 1174: 		# survives: the markers are still counted, nothing is drawn, and the
+ 1175: 		# rest of the application is untouched.  The version check is not
+ 1176: 		# optional: HTML::OSM rejects unknown constructor keys, so passing
+ 1177: 		# search/max_zoom to an older copy would croak and turn the page into a
+ 1178: 		# 500 rather than the warning this branch produces.
+ 1179: 		#
+ 1180: 		# The installed version comes back with the answer so the warning can
+ 1181: 		# say which problem it is: "not installed" and "installed but older than
+ 1182: 		# 0.12" have different fixes, and the old wording called both of them
+ 1183: 		# "could not be loaded".  The probe is a method (see
+ 1184: 		# _map_renderer_version) so the tests can produce either state without
+ 1185: 		# installing or removing the module.
+ 1186: 		my ($osm_ok, $osm_version) = $self-&gt;_map_renderer_version;
+ 1187: 		if ($osm_ok) {
+ 1188: 			# Markers go in a cluster group rather than straight onto the map.
+ 1189: 			# A card may plot up to map_max_markers (2000 by default), and at a
+ 1190: 			# low zoom that many pins overlap into noise; markercluster draws a
+ 1191: 			# count instead and splits it as the reader zooms in.  A sparse map
+ 1192: 			# looks the same - the plugin leaves markers that are far apart on
+ 1193: 			# their own - but the plugin is only fetched once the map itself is.
+ 1194: 			# The Leaflet assets are a config seam too.  A deployment with no
+ 1195: 			# outbound network access serves them from its own origin; any key
+ 1196: 			# the operator leaves out keeps HTML::OSM's pinned CDN URL.  The tile
+ 1197: 			# layer has its own key, since a local tile server removes the last
+ 1198: 			# outbound request the page makes.
+ 1199: 			my %leaflet_assets;
+ 1200: 			for my $asset (
+ 1201: 				[ 'leaflet_js_url',                  'js_url' ],
+ 1202: 				[ 'leaflet_css_url',                 'css_url' ],
+ 1203: 				[ 'leaflet_cluster_js_url',          'cluster_js_url' ],
+ 1204: 				[ 'leaflet_cluster_css_url',         'cluster_css_url' ],
+ 1205: 				[ 'leaflet_cluster_default_css_url', 'cluster_default_css_url' ],
+ 1206: 			) {
+ 1207: 				my ($key, $param) = @$asset;
+ 1208: 				my $url = $cfg-&gt;{$key};
+ 1209: 				$leaflet_assets{$param} = $url
+ 1210: 					if defined $url &amp;&amp; !ref $url &amp;&amp; length $url;
+ 1211: 			}
+ 1212: 
+ 1213: 			my $tile_url = $cfg-&gt;{tile_url};
+ 1214: 			$tile_url = undef
+ 1215: 				unless defined($tile_url) &amp;&amp; !ref($tile_url) &amp;&amp; length($tile_url);
+ 1216: 
+ 1217: 			# options{tile_url} wins over the global config tile_url when set.
+ 1218: 			# HTML::OSM &gt;= 0.12 is the minimum, so tile_url is always accepted.
+ 1219: 			my $eff_tile_url = $options-&gt;{tile_url} // $tile_url;
+ 1220: 			$eff_tile_url = undef
+ 1221: 				unless defined($eff_tile_url) &amp;&amp; !ref($eff_tile_url) &amp;&amp; length($eff_tile_url);
+ 1222: 
+ 1223: 			my %osm_args = (
+ 1224: 				height   =&gt; '560px',
+ 1225: 				width    =&gt; '100%',
+ 1226: 				cluster  =&gt; 1,
+ 1227: 				search   =&gt; 0,
+ 1228: 				($eff_tile_url                  ? (tile_url =&gt; $eff_tile_url)        : ()),
+ 1229: 				(defined($options-&gt;{zoom})      ? (zoom     =&gt; $options-&gt;{zoom})     : ()),
+ 1230: 				(defined($options-&gt;{max_zoom})  ? (max_zoom =&gt; $options-&gt;{max_zoom}) : ()),
+ 1231: 				%leaflet_assets,
+ 1232: 			);
+ 1233: 			# The renderer is a third-party module: whatever it does, the page
+ 1234: 			# reports it and survives, as it does when the module is absent.
+ 1235: 			# The map page passes the colour and size columns as options; a
+ 1236: 			# canvas card has them in its encode, as the page saved them.  A
+ 1237: 			# card's are stored unchecked, so one that names no column is
+ 1238: 			# left out rather than refused.
+ 1239: 			my $color_col = $options-&gt;{color_col} // $encode-&gt;{color} // '';
+ 1240: 			$color_col = '' if ref($color_col) || !$col_set{$color_col};
+ 1241: 			# A card's rules are stored unchecked: one that is not a rule is
+ 1242: 			# left out rather than read as one.
+ 1243: 			my $color_rules   = [ grep { ref($_) eq 'HASH' }
+ 1244: 				@{ ref($options-&gt;{color_rules}) eq 'ARRAY' ? $options-&gt;{color_rules} : [] } ];
+ 1245: 			my $color_default = $options-&gt;{color_default} // $DEFAULT_MARKER_COLOR;
+ 1246: 			my $size_col = $options-&gt;{size} // $encode-&gt;{size} // '';
+ 1247: 			$size_col = '' if ref($size_col) || !$col_set{$size_col};
+ 1248: 
+ 1249: 			# The scale bar, and the key on the map: colours and bubble sizes.
+ 1250: 			my $size_range = [ _map_size_range($records, \@markers, $size_col) ];
+ 1251: 			# When the outlines are shaded in the markers' colours by the column
+ 1252: 			# the colours read, the shade key lists every colour with its totals,
+ 1253: 			# so a second key of the same colours would only repeat it.  Shaded by
+ 1254: 			# another column, or in one colour, the marker key is still the only
+ 1255: 			# place the colours are explained.  Bubble sizes are listed either way.
+ 1256: 			my $shade_covers = length($color_col) &amp;&amp; $outlines &amp;&amp; @{ $outlines-&gt;{features} }
+ 1257: 				&amp;&amp; !ref($options-&gt;{shade} // '') &amp;&amp; ($options-&gt;{shade} // '') eq $color_col
+ 1258: 				&amp;&amp; !defined($options-&gt;{shade_color});
+ 1259: 			# So the colour entries are left out of the key while the outlines
+ 1260: 			# are shown, and come back when the reader hides them (HTML::OSM
+ 1261: 			# 0.19's unless_layer), so the markers are never left without a key.
+ 1262: 			my %key = _map_key($self, $color_col, $color_rules,
+ 1263: 				$color_default, defined($options-&gt;{scheme}), $size_col, $size_range);
+ 1264: 			if ($shade_covers) {
+ 1265: 				my $layer = $self-&gt;_i18n('map_bounds_layer', ucfirst _map_outline_noun($self, $outlines, $bounds_level));
+ 1266: 				$_-&gt;{unless_layer} = $layer for grep { defined $_-&gt;{group} } @{ $key{legend} // [] };
+ 1267: 			}
+ 1268: 			$osm_args{scale} = 1;
+ 1269: 			# Every &lt;script&gt; the map writes carries the page's nonce.
+ 1270: 			$osm_args{nonce} = $self-&gt;csp_nonce;
+ 1271: 			# Without a zoom the map opens on every marker, as the panel promises
+ 1272: 			$osm_args{fit} = 1 unless defined $options-&gt;{zoom};
+ 1273: 			%osm_args = (%osm_args, %key) if @{ $key{legend} // [] };
+ 1274: 
+ 1275: 			my $drawn = eval {
+ 1276: 				my $map = HTML::OSM-&gt;new(%osm_args);
+ 1277: 
+ 1278: 				# Bubble maps: one radius per marker, scaled across the plotted
+ 1279: 				# values.  Circle markers keep their pixel size as the reader
+ 1280: 				# zooms, which is what makes them comparable.
+ 1281: 				my ($size_min, $size_max) = @{$size_range};
+ 1282: 
+ 1283: 				for my $marker (@markers) {
+ 1284: 					my $row = $records-&gt;[ $marker-&gt;{first_row} ];
+ 1285: 					my ($color, $group);
+ 1286: 					if (length $color_col) {
+ 1287: 						my $cval = (defined($row) ? $row-&gt;{$color_col} : undef) // '';
+ 1288: 						$color = _apply_color_rule($cval, $color_rules, $color_default);
+ 1289: 						# Which key entry the marker belongs to, so the key lists
+ 1290: 						# only what is in view
+ 1291: 						my $index = _color_rule_index($cval, $color_rules);
+ 1292: 						$group = defined($index) ? "rule$index" : 'other';
+ 1293: 						# Kept for the outline round it, which is drawn to match
+ 1294: 						$marker-&gt;{colour} = _color_hex($color);
+ 1295: 					}
+ 1296: 					if (length $size_col) {
+ 1297: 						my $sv = defined($row)
+ 1298: 							? Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$size_col} // '') : undef;
+ 1299: 						$map-&gt;add_circle_marker(
+ 1300: 							[ $marker-&gt;{lat}, $marker-&gt;{lon} ],
+ 1301: 							html   =&gt; $marker-&gt;{label},
+ 1302: 							radius =&gt; _map_radius($sv, $size_min, $size_max),
+ 1303: 							(defined($color) ? (colour =&gt; _color_hex($color)) : ()),
+ 1304: 							(defined($group) ? (group  =&gt; $group)            : ()),
+ 1305: 						);
+ 1306: 					} else {
+ 1307: 						$map-&gt;add_marker(
+ 1308: 							[ $marker-&gt;{lat}, $marker-&gt;{lon} ],
+ 1309: 							html =&gt; $marker-&gt;{label},
+ 1310: 							(defined($color) ? (icon =&gt; _marker_icon($color)) : ()),
+ 1311: 							(defined($group) ? (group =&gt; $group)              : ()),
+ 1312: 						);
+ 1313: 					}
+ 1314: 				}
+ 1315: 
+ 1316: 				# Heat map overlay: when heat=1 is requested, plot a density
+ 1317: 				# heatmap in addition to the regular markers.  The weight column
+ 1318: 				# (weight=&lt;col&gt;) drives the intensity of each point; absent the
+ 1319: 				# column every point has equal weight 1.0.  Normalisation to [0,1]
+ 1320: 				# ensures the heatmap library gets values in the expected range.
+ 1321: 				if ($options-&gt;{heat}) {
+ 1322: 					my $weight_col  = $options-&gt;{weight} // '';
+ 1323: 					my @heat_pts;
+ 1324: 					for my $marker (@markers) {
+ 1325: 						my $row = $records-&gt;[ $marker-&gt;{first_row} ];
+ 1326: 						my $w;
+ 1327: 						if (length $weight_col &amp;&amp; defined $row) {
+ 1328: 							$w = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$weight_col} // '');
+ 1329: 						}
+ 1330: 						push @heat_pts, [ $marker-&gt;{lat}, $marker-&gt;{lon},
+ 1331: 							(defined($w) ? $w : 1) ];
+ 1332: 					}
+ 1333: 					# Normalise weights to [0,1] when a weight column was used.
+ 1334: 					if (length $weight_col &amp;&amp; @heat_pts) {
+ 1335: 						my $max_w = 0;
+ 1336: 						$max_w = $_-&gt;[2] &gt; $max_w ? $_-&gt;[2] : $max_w for @heat_pts;
+ 1337: 						if ($max_w &gt; 0) {
+ 1338: 							$_-&gt;[2] = $_-&gt;[2] / $max_w for @heat_pts;
+ 1339: 						}
+ 1340: 					}
+ 1341: 					eval { $map-&gt;add_heatmap(\@heat_pts) };
+ 1342: 				}
+ 1343: 
+ 1344: 				# The county outlines, under the markers, with a checkbox on
+ 1345: 				# the map to hide them (HTML::OSM 0.15; an older copy ignores
+ 1346: 				# name and draws them always).  Grey, or with heat=1 coloured
+ 1347: 				# by what the heat layer weighs in each, one layer a colour
+ 1348: 				# under one name, so one checkbox still hides them all.
+ 1349: 				# When the markers are coloured, each outline takes the colours
+ 1350: 				# of the markers in it, so the two never disagree; the heat
+ 1351: 				# layer's own scale is for a map whose markers are all alike.
+ 1352: 				my $noun = _map_outline_noun($self, $outlines, $bounds_level);
+ 1353: 				my @outline_layers = length($color_col)
+ 1354: 					? _map_outline_marker_layers($self, $outlines, \@markers) : ();
+ 1355: 				$bounds_as_markers = 1 if @outline_layers;
+ 1356: 				# Colour shade fills each outline by a column's total.  It says
+ 1357: 				# what the heat layer's line colours would, so those stay grey.
+ 1358: 				my $shade_col = $options-&gt;{shade} // '';
+ 1359: 				$shade_col = '' if ref($shade_col) || !$col_set{$shade_col};
+ 1360: 				@outline_layers = _map_outline_layers($self, $outlines, \@markers, $records,
+ 1361: 					(($options-&gt;{heat} &amp;&amp; !length($shade_col)) ? ($options-&gt;{weight} // '') : undef), $noun)
+ 1362: 					unless @outline_layers;
+ 1363: 				if (length $shade_col) {
+ 1364: 					# Coloured markers and no colour asked for: each outline is
+ 1365: 					# shaded in its markers' colour.  When the shade is of the
+ 1366: 					# column the rules read, a "less than" rule's colour is the
+ 1367: 					# stronger the smaller the total.
+ 1368: 					my $lower;
+ 1369: 					if ($bounds_as_markers &amp;&amp; !defined($options-&gt;{shade_color})) {
+ 1370: 						$lower = {};
+ 1371: 						for my $rule ($shade_col eq $color_col ? @{$color_rules} : ()) {
+ 1372: 							my $hue = _color_hex($rule-&gt;{color});
+ 1373: 							$hue =~ s/\A#(.)(.)(.)\z/#$1$1$2$2$3$3/;
+ 1374: 							$lower-&gt;{ lc $hue } //= (($rule-&gt;{op} // '') =~ /\Al[te]\z/) ? 1 : 0;
+ 1375: 						}
+ 1376: 					}
+ 1377: 					my @shaded = _map_outline_shade($self, \@outline_layers, $outlines, \@markers,
+ 1378: 						$records, $shade_col, $options-&gt;{shade_color}, $noun, $lower);
+ 1379: 					if (@shaded) {
+ 1380: 						@outline_layers  = @shaded;
+ 1381: 						$bounds_shade    = $shade_col;
+ 1382: 						$bounds_shade_as = $lower ? 'markers' : 'one';
+ 1383: 					}
+ 1384: 				}
+ 1385: 				for my $layer (@outline_layers) {
+ 1386: 					# Only a layer with a key was coloured to mean something;
+ 1387: 					# a shaded map's key is for its fills.
+ 1388: 					$bounds_coloured = 1 if $layer-&gt;{key} &amp;&amp; !length($bounds_shade);
+ 1389: 					$map-&gt;add_geojson(
+ 1390: 						{ type =&gt; 'FeatureCollection', features =&gt; $layer-&gt;{features} },
+ 1391: 						style =&gt; { color =&gt; $layer-&gt;{colour}, weight =&gt; $layer-&gt;{weight},
+ 1392: 							opacity =&gt; $layer-&gt;{opacity},
+ 1393: 							($layer-&gt;{fill}
+ 1394: 								? (fill =&gt; \1, fillColor =&gt; $layer-&gt;{fill}, fillOpacity =&gt; $SHADE_OPACITY)
+ 1395: 								: (fill =&gt; \0)) },
+ 1396: 						popup =&gt; 'name',
+ 1397: 						name  =&gt; $self-&gt;_i18n('map_bounds_layer', ucfirst $noun),
+ 1398: 						($layer-&gt;{key} ? (key =&gt; $layer-&gt;{key}) : ()),
+ 1399: 						# HTML::OSM 0.17 draws each colour as a line of its own,
+ 1400: 						# inside the outline's edge; an older copy ignores this
+ 1401: 						# and draws the first alone, along the edge.
+ 1402: 						($layer-&gt;{bands} ? (bands =&gt; 'colours') : ()),
+ 1403: 					);
+ 1404: 				}
+ 1405: 
+ 1406: 				($map_head, $map_body) = $map-&gt;onload_render();
+ 1407: 				($map_head, $map_body) = _canvas_map_html($map_head, $map_body, $id_suffix)
+ 1408: 					if defined($id_suffix) &amp;&amp; length($id_suffix);
+ 1409: 				1;
+ 1410: 			};
+ 1411: 			unless ($drawn) {
+ 1412: 				$self-&gt;app-&gt;log-&gt;error('The map could not be drawn: ' . Database::BI::Controller::Dashboard::_tidy_error($@));
+ 1413: 				($map_head, $map_body) = ();
+ 1414: 				push @messages, {
+ 1415: 					key  =&gt; 'error_map_renderer_failed',
+ 1416: 					text =&gt; $self-&gt;_i18n('error_map_renderer_failed'),
+ 1417: 				};
+ 1418: 			}
+ 1419: 		} elsif (defined $osm_version) {
+ 1420: 			push @messages, {
+ 1421: 				key  =&gt; 'error_map_renderer_old',
+ 1422: 				text =&gt; $self-&gt;_i18n('error_map_renderer_old', $osm_version),
+ 1423: 			};
+ 1424: 		} else {
+ 1425: 			push @messages, {
+ 1426: 				key  =&gt; 'error_map_renderer_missing',
+ 1427: 				text =&gt; $self-&gt;_i18n('error_map_renderer_missing'),
+ 1428: 			};
+ 1429: 		}
+ 1430: 	}
+ 1431: 
+ 1432: 	my %chart_spec = (
+ 1433: 		kind   =&gt; 'map',
+ 1434: 		title  =&gt; $title,
+ 1435: 		encode =&gt; ($by_location
+ 1436: 			? { loc =&gt; (@loc_cols == 1 ? $loc_cols[0] : [ @loc_cols ]),
+ 1437: 			    (length($loc_text) ? (loc_text =&gt; $loc_text) : ()) }
+ 1438: 			: { lat =&gt; $lat_col, lon =&gt; $lon_col }),
+ 1439: 	);
+ 1440: 	$chart_spec{options}{popup} = \@popup if @popup;
+ 1441: 	$chart_spec{options}{max}   = $options-&gt;{max}
+ 1442: 		if defined($options-&gt;{max}) &amp;&amp; $options-&gt;{max} =~ /\A\d+\z/ &amp;&amp; $options-&gt;{max} &gt; 0;
+ 1443: 	$chart_spec{options}{zoom}  = $options-&gt;{zoom}  if defined $options-&gt;{zoom};
+ 1444: 	$chart_spec{options}{heat}  = 1                 if $options-&gt;{heat};
+ 1445: 	$chart_spec{options}{bounds} = $bounds_level    if defined $bounds_level;
+ 1446: 	$chart_spec{options}{shade}  = $options-&gt;{shade}
+ 1447: 		if defined($options-&gt;{shade}) &amp;&amp; !ref($options-&gt;{shade}) &amp;&amp; length($options-&gt;{shade});
+ 1448: 	$chart_spec{options}{shade_color} = $options-&gt;{shade_color}
+ 1449: 		if defined($chart_spec{options}{shade}) &amp;&amp; defined($options-&gt;{shade_color}) &amp;&amp; !ref($options-&gt;{shade_color});
+ 1450: 	$chart_spec{options}{weight} = $options-&gt;{weight}
+ 1451: 		if defined($options-&gt;{weight}) &amp;&amp; length($options-&gt;{weight});
+ 1452: 	if (defined($options-&gt;{size}) &amp;&amp; length($options-&gt;{size})) {
+ 1453: 		$chart_spec{encode}{size} = $options-&gt;{size};
+ 1454: 	}
+ 1455: 	if (defined($options-&gt;{scheme}) &amp;&amp; length($options-&gt;{scheme})) {
+ 1456: 		$chart_spec{options}{scheme} = $options-&gt;{scheme};
+ 1457: 	}
+ 1458: 	if (defined($options-&gt;{color_col}) &amp;&amp; length($options-&gt;{color_col})) {
+ 1459: 		$chart_spec{encode}{color}         = $options-&gt;{color_col};
+ 1460: 		$chart_spec{options}{color_rules}  = $options-&gt;{color_rules}
+ 1461: 			if defined($options-&gt;{color_rules}) &amp;&amp; @{ $options-&gt;{color_rules} };
+ 1462: 		$chart_spec{options}{color_default} = $options-&gt;{color_default}
+ 1463: 			if defined($options-&gt;{color_default});
+ 1464: 	}
+ 1465: 
+ 1466: 	return {
+ 1467: 		title        =&gt; $title,
+ 1468: 		map_head     =&gt; $map_head,
+ 1469: 		map_body     =&gt; $map_body,
+ 1470: 		messages     =&gt; \@messages,
+ 1471: 		marker_count =&gt; scalar @markers,
+ 1472: 		row_count    =&gt; $plotted_rows,
+ 1473: 		source_rows  =&gt; scalar @$records,
+ 1474: 		loc_col      =&gt; ($by_location ? $loc_col : undef),
+ 1475: 		loc_text     =&gt; $loc_text,
+ 1476: 		lat_col      =&gt; ($by_location ? undef    : $lat_col),
+ 1477: 		lon_col      =&gt; ($by_location ? undef    : $lon_col),
+ 1478: 		backend      =&gt; $backend,
+ 1479: 		chart        =&gt; \%chart_spec,
+ 1480: 		unplotted    =&gt; \@unplotted,
+ 1481: 		unplotted_filters =&gt; \@unplotted_filters,
+ 1482: 		pending      =&gt; \@pending,
+ 1483: 		bounds_level   =&gt; $bounds_level,
+ 1484: 		bounds_pending =&gt; \@bounds_pending,
+ 1485: 		bounds_drawn   =&gt; ($outlines ? $outlines-&gt;{counts}{drawn} : 0),
+ 1486: 		bounds_noun    =&gt; _map_outline_noun($self, $outlines, $bounds_level),
+ 1487: 		# Coloured by the heat layer's weight column, or its rows when it has
+ 1488: 		# none; not when the outlines had nothing to compare and stayed grey.
+ 1489: 		bounds_heat    =&gt; $bounds_coloured,
+ 1490: 		bounds_weight  =&gt; ($bounds_coloured ? ($options-&gt;{weight} // '') : ''),
+ 1491: 		bounds_as_markers =&gt; $bounds_as_markers,
+ 1492: 		bounds_shade   =&gt; $bounds_shade,
+ 1493: 		bounds_shade_as =&gt; $bounds_shade_as,
+ 1494: 		bounds_left_filters =&gt; \@bounds_left_filters,
+ 1495: 		bounds_groups  =&gt; \@bounds_groups,
+ 1496: 		bounds_left_rows    =&gt; $bounds_left_rows // 0,
+ 1497: 	};
+ 1498: }
+ 1499: 
+ 1500: sub _canvas_map_html {
+ 1501: 	my ($head, $body, $id_suffix) = @_;
+ 1502: 
+ 1503: 	my $suffix = $id_suffix // 'map';
+ 1504: 	$suffix =~ s/[^A-Za-z0-9_-]//g;
+ 1505: 	$suffix = 'map' unless length $suffix;
+ 1506: 
+ 1507: 	my %ids = (
+ 1508: 		'map'                 =&gt; "map-$suffix",
+ 1509: 		'search-box'          =&gt; "search-box-$suffix",
+ 1510: 		'reset-button'        =&gt; "reset-button-$suffix",
+ 1511: 		'clear-search-button' =&gt; "clear-search-button-$suffix",
+ 1512: 	);
+ 1513: 	for my $old (sort keys %ids) {
+ 1514: 		my $new = $ids{$old};
+ 1515: 		$body =~ s/id="\Q$old\E"/id="$new"/g;
+ 1516: 		$body =~ s{getElementById\('\Q$old\E'\)}{getElementById('$new')}g;
+ 1517: 		$body =~ s{L\.map\('\Q$old\E'\)}{L.map('$new')}g;
+ 1518: 	}
+ 1519: 	$body =~ s{&lt;div id="$ids{map}"&gt;&lt;/div&gt;}{&lt;div id="$ids{map}" class="canvas-map"&gt;&lt;/div&gt;};
+ 1520: 
+ 1521: 	# The card owns the map's size, so the page-wide #map rule is noise here.
+ 1522: 	$head =~ s{&lt;style&gt;.*?&lt;/style&gt;}{}s;
+ 1523: 
+ 1524: 	# The scope around the map's script is not put on here: every card is
+ 1525: 	# scoped once, by _render_visual_html, whichever kind it is.
+ 1526: 	return ($head, $body);
+ 1527: }
+ 1528: 
+ 1529: sub map_view ($self) {
+ 1530: 	my @loc_cols  = _map_loc_columns($self-&gt;every_param('loc'));
+ 1531: 	my $loc_col   = join(', ', @loc_cols);
+ 1532: 	my $lat_col   = $self-&gt;param('lat') // '';
+ 1533: 	my $lon_col   = $self-&gt;param('lon') // '';
+ 1534: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+ 1535: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+ 1536: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+ 1537: 
+ 1538: 	# Optional display params
+ 1539: 	my $zoom_raw     = $self-&gt;param('zoom')     // '';
+ 1540: 	my $max_zoom_raw = $self-&gt;param('max_zoom') // '';
+ 1541: 	my $tiles_name   = $self-&gt;param('tiles')    // '';
+ 1542: 	my $heat         = $self-&gt;param('heat')     // 0;
+ 1543: 	my $bounds_raw   = $self-&gt;param('bounds')   // '';
+ 1544: 	my $loc_text_raw = $self-&gt;param('loc_text') // '';
+ 1545: 	my $weight_col   = $self-&gt;param('weight')   // '';
+ 1546: 	my $shade_col    = $self-&gt;param('shade')    // '';
+ 1547: 	my $shade_color  = _parse_color($self-&gt;param('shade_color') // '');
+ 1548: 	my $size_col     = $self-&gt;param('size')     // '';
+ 1549: 	my $series_col   = $self-&gt;param('series')   // '';
+ 1550: 	my $scheme       = $self-&gt;param('scheme')   // 'tableau10';
+ 1551: 
+ 1552: 	# tiles= names a source from tile_sources in config; an arbitrary URL is
+ 1553: 	# never accepted so a crafted share link cannot redirect tiles fetches.
+ 1554: 	my $tile_url_override;
+ 1555: 	if (length $tiles_name) {
+ 1556: 		my $sources = $self-&gt;app-&gt;config('tile_sources') // {};
+ 1557: 		unless (exists $sources-&gt;{$tiles_name}) {
+ 1558: 			return $self-&gt;render(
+ 1559: 				text   =&gt; $self-&gt;_i18n('error_map_tiles_unknown', $tiles_name),
+ 1560: 				status =&gt; 400,
+ 1561: 			);
+ 1562: 		}
+ 1563: 		$tile_url_override = $sources-&gt;{$tiles_name}{url};
+ 1564: 	}
+ 1565: 
+ 1566: 	my $zoom_val;
+ 1567: 	if (length $zoom_raw &amp;&amp; $zoom_raw =~ /\A\d+\z/) {
+ 1568: 		$zoom_val = int $zoom_raw;
+ 1569: 		$zoom_val = 0  if $zoom_val &lt; 0;
+ 1570: 		$zoom_val = 19 if $zoom_val &gt; 19;
+ 1571: 	}
+ 1572: 
+ 1573: 	my $max_zoom_val;
+ 1574: 	if (length $max_zoom_raw &amp;&amp; $max_zoom_raw =~ /\A\d+\z/) {
+ 1575: 		$max_zoom_val = int $max_zoom_raw;
+ 1576: 		$max_zoom_val = 0  if $max_zoom_val &lt; 0;
+ 1577: 		$max_zoom_val = 28 if $max_zoom_val &gt; 28;
+ 1578: 	} else {
+ 1579: 		my $cfg_max_zoom = $self-&gt;app-&gt;config('map_max_zoom');
+ 1580: 		$max_zoom_val = int($cfg_max_zoom)
+ 1581: 			if defined($cfg_max_zoom) &amp;&amp; $cfg_max_zoom =~ /\A\d+\z/;
+ 1582: 	}
+ 1583: 
+ 1584: 	my $by_location = length $loc_col;
+ 1585: 
+ 1586: 	my ($loc_text) = _map_loc_text($loc_text_raw);
+ 1587: 	return $self-&gt;render(text =&gt; $self-&gt;_i18n('error_map_loc_text', $Database::BI::Model::Geocode::PLACE_TEXT_MAX, $loc_text_raw), status =&gt; 400)
+ 1588: 		unless defined $loc_text;
+ 1589: 
+ 1590: 	my $bounds_level;
+ 1591: 	if (length $bounds_raw) {
+ 1592: 		$bounds_level = _map_bounds_level($bounds_raw);
+ 1593: 		return $self-&gt;render(text =&gt; $self-&gt;_i18n('error_map_bounds_unknown',
+ 1594: 			join(', ', Database::BI::Model::Boundary-&gt;levels), $bounds_raw), status =&gt; 400)
+ 1595: 			unless defined $bounds_level;
+ 1596: 	}
+ 1597: 
+ 1598: 	return $self-&gt;render(text =&gt; $self-&gt;_i18n('error_map_source'), status =&gt; 400)
+ 1599: 		unless $by_location || length($lat_col) || length($lon_col);
+ 1600: 	return $self-&gt;render(text =&gt; $self-&gt;_i18n('error_map_coordinates'), status =&gt; 400)
+ 1601: 		if !$by_location &amp;&amp; (!length($lat_col) || !length($lon_col));
+ 1602: 
+ 1603: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+ 1604: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404)
+ 1605: 		unless defined $records;
+ 1606: 
+ 1607: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns) };
+ 1608: 	if ($@) {
+ 1609: 		(my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//;
+ 1610: 		return $self-&gt;render(text =&gt; $e, status =&gt; 400);
+ 1611: 	}
+ 1612: 
+ 1613: 	# geocode= says when the places not in the cache yet are looked up: 'wait'
+ 1614: 	# in this request, before the page is sent; 'cached' not at all, so the map
+ 1615: 	# shows what the cache knows (where Cancel leads).  Without it, a page a
+ 1616: 	# browser navigated to (a GET whose Accept names text/html, which fetch()
+ 1617: 	# and scripts do not send) asks nothing here: it lists the places for the
+ 1618: 	# page, which looks them up one at a time with a progress bar.  Any other
+ 1619: 	# client waits, as every client did before.
+ 1620: 	my $geocode_mode = $self-&gt;param('geocode') // '';
+ 1621: 	return $self-&gt;render(text =&gt; $self-&gt;_i18n('error_map_geocode_mode', $geocode_mode), status =&gt; 400)
+ 1622: 		unless $geocode_mode =~ /\A(?:wait|cached|)\z/;
+ 1623: 	my $progress = ($by_location || defined($bounds_level)) &amp;&amp; !length($geocode_mode)
+ 1624: 		&amp;&amp; $self-&gt;req-&gt;method eq 'GET'
+ 1625: 		&amp;&amp; ($self-&gt;req-&gt;headers-&gt;accept // '') =~ m{\btext/html\b};
+ 1626: 
+ 1627: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+ 1628: 
+ 1629: 	my %col_set = map { $_ =&gt; 1 } @{ $columns };
+ 1630: 	my %loc_set = map { $_ =&gt; 1 } @loc_cols;
+ 1631: 	my @popup = grep { length($_) &amp;&amp; !$loc_set{$_} &amp;&amp; $col_set{$_} }
+ 1632: 		@{ $self-&gt;every_param('popup') };
+ 1633: 
+ 1634: 	# Marker colour params.  color= applies explicit threshold rules;
+ 1635: 	# series= colours one value per distinct category from scheme=, which is the
+ 1636: 	# categorical form the other chart pages already offer.
+ 1637: 	my $color_col     = $self-&gt;param('color') // '';
+ 1638: 	my $color_def_raw = $self-&gt;param('color_default') // '';
+ 1639: 	my ($color_rules, $color_default) =
+ 1640: 		_parse_color_rules($self-&gt;every_param('color_rule'), $color_def_raw);
+ 1641: 
+ 1642: 	if (length($color_col) &amp;&amp; !$col_set{$color_col}) {
+ 1643: 		return $self-&gt;render(text =&gt; "Column not found: $color_col", status =&gt; 400);
+ 1644: 	}
+ 1645: 	return $self-&gt;render(text =&gt; 'Use either color= or series=, not both', status =&gt; 400)
+ 1646: 		if length($color_col) &amp;&amp; length($series_col);
+ 1647: 	return $self-&gt;render(text =&gt; "Column not found: $size_col", status =&gt; 400)
+ 1648: 		if length($size_col) &amp;&amp; !$col_set{$size_col};
+ 1649: 
+ 1650: 	my (@series_cats, $series_palette);
+ 1651: 	if (length $series_col) {
+ 1652: 		return $self-&gt;render(text =&gt; "Column not found: $series_col", status =&gt; 400)
+ 1653: 			unless $col_set{$series_col};
+ 1654: 		return $self-&gt;render(text =&gt; "Unknown colour scheme: $scheme", status =&gt; 400)
+ 1655: 			unless $SCATTER_SCHEMES{$scheme};
+ 1656: 
+ 1657: 		$series_palette = $CATEGORY_PALETTES{$scheme} // $CATEGORY_PALETTES{tableau10};
+ 1658: 		my %seen;
+ 1659: 		@series_cats = grep { !$seen{$_}++ } map {
+ 1660: 			my $value = $_-&gt;{$series_col};
+ 1661: 			defined($value) ? "$value" : '';
+ 1662: 		} @$records;
+ 1663: 
+ 1664: 		# A legend longer than two cycles of the palette helps nobody; the
+ 1665: 		# remaining values keep a palette colour but are not listed.
+ 1666: 		my $limit = @$series_palette * 2;
+ 1667: 		@series_cats = @series_cats[0 .. $limit - 1] if @series_cats &gt; $limit;
+ 1668: 
+ 1669: 		$color_col   = $series_col;
+ 1670: 		$color_rules = [
+ 1671: 			map {
+ 1672: 				{
+ 1673: 					op    =&gt; 'eq',
+ 1674: 					val   =&gt; $series_cats[$_],
+ 1675: 					color =&gt; $series_palette-&gt;[ $_ % @$series_palette ],
+ 1676: 				}
+ 1677: 			} 0 .. $#series_cats
+ 1678: 		];
+ 1679: 		$color_default = $series_palette-&gt;[0];
+ 1680: 	}
+ 1681: 
+ 1682: 	my %options;
+ 1683: 	$options{popup}         = \@popup       if @popup;
+ 1684: 	$options{color_col}     = $color_col    if length $color_col;
+ 1685: 	$options{color_rules}   = $color_rules  if @$color_rules;
+ 1686: 	$options{color_default} = $color_default;
+ 1687: 	$options{size}          = $size_col     if length $size_col;
+ 1688: 	$options{scheme}        = $scheme       if length $series_col;
+ 1689: 	my $max = $self-&gt;param('max');
+ 1690: 	$options{max}      = $max            if defined($max) &amp;&amp; $max =~ /\A\d+\z/ &amp;&amp; $max &gt; 0;
+ 1691: 	$options{zoom}     = $zoom_val       if defined $zoom_val;
+ 1692: 	$options{max_zoom} = $max_zoom_val   if defined $max_zoom_val;
+ 1693: 	$options{tile_url} = $tile_url_override if defined $tile_url_override;
+ 1694: 	$options{heat}     = 1               if $heat;
+ 1695: 	$options{bounds}   = $bounds_level   if defined $bounds_level;
+ 1696: 	$options{weight}   = $weight_col     if length($weight_col) &amp;&amp; $col_set{$weight_col};
+ 1697: 	# Colour shade: a column to fill the outlines by, and the colour to shade
+ 1698: 	$options{shade}    = $shade_col      if length($shade_col) &amp;&amp; $col_set{$shade_col};
+ 1699: 	$options{shade_color} = $shade_color if defined($shade_color) &amp;&amp; defined($options{shade});
+ 1700: 	$options{lookup}   = 0               if $progress || $geocode_mode eq 'cached';
+ 1701: 
+ 1702: 	# Each place that could not be plotted, and each marker with more rows
+ 1703: 	# than its popup lists, links to its rows in the table, as a bar drills
+ 1704: 	# into its category: the table this map came from, with
+ 1705: 	# the place's filters added, and back2= to return here.
+ 1706: 	my $rows_base = ($back =~ m{\A(?:https?://[^/]+)?/(?:open\?|view/)}) ? $back
+ 1707: 		: $self-&gt;_spec_to_url($self-&gt;param('l') // '');
+ 1708: 	my $here = $self-&gt;req-&gt;url-&gt;path_query;
+ 1709: 	my $rows_url = sub {
+ 1710: 		my ($filters) = @_;
+ 1711: 		return '' if $rows_base eq '/' || !@{$filters};
+ 1712: 		my $sep = ($rows_base =~ /\?/) ? '&amp;' : '?';
+ 1713: 		return $rows_base . $sep . join('&amp;',
+ 1714: 			(map { 'f=' . url_escape(encode('UTF-8', $_)) } @{$filters}),
+ 1715: 			'back2=' . url_escape($here),
+ 1716: 			'back2_label=' . url_escape('Back to map'),
+ 1717: 		);
+ 1718: 	};
+ 1719: 	$options{rows_url} = $rows_url;
+ 1720: 
+ 1721: 	my $result = _map_data($self, 
+ 1722: 		$records, $columns,
+ 1723: 		($by_location ? { loc =&gt; [ @loc_cols ], loc_text =&gt; $loc_text } : { lat =&gt; $lat_col, lon =&gt; $lon_col }),
+ 1724: 		\%options,
+ 1725: 		$self-&gt;param('l') // '',
+ 1726: 		undef,
+ 1727: 	);
+ 1728: 
+ 1729: 	return $self-&gt;render(text =&gt; $result-&gt;{error}, status =&gt; $result-&gt;{status})
+ 1730: 		if $result-&gt;{error};
+ 1731: 
+ 1732: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+ 1733: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 1734: 
+ 1735: 	my @unplotted = map {
+ 1736: 		my $entry = { %{$_} };
+ 1737: 		$entry-&gt;{url} = $rows_url-&gt;($entry-&gt;{filters});
+ 1738: 		$entry;
+ 1739: 	} @{ $result-&gt;{unplotted} // [] };
+ 1740: 	my $unplotted_rows = 0;
+ 1741: 	$unplotted_rows += $_-&gt;{rows} for @unplotted;
+ 1742: 
+ 1743: 	# This page with geocode= set to $mode, or without it for undef.
+ 1744: 	my $here_with = sub {
+ 1745: 		my ($mode) = @_;
+ 1746: 		my $url = $self-&gt;req-&gt;url-&gt;clone;
+ 1747: 		$url-&gt;query-&gt;remove('geocode');
+ 1748: 		$url-&gt;query-&gt;append(geocode =&gt; $mode) if defined $mode;
+ 1749: 		return $url-&gt;path_query;
+ 1750: 	};
+ 1751: 
+ 1752: 	# The places to look up, each signed so that /geo/lookup asks only what a
+ 1753: 	# map page listed: without that, any page on the web could post a string
+ 1754: 	# for this server to send to OpenStreetMap.
+ 1755: 	my @pending = $progress ? @{ $result-&gt;{pending} // [] } : ();
+ 1756: 	# The points whose outline is not known yet go on the same list,
+ 1757: 	# after the places, each signed with its level for /geo/boundary.
+ 1758: 	my @bounds_pending = $progress ? @{ $result-&gt;{bounds_pending} // [] } : ();
+ 1759: 	my @messages = @{ $result-&gt;{messages} };
+ 1760: 	@messages = grep { $_-&gt;{key} ne 'warn_map_bounds_pending' } @messages if @bounds_pending;
+ 1761: 	my %progress;
+ 1762: 	if (@pending || @bounds_pending) {
+ 1763: 		my $json = to_json([
+ 1764: 			(map { { place =&gt; $_, sig =&gt; _geo_lookup_sig($self, $_) } } @pending),
+ 1765: 			(map { {
+ 1766: 				point =&gt; $_,
+ 1767: 				level =&gt; $result-&gt;{bounds_level},
+ 1768: 				sig   =&gt; _geo_boundary_sig($self, $result-&gt;{bounds_level}, $_),
+ 1769: 			} } @bounds_pending),
+ 1770: 		]);
+ 1771: 		$json =~ s{&lt;/}{&lt;\\/}g;
+ 1772: 		%progress = (
+ 1773: 			geocode_pending      =&gt; scalar(@pending) + scalar(@bounds_pending),
+ 1774: 			geocode_places       =&gt; scalar @pending,
+ 1775: 			geocode_outlines     =&gt; scalar @bounds_pending,
+ 1776: 			geocode_pending_json =&gt; $json,
+ 1777: 			geocode_done_url     =&gt; $here_with-&gt;(undef),
+ 1778: 			geocode_cached_url   =&gt; $here_with-&gt;('cached'),
+ 1779: 			geocode_wait_url     =&gt; $here_with-&gt;('wait'),
+ 1780: 		);
+ 1781: 	}
+ 1782: 
+ 1783: 	# After Cancel, the places left are offered again.
+ 1784: 	$progress{geocode_retry_url} = $here_with-&gt;(undef)
+ 1785: 		if $geocode_mode eq 'cached' &amp;&amp; grep { $_-&gt;{reason} eq 'later' } @unplotted;
+ 1786: 
+ 1787: 	$self-&gt;render(
+ 1788: 		handler         =&gt; 'tt',
+ 1789: 		template        =&gt; "$platform/$language/map",
+ 1790: 		%progress,
+ 1791: 		unplotted       =&gt; \@unplotted,
+ 1792: 		unplotted_rows  =&gt; $unplotted_rows,
+ 1793: 		unplotted_url   =&gt; $rows_url-&gt;($result-&gt;{unplotted_filters} // []),
+ 1794: 		# Where the outlines and the markers do not pair off, each with a link
+ 1795: 		# to its rows
+ 1796: 		bounds_groups   =&gt; [ map { +{ %{$_}, url =&gt; $rows_url-&gt;($_-&gt;{filters}) } } @{ $result-&gt;{bounds_groups} // [] } ],
+ 1797: 		# The rows whose place has no outline, and this page again to
+ 1798: 		# look those outlines up (as it was opened: waiting, or with progress)
+ 1799: 		bounds_left_url  =&gt; $rows_url-&gt;($result-&gt;{bounds_left_filters} // []),
+ 1800: 		bounds_left_rows =&gt; $result-&gt;{bounds_left_rows},
+ 1801: 		bounds_left      =&gt; scalar(@{ $result-&gt;{bounds_pending} // [] }),
+ 1802: 		bounds_retry_url =&gt; $here_with-&gt;($geocode_mode eq 'wait' ? 'wait' : undef),
+ 1803: 		format          =&gt; 'html',
+ 1804: 		title           =&gt; $result-&gt;{title},
+ 1805: 		extra_head      =&gt; $result-&gt;{map_head},
+ 1806: 		map_body        =&gt; $result-&gt;{map_body},
+ 1807: 		messages        =&gt; \@messages,
+ 1808: 		marker_count    =&gt; $result-&gt;{marker_count},
+ 1809: 		bounds_drawn    =&gt; $result-&gt;{bounds_drawn},
+ 1810: 		bounds_heat     =&gt; $result-&gt;{bounds_heat},
+ 1811: 		bounds_noun     =&gt; $result-&gt;{bounds_noun},
+ 1812: 		bounds_as_markers =&gt; $result-&gt;{bounds_as_markers},
+ 1813: 		bounds_shade    =&gt; $result-&gt;{bounds_shade},
+ 1814: 		bounds_shade_as =&gt; $result-&gt;{bounds_shade_as},
+ 1815: 		bounds_weight   =&gt; $result-&gt;{bounds_weight},
+ 1816: 		row_count       =&gt; $result-&gt;{row_count},
+ 1817: 		source_rows     =&gt; $result-&gt;{source_rows},
+ 1818: 		loc_col         =&gt; $result-&gt;{loc_col},
+ 1819: 		loc_many        =&gt; (@loc_cols &gt; 1 ? 1 : 0),
+ 1820: 		loc_text        =&gt; $result-&gt;{loc_text},
+ 1821: 		lat_col         =&gt; $result-&gt;{lat_col},
+ 1822: 		lon_col         =&gt; $result-&gt;{lon_col},
+ 1823: 		backend         =&gt; $result-&gt;{backend},
+ 1824: 		chart           =&gt; $result-&gt;{chart},
+ 1825: 		chart_json      =&gt; $self-&gt;_chart_json($result-&gt;{chart}),
+ 1826: 		back_url        =&gt; ($back2 // $back),
+ 1827: 		back_label      =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+ 1828: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+ 1829: 		source_url      =&gt; $source_url,
+ 1830: 		source_accessed =&gt; $source_accessed,
+ 1831: 		language        =&gt; $language,
+ 1832: 	);
+ 1833: }
+ 1834: 
+ 1835: # _geo_lookup_sig($self, $place) -&gt; $hex
+ 1836: #
+ 1837: # What the map page signs each place it lists with, and /geo/lookup checks.
+ 1838: # The key is the application's secret, which BI.pm makes at random for each
+ 1839: # start unless the config names one, so a list outlives neither a restart nor
+ 1840: # another installation.
+ 1841: sub _geo_lookup_sig :Protected ($self, $place) {
+ 1842: 	return hmac_sha256_hex(encode('UTF-8', "geo-lookup\0$place"), $self-&gt;app-&gt;secrets-&gt;[0]);
+ 1843: }
+ 1844: 
+ 1845: # _geo_boundary_sig($self, $level, $point) -&gt; $hex
+ 1846: #
+ 1847: # The same for a point whose outline the map page lists.  Its own prefix, so a
+ 1848: # place's signature is never a point's.
+ 1849: sub _geo_boundary_sig :Protected ($self, $level, $point) {
+ 1850: 	return hmac_sha256_hex(encode('UTF-8', "geo-boundary\0$level\0$point"), $self-&gt;app-&gt;secrets-&gt;[0]);
+ 1851: }
+ 1852: 
+ 1853: # ---------------------------------------------------------------------------
+ 1854: # POST /geo/boundary  point=&lt;lat,lon&gt;&amp;level=&lt;level&gt;&amp;sig=&lt;sig&gt;[&amp;online=0]
+ 1855: #
+ 1856: # One point's outline, for the map page's progress bar: found as the map would
+ 1857: # find it, and remembered at once, so a run that is cancelled keeps what it
+ 1858: # found.  The point must carry the signature the map page gave it, or any page
+ 1859: # on the web could have this server send coordinates to OpenStreetMap.
+ 1860: # online=0 asks nothing, after OpenStreetMap has failed once.
+ 1861: #
+ 1862: # Replies 200 JSON:
+ 1863: #   { point, status =&gt; 'found' | 'nowhere' | 'held', stored =&gt; 0|1,
+ 1864: #     online_failed =&gt; 0|1, name }
+ 1865: # 'nowhere' is a point in no area of the level (at sea); 'held' could not be settled now
+ 1866: # and is asked again next time.
+ 1867: # 400 JSON { error } without point= or sig=, or with an unknown level=;
+ 1868: # 403 JSON { error } for a bad sig=.
+ 1869: # ---------------------------------------------------------------------------
+ 1870: sub geo_boundary ($self) {
+ 1871: 	my $point = $self-&gt;param('point') // '';
+ 1872: 	my $sig   = $self-&gt;param('sig')   // '';
+ 1873: 	my $level = _map_bounds_level($self-&gt;param('level') // 'county');
+ 1874: 
+ 1875: 	return $self-&gt;render(json =&gt; { error =&gt; $self-&gt;_i18n('error_geo_boundary_point') }, status =&gt; 400)
+ 1876: 		unless length($point) &amp;&amp; length($sig) &amp;&amp; defined($level);
+ 1877: 	return $self-&gt;render(json =&gt; { error =&gt; $self-&gt;_i18n('error_geo_boundary_unsigned') }, status =&gt; 403)
+ 1878: 		unless secure_compare($sig, _geo_boundary_sig($self, $level, $point));
+ 1879: 
+ 1880: 	my $online = ($self-&gt;param('online') // 1) ? 1 : 0;
+ 1881: 	my $answer = eval { _map_boundary($self, $level, $online)-&gt;lookup_point($point) };
+ 1882: 	return $self-&gt;render(json =&gt; { error =&gt; $self-&gt;_i18n('error_geo_boundary_point') }, status =&gt; 400)
+ 1883: 		unless $answer;
+ 1884: 
+ 1885: 	return $self-&gt;render(json =&gt; {
+ 1886: 		point         =&gt; $point,
+ 1887: 		status        =&gt; $answer-&gt;{status},
+ 1888: 		stored        =&gt; ($answer-&gt;{status} eq 'held' ? 0 : 1),
+ 1889: 		online_failed =&gt; (($answer-&gt;{status} eq 'held' &amp;&amp; $answer-&gt;{asked}) ? 1 : 0),
+ 1890: 		name          =&gt; $answer-&gt;{name},
+ 1891: 	});
+ 1892: }
+ 1893: 
+ 1894: # ---------------------------------------------------------------------------
+ 1895: # POST /geo/lookup  place=&lt;place&gt;&amp;sig=&lt;sig&gt;[&amp;online=0]
+ 1896: #
+ 1897: # One place, for the map page's progress bar: looked up as the map would, and
+ 1898: # its answer saved in the shared place cache straight away, so a run that is
+ 1899: # cancelled or interrupted keeps every place it found.  The place must carry the
+ 1900: # signature the map page gave it.  online=0 keeps the lookup on this machine;
+ 1901: # the page sends it once OpenStreetMap has failed, so that each place left does
+ 1902: # not wait for it again.
+ 1903: #
+ 1904: # Replies 200 JSON:
+ 1905: #   { place, status =&gt; 'found' | 'not_found' | 'held' | 'refused',
+ 1906: #     stored =&gt; 0|1, online_failed =&gt; 0|1, messages =&gt; [ text ... ] }
+ 1907: # 'held' is a place that could not be looked up now (OpenStreetMap did not
+ 1908: # answer, or the geocoder is missing); it is not remembered, so the next map
+ 1909: # asks again.  stored says that the answer is in the cache: a found or
+ 1910: # not-found place the store refused to keep is 0.
+ 1911: # 400 JSON { error } without place= or sig=; 403 JSON { error } for a bad sig=.
+ 1912: # ---------------------------------------------------------------------------
+ 1913: sub geo_lookup ($self) {
+ 1914: 	my $place = $self-&gt;param('place') // '';
+ 1915: 	my $sig   = $self-&gt;param('sig')   // '';
+ 1916: 
+ 1917: 	return $self-&gt;render(json =&gt; { error =&gt; $self-&gt;_i18n('error_geo_lookup_place') }, status =&gt; 400)
+ 1918: 		unless length($place) &amp;&amp; length($sig);
+ 1919: 	return $self-&gt;render(json =&gt; { error =&gt; $self-&gt;_i18n('error_geo_lookup_unsigned') }, status =&gt; 403)
+ 1920: 		unless secure_compare($sig, _geo_lookup_sig($self, $place));
+ 1921: 
+ 1922: 	my $cfg     = $self-&gt;app-&gt;config;
+ 1923: 	my $geocode = _map_geocoder($self, ($self-&gt;param('online') // 1) ? 1 : 0);
+ 1924: 	my $models  = $self-&gt;_read_models;
+ 1925: 	my $region  = _map_region($cfg);
+ 1926: 
+ 1927: 	my $result = $geocode-&gt;resolve_values(
+ 1928: 		[ $place ],
+ 1929: 		cache =&gt; Database::BI::Model::Geocode-&gt;shared_cache_from_models($models),
+ 1930: 		(defined($region) ? (region =&gt; $region) : ()),
+ 1931: 		max   =&gt; 1,
+ 1932: 	);
+ 1933: 
+ 1934: 	my $status = $result-&gt;{points}{$place}		? 'found'
+ 1935: 		: (grep { $_ eq $place } @{ $result-&gt;{unresolved} })	? 'not_found'
+ 1936: 		: (grep { $_ eq $place } @{ $result-&gt;{skipped} })	? 'refused'
+ 1937: 		:							  'held';
+ 1938: 
+ 1939: 	# A place another tab answered meanwhile is in the cache already.
+ 1940: 	my $stored = ($status eq 'found' || $status eq 'not_found') &amp;&amp; !$result-&gt;{counts}{attempted};
+ 1941: 
+ 1942: 	if ($result-&gt;{counts}{attempted} &amp;&amp; $status ne 'held') {
+ 1943: 		my $backend = $result-&gt;{backend};
+ 1944: 		$stored = $self-&gt;_write_models(Database::BI::Model::Geocode-&gt;models_with_shared_cache(
+ 1945: 			$models, { $place =&gt; $result-&gt;{cache}{$place} },
+ 1946: 			(defined($backend) ? (backend =&gt; $backend) : ()),
+ 1947: 			built =&gt; Database::BI::Controller::Dashboard::_iso8601_utc(),
+ 1948: 		)) ? 1 : 0;
+ 1949: 	}
+ 1950: 
+ 1951: 	my @messages = map { $_-&gt;{text} } grep {
+ 1952: 		$_-&gt;{key} ne 'warn_map_geocoder_unavailable_data'
+ 1953: 	} @{ $result-&gt;{messages} };
+ 1954: 
+ 1955: 	return $self-&gt;render(json =&gt; {
+ 1956: 		place         =&gt; $place,
+ 1957: 		status        =&gt; $status,
+ 1958: 		stored        =&gt; $stored ? 1 : 0,
+ 1959: 		online_failed =&gt; (grep { $_-&gt;{key} eq 'warn_map_geocoder_online_failed' } @{ $result-&gt;{messages} }) ? 1 : 0,
+ 1960: 		messages      =&gt; \@messages,
+ 1961: 	});
+ 1962: }
+ 1963: 
+ 1964: # _map_popup($heading, \@rows, \@columns, $limit, $more_url) -&gt; $html
+ 1965: #
+ 1966: # The popup for one marker: what it is, how many rows it stands for, and the
+ 1967: # rows themselves.  A value every row shares is said once, as "Column: value";
+ 1968: # the columns that differ are a small table of at most $limit rows, in a box
+ 1969: # that scrolls, so a place with many rows does not cover the map.  The rest
+ 1970: # are counted, with a link to them in the table when $more_url is given.
+ 1971: # Leaflet treats a popup string as HTML, and a value out of a user's file is
+ 1972: # not markup, so every value is escaped here.
+ 1973: sub _map_popup {
+ 1974: 	my ($heading, $rows, $columns, $limit, $more_url) = @_;
+ 1975: 
+ 1976: 	my @rows = grep { ref($_) eq 'HASH' } @{ ref($rows) eq 'ARRAY' ? $rows : [] };
+ 1977: 	my @cols = grep { defined($_) &amp;&amp; !ref($_) &amp;&amp; length($_) } @{ ref($columns) eq 'ARRAY' ? $columns : [] };
+ 1978: 	$limit = _map_limit($limit, $DEFAULT_MAP_POPUP_ROWS);
+ 1979: 	my $cell = sub { my $v = $_[0]-&gt;{ $_[1] }; (defined($v) &amp;&amp; !ref($v)) ? $v : '' };
+ 1980: 
+ 1981: 	my @lines = '&lt;strong&gt;' . xml_escape($heading // '') . '&lt;/strong&gt;';
+ 1982: 	push @lines, scalar(@rows) . ' rows' if @rows &gt; 1;
+ 1983: 
+ 1984: 	# The same in every row, or not.
+ 1985: 	my (@shared, @differ);
+ 1986: 	for my $col (@cols) {
+ 1987: 		my %seen = map { $cell-&gt;($_, $col) =&gt; 1 } @rows;
+ 1988: 		if (keys(%seen) &gt; 1) { push @differ, $col }
+ 1989: 		elsif (@rows)        { push @shared, [ $col, $cell-&gt;($rows[0], $col) ] }
+ 1990: 	}
+ 1991: 	push @lines, map { xml_escape($_-&gt;[0]) . ': ' . xml_escape($_-&gt;[1]) }
+ 1992: 		grep { length $_-&gt;[1] } @shared;
+ 1993: 
+ 1994: 	my $html = join('&lt;br&gt;', @lines);
+ 1995: 	return $html unless @differ;
+ 1996: 
+ 1997: 	# The box keeps its size and scroll inline, one style a marker, so a page
+ 1998: 	# without the stylesheet still cannot be covered; the cells' spacing is
+ 1999: 	# .bi-map-popup-rows in the page's stylesheet, not repeated in every cell.
+ 2000: 	my @shown = @rows &gt; $limit ? @rows[0 .. $limit - 1] : @rows;
+ 2001: 	$html .= '&lt;div class="bi-map-popup-rows" style="max-height:14em;overflow:auto"&gt;'
+ 2002: 		. '&lt;table&gt;&lt;tr&gt;' . join('', map { '&lt;th&gt;' . xml_escape($_) . '&lt;/th&gt;' } @differ) . '&lt;/tr&gt;'
+ 2003: 		. join('', map {
+ 2004: 			my $row = $_;
+ 2005: 			'&lt;tr&gt;' . join('', map { '&lt;td&gt;' . xml_escape($cell-&gt;($row, $_)) . '&lt;/td&gt;' } @differ) . '&lt;/tr&gt;';
+ 2006: 		} @shown)
+ 2007: 		. '&lt;/table&gt;&lt;/div&gt;';
+ 2008: 
+ 2009: 	if (my $more = @rows - @shown) {
+ 2010: 		$html .= "&lt;div&gt;and $more more"
+ 2011: 			. ((defined($more_url) &amp;&amp; length($more_url))
+ 2012: 				? ': &lt;a href="' . xml_escape($more_url) . '"&gt;show all ' . scalar(@rows) . ' in the table&lt;/a&gt;'
+ 2013: 				: '')
+ 2014: 			. '&lt;/div&gt;';
+ 2015: 	}
+ 2016: 
+ 2017: 	return $html;
+ 2018: }
+ 2019: 
+ 2020: # _map_size_range($records, \@markers, $col) -&gt; ($min, $max)
+ 2021: #
+ 2022: # The numeric range of the bubble-size column across the markers that will be
+ 2023: # drawn, or an empty list when the column is absent or has no numeric values.
+ 2024: sub _map_size_range {
+ 2025: 	my ($records, $markers, $col) = @_;
+ 2026: 	return () unless defined($col) &amp;&amp; length($col);
+ 2027: 
+ 2028: 	my ($min, $max);
+ 2029: 	for my $marker (@$markers) {
+ 2030: 		my $row = $records-&gt;[ $marker-&gt;{first_row} ];
+ 2031: 		next unless defined $row;
+ 2032: 		my $value = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$col} // '');
+ 2033: 		next unless defined $value;
+ 2034: 		$min = $value if !defined($min) || $value &lt; $min;
+ 2035: 		$max = $value if !defined($max) || $value &gt; $max;
+ 2036: 	}
+ 2037: 
+ 2038: 	return ($min, $max);
+ 2039: }
+ 2040: 
+ 2041: # _map_radius($value, $min, $max) -&gt; $pixels
+ 2042: #
+ 2043: # A bubble radius for one marker: 6..30 px across the plotted range, and the
+ 2044: # midpoint for a column that is constant or has no numeric value.  Pixels, not
+ 2045: # metres: a circle over the same place must not grow as the reader zooms in.
+ 2046: sub _map_radius {
+ 2047: 	my ($value, $min, $max) = @_;
+ 2048: 
+ 2049: 	return 10 unless defined $value;
+ 2050: 	return 10 unless defined($min) &amp;&amp; defined($max) &amp;&amp; $max &gt; $min;
+ 2051: 
+ 2052: 	my $fraction = ($value - $min) / ($max - $min);
+ 2053: 	$fraction = 0 if $fraction &lt; 0;
+ 2054: 	$fraction = 1 if $fraction &gt; 1;
+ 2055: 
+ 2056: 	return int(6 + $fraction * 24 + 0.5);
+ 2057: }
+ 2058: 
+ 2059: # _map_limit($value, $default) -&gt; $integer
+ 2060: #
+ 2061: # A positive integer from a config value or request parameter, or the default.
+ 2062: # An absent, empty or nonsensical map setting is an operator's typo, not a data
+ 2063: # error, so the page falls back instead of refusing.
+ 2064: sub _map_limit {
+ 2065: 	my ($value, $default) = @_;
+ 2066: 
+ 2067: 	return $default unless defined($value) &amp;&amp; ($value =~ /\A\d{1,$MAX_WHOLE_NUMBER_DIGITS}\z/) &amp;&amp; ($value &gt; 0);
+ 2068: 
+ 2069: 	return $value + 0;
+ 2070: }
+ 2071: 
+ 2072: # _parse_color($str) -&gt; $color_or_undef
+ 2073: #
+ 2074: # Accepts a lowercase CSS named color from a fixed whitelist, or a hex color
+ 2075: # string in #rgb or #rrggbb form.  Returns the normalised lowercase string or
+ 2076: # undef when the input is invalid.
+ 2077: sub _parse_color {
+ 2078: 	my ($c) = @_;
+ 2079: 	return undef unless defined($c) &amp;&amp; length($c);
+ 2080: 	$c = lc $c;
+ 2081: 	return $c if $NAMED_COLORS{$c};
+ 2082: 	return $c if $c =~ /\A#[0-9a-f]{3}\z/;
+ 2083: 	return $c if $c =~ /\A#[0-9a-f]{6}\z/;
+ 2084: 	return undef;
+ 2085: }
+ 2086: 
+ 2087: # _parse_color_rules(\@raw_rules, $default_raw) -&gt; (\@rules, $default_color)
+ 2088: #
+ 2089: # Parses the ?color_rule=op:threshold:color repeatable param list and the
+ 2090: # optional ?color_default=color param into a structured rules array and a
+ 2091: # fallback colour.  Invalid rule entries are silently dropped.
+ 2092: sub _parse_color_rules {
+ 2093: 	my ($raw_rules, $default_raw) = @_;
+ 2094: 	my $default_color = _parse_color($default_raw // '') // $DEFAULT_MARKER_COLOR;
+ 2095: 	my @rules;
+ 2096: 	for my $raw (@{ $raw_rules // [] }) {
+ 2097: 		my ($op, $val, $color_str) = split /:/, $raw, 3;
+ 2098: 		next unless defined($op) &amp;&amp; defined($val) &amp;&amp; defined($color_str);
+ 2099: 		$op = lc $op;
+ 2100: 		next unless $op =~ /\A(?:gt|ge|lt|le|eq|ne)\z/;
+ 2101: 		my $color = _parse_color($color_str);
+ 2102: 		next unless defined $color;
+ 2103: 		push @rules, { op =&gt; $op, val =&gt; $val, color =&gt; $color };
+ 2104: 	}
+ 2105: 	return (\@rules, $default_color);
+ 2106: }
+ 2107: 
+ 2108: # _map_colour_entries($color_col, \@rules, $default, $is_series) -&gt; @entries
+ 2109: #
+ 2110: # The colour key of a map, as { color, label, group }: one entry for each rule,
+ 2111: # and Other for the default colour.  A series (series= with a scheme) is
+ 2112: # listed by value, with no Other: its values past the palette's two cycles
+ 2113: # take a palette colour but are not listed.  group names the entry for
+ 2114: # _color_rule_index's answer ("rule&lt;N&gt;", or "other"), which is how HTML::OSM
+ 2115: # lists only the entries in view.
+ 2116: sub _map_colour_entries {
+ 2117: 	my ($color_col, $rules, $default, $is_series) = @_;
+ 2118: 
+ 2119: 	my %op_label = (gt =&gt; '&gt;', ge =&gt; '&gt;=', lt =&gt; '&lt;', le =&gt; '&lt;=', eq =&gt; '=', ne =&gt; '!=');
+ 2120: 	my @entries;
+ 2121: 	$rules = [] unless ref($rules) eq 'ARRAY';
+ 2122: 	for my $index (0 .. $#{$rules}) {
+ 2123: 		my $rule = $rules-&gt;[$index];
+ 2124: 		next unless ref($rule) eq 'HASH';
+ 2125: 		my $val  = $rule-&gt;{val} // '';
+ 2126: 		push @entries, {
+ 2127: 			color =&gt; $rule-&gt;{color},
+ 2128: 			label =&gt; $is_series
+ 2129: 				? (length($val) ? $val : '(blank)')
+ 2130: 				: "$color_col " . ($op_label{ $rule-&gt;{op} // '' } // $rule-&gt;{op} // '') . " $val",
+ 2131: 			group =&gt; "rule$index",
+ 2132: 		};
+ 2133: 	}
+ 2134: 	push @entries, { color =&gt; $default, label =&gt; 'Other', group =&gt; 'other' }
+ 2135: 		if @entries &amp;&amp; !$is_series;
+ 2136: 	return @entries;
+ 2137: }
+ 2138: 
+ 2139: # _map_key($self, $color_col, \@rules, $default, $is_series, $size_col, \@range)
+ 2140: #     -&gt; (legend =&gt; \@entries, legend_title =&gt; $title, legend_empty =&gt; $text)
+ 2141: #
+ 2142: # What HTML::OSM is given to draw a map's key: the colour entries, each with
+ 2143: # its group so the key lists only what is in view, then two or three bubble
+ 2144: # sizes when a size column is set (those are always listed: they say what a
+ 2145: # size means, wherever the reader is).  The title is the colour column, or
+ 2146: # the size column when there is no colour; with both, each size is labelled
+ 2147: # with its column.  The colours go to HTML::OSM as hex, which is all it takes.
+ 2148: sub _map_key :Protected ($self, $color_col, $rules, $default, $is_series, $size_col, $range) {
+ 2149: 	my @legend = map {
+ 2150: 		{ label =&gt; $_-&gt;{label}, colour =&gt; _color_hex($_-&gt;{color}), group =&gt; $_-&gt;{group} }
+ 2151: 	} (length($color_col) ? _map_colour_entries($color_col, $rules, $default, $is_series) : ());
+ 2152: 
+ 2153: 	my ($min, $max) = @{ $range // [] };
+ 2154: 	if (length($size_col) &amp;&amp; defined($min)) {
+ 2155: 		my @values = ($max &gt; $min) ? ($min, ($min + $max) / 2, $max) : ($min);
+ 2156: 		for my $value (@values) {
+ 2157: 			my $text = 0 + sprintf('%.4g', $value);
+ 2158: 			push @legend, {
+ 2159: 				label  =&gt; (@legend &amp;&amp; length($color_col) ? "$size_col $text" : "$text"),
+ 2160: 				colour =&gt; (length($color_col) ? $MAP_SIZE_KEY_COLOR : _color_hex($default)),
+ 2161: 				radius =&gt; _map_radius($value, $min, $max),
+ 2162: 			};
+ 2163: 		}
+ 2164: 	}
+ 2165: 
+ 2166: 	return () unless @legend;
+ 2167: 	return (
+ 2168: 		legend       =&gt; \@legend,
+ 2169: 		legend_title =&gt; (length($color_col) ? $color_col : $size_col),
+ 2170: 		legend_empty =&gt; $self-&gt;_i18n('map_legend_empty'),
+ 2171: 	);
+ 2172: }
+ 2173: 
+ 2174: # _color_rule_index($value, \@rules) -&gt; $index | undef
+ 2175: #
+ 2176: # The index of the first rule that matches $value, or undef when none does
+ 2177: # (the marker takes the default colour).  _apply_color_rule says the colour.
+ 2178: sub _color_rule_index {
+ 2179: 	my ($value, $rules) = @_;
+ 2180: 	$value //= '';
+ 2181: 	$rules = [] unless ref($rules) eq 'ARRAY';
+ 2182: 	for my $index (0 .. $#{$rules}) {
+ 2183: 		next unless ref($rules-&gt;[$index]) eq 'HASH';
+ 2184: 		my ($op, $threshold) = @{ $rules-&gt;[$index] }{qw(op val)};
+ 2185: 		$op        //= '';
+ 2186: 		$threshold //= '';
+ 2187: 		my $match;
+ 2188: 		if (	$value     =~ /\A-?\d+(?:\.\d+)?\z/ &amp;&amp;
+ 2189: 			$threshold =~ /\A-?\d+(?:\.\d+)?\z/) {
+ 2190: 			my ($num_val, $num_thr) = ($value + 0, $threshold + 0);
+ 2191: 			$match = ($op eq 'gt' &amp;&amp; $num_val &gt;  $num_thr)
+ 2192: 			      || ($op eq 'ge' &amp;&amp; $num_val &gt;= $num_thr)
+ 2193: 			      || ($op eq 'lt' &amp;&amp; $num_val &lt;  $num_thr)
+ 2194: 			      || ($op eq 'le' &amp;&amp; $num_val &lt;= $num_thr)
+ 2195: 			      || ($op eq 'eq' &amp;&amp; $num_val == $num_thr)
+ 2196: 			      || ($op eq 'ne' &amp;&amp; $num_val != $num_thr);
+ 2197: 		} else {
+ 2198: 			$match = ($op eq 'eq' &amp;&amp; lc($value) eq lc($threshold))
+ 2199: 			      || ($op eq 'ne' &amp;&amp; lc($value) ne lc($threshold));
+ 2200: 		}
+ 2201: 		return $index if $match;
+ 2202: 	}
+ 2203: 	return undef;
+ 2204: }
+ 2205: 
+ 2206: # _apply_color_rule($value, \@rules, $default_color) -&gt; $color
+ 2207: #
+ 2208: # Returns the first colour whose rule matches $value, or $default_color.
+ 2209: # Numeric comparisons are used when both sides look like plain numbers.
+ 2210: sub _apply_color_rule {
+ 2211: 	my ($value, $rules, $default) = @_;
+ 2212: 	my $index = _color_rule_index($value, $rules);
+ 2213: 	return defined($index) ? $rules-&gt;[$index]{color} : $default;
+ 2214: }
+ 2215: 
+ 2216: # _marker_icon($color) -&gt; $data_uri
+ 2217: #
+ 2218: # Returns a data:image/svg+xml URI for a 32x32 teardrop pin icon whose fill is
+ 2219: # $color.  The icon anchor is [16,32] (HTML::OSM's hardcoded default), so the
+ 2220: # path tip lands at the bottom centre of the bounding box.
+ 2221: sub _marker_icon {
+ 2222: 	my ($color) = @_;
+ 2223: 	$color //= $DEFAULT_MARKER_COLOR;
+ 2224: 
+ 2225: 	# Commas in path data avoid spaces that would need percent-encoding.
+ 2226: 	my $svg =
+ 2227: 		"&lt;svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'&gt;" .
+ 2228: 		"&lt;path d='M16,0C10,0,5,5,5,12C5,21,16,32,16,32C16,32,27,21,27,12C27,5,22,0,16,0Z'" .
+ 2229: 		" fill='$color' stroke='#444' stroke-width='1.5'/&gt;" .
+ 2230: 		"&lt;circle cx='16' cy='12' r='5' fill='white' opacity='0.65'/&gt;" .
+ 2231: 		"&lt;/svg&gt;";
+ 2232: 
+ 2233: 	# Minimal percent-encoding for a data: URI (RFC 2397).
+ 2234: 	$svg =~ s/#/%23/g;
+ 2235: 	$svg =~ s/&lt;/%3C/g;
+ 2236: 	$svg =~ s/&gt;/%3E/g;
+ 2237: 	$svg =~ s/ /%20/g;
+ 2238: 
+ 2239: 	return "data:image/svg+xml,$svg";
+ 2240: }
+ 2241: 
+ 2242: # _color_hex($color) -&gt; $hex
+ 2243: #
+ 2244: # add_circle_marker() accepts hex colours only, while _parse_color() also
+ 2245: # allows a fixed set of CSS names for the icon path.  Translate the names so a
+ 2246: # colour rule means the same thing on a bubble map as on a pin map.
+ 2247: sub _color_hex {
+ 2248: 	my ($color) = @_;
+ 2249: 
+ 2250: 	return $DEFAULT_MARKER_COLOR unless defined($color) &amp;&amp; length($color);
+ 2251: 	return $color if $color =~ /\A#[0-9a-f]{3}(?:[0-9a-f]{3})?\z/;
+ 2252: 
+ 2253: 	return $NAMED_COLOR_HEX{$color} // $DEFAULT_MARKER_COLOR;
+ 2254: }
+ 2255: 
+ 2256: 
+ 2257: 1;
+ 2258: 
+ 2259: __END__
+ 2260: 
+ 2261: =encoding utf8
+ 2262: 
+ 2263: =head1 NAME
+ 2264: 
+ 2265: Database::BI::Controller::Geo - maps and places
+ 2266: 
+ 2267: =head1 VERSION
+ 2268: 
+ 2269: 0.028.0
+ 2270: 
+ 2271: =head1 DESCRIPTION
+ 2272: 
+ 2273: The map page, its markers, outlines and key, and the stored geocoding choices.
+ 2274: 
+ 2275: This class inherits L&lt;Database::BI::Controller::Dashboard&gt;, which holds the data pipeline and the
+ 2276: helpers every page shares.  The routes that reach its actions are in
+ 2277: L&lt;Database::BI&gt;.  What each action takes and returns is documented in
+ 2278: L&lt;Database::BI::Controller::Dashboard&gt;.
+ 2279: 
+ 2280: =head1 AUTHOR
+ 2281: 
+ 2282: Nigel Horne C&lt;&lt; &lt;njh@nigelhorne.com&gt; &gt;&gt;
+ 2283: 
+ 2284: =head1 LICENCE AND COPYRIGHT
+ 2285: 
+ 2286: Copyright 2026 Nigel Horne.
+ 2287: 
+ 2288: Usage is subject to the GPL2 licence terms.
+ 2289: If you use it,
+ 2290: please let me know.
+ 2291: 
+ 2292: =cut
+</pre>
+
+<script>
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+}
+
+(function() {
+    const saved = localStorage.getItem('theme');
+    if(saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+    }
+})();
+
+document.addEventListener("mousemove", function(e) {
+	document.querySelectorAll(".lcsaj-tip-text, .cpd-tip-text").forEach(function(tip) {
+		tip.style.left = (e.clientX + 12) + "px";
+		tip.style.top  = (e.clientY + 12) + "px";
+	});
+});
+</script>
+</body>
+</html>
+	

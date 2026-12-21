@@ -1,0 +1,3536 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CPD: lib/Database/BI/Controller/Canvas.pm</title>
+<style>
+
+/* --------------------------------------------------
+   CSS Variables (Light Mode Default)
+-------------------------------------------------- */
+
+:root {
+    --bg: #ffffff;
+    --text: #000000;
+    --table-header: #333;
+    --table-header-text: #ffffff;
+
+    --survived-1: #f8d7da;
+    --survived-2: #f5b7b1;
+    --survived-3: #ec7063;
+
+    --killed: #d4edda;
+    --border: #cccccc;
+}
+
+/* --------------------------------------------------
+   Dark Mode Overrides
+-------------------------------------------------- */
+
+html[data-theme='dark'] {
+    --bg: #1e1e1e;
+    --text: #dddddd;
+    --table-header: #222;
+    --table-header-text: #ffffff;
+
+    --survived-1: #5c2b2e;
+    --survived-2: #7b2c2f;
+    --survived-3: #a93226;
+
+    --killed: #1e4620;
+    --border: #555;
+}
+
+/* --------------------------------------------------
+   Global Styles
+-------------------------------------------------- */
+
+body {
+	font-family: sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    background: var(--table-header);
+    color: var(--table-header-text);
+}
+
+.survived-1 { background-color: var(--survived-1); }
+.survived-2 { background-color: var(--survived-2); }
+.survived-3 { background-color: var(--survived-3); }
+
+.killed { background-color: var(--killed); }
+
+.legend {
+    border: 1px solid #ccc;
+    background: #fafafa;
+    padding: 10px;
+    margin: 15px 0;
+    font-size: 0.9em;
+}
+
+.legend pre {
+    background: #f4f4f4;
+    padding: 5px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0 6px 0 20px;
+    vertical-align: middle;
+    border: 1px solid var(--border);
+}
+
+/* White box for non-mutated lines */
+.legend-box.none {
+	background-color: var(--bg);
+}
+
+/* --------------------------------------------------
+   Suggested Test Box Styling
+   Theme-aware and readable in light & dark modes
+-------------------------------------------------- */
+
+.suggested-test {
+    margin-top: 6px;
+    margin-bottom: 12px;
+
+    /* Use theme variables instead of hardcoded colors */
+    background: var(--bg);
+    color: var(--text);
+
+    padding: 8px;
+    border-radius: 4px;
+
+    /* Subtle border for visual separation */
+    border: 1px solid var(--border);
+}
+
+/* Label styling */
+.suggest-label {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+/* Ensure the test code block inherits readable colors */
+.suggested-test pre {
+    background: transparent;   /* Prevent nested dark blocks */
+    color: inherit;            /* Match theme text color */
+    margin: 0;
+    font-family: monospace;
+}
+
+pre { line-height: 1.4; }
+
+pre > details {
+    margin: 0.2em 0;
+}
+
+pre > details:first-child {
+    margin-top: 0;
+}
+
+pre > details:last-child {
+    margin-bottom: 0;
+}
+
+pre details,
+pre summary,
+pre ul,
+pre li {
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.nav { margin-bottom: 1em; }
+
+.toggle {
+    float: right;
+    cursor: pointer;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+/* Tooltip container */
+.tooltip {
+	position: relative;
+	cursor: help;
+}
+
+/* Tooltip bubble */
+.tooltip:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    background: var(--table-header);
+    color: var(--table-header-text);
+    padding: 6px 10px;
+    white-space: normal;
+    max-width: 300px;
+    min-width: 30ch;
+    font-size: 12px;
+    border-radius: 6px;
+    z-index: 1000;
+    margin-left: 10ch;   /* move tooltip ~10 characters to the right */
+}
+
+.mutant-details {
+	margin-left: 2em;
+	font-size: 0.9em;
+}
+
+/* Indent the list of mutations that displays when expanding by 8 characters */
+pre details.mutant-details ul {
+	padding-left: 8ch;
+	margin: 0.2em 0;
+}
+
+.mutant-details summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.lcsaj-dot {
+    color: #5555ff;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-dot-uncovered {
+    color: #cc4444;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-tip {
+	position: relative;
+	display: inline-block;
+}
+
+.lcsaj-tip .lcsaj-tip-text {
+	visibility: hidden;
+	background-color: #333;
+	color: #fff;
+	padding: 4px 8px;
+	border-radius: 4px;
+	font-size: 11px;
+	white-space: nowrap;
+	position: fixed;
+	z-index: 9999;
+	pointer-events: none;
+}
+
+.lcsaj-tip:hover .lcsaj-tip-text {
+	visibility: visible;
+}
+
+.cpd-dot {
+    color: #cc8800;
+    font-size: 10px;
+    margin-right: 3px;
+    cursor: help;
+    text-decoration: none;
+}
+a.cpd-dot { cursor: pointer; }
+a.cpd-dot:hover { color: #ff8800; }
+
+.cpd-tip {
+    position: relative;
+    display: inline-block;
+}
+
+.cpd-tip .cpd-tip-text {
+    visibility: hidden;
+    background-color: #333;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.cpd-tip:hover .cpd-tip-text {
+    visibility: visible;
+}
+
+/* CPD drill-down page styles */
+.dup-line { background-color: #fff3cd; display: block; }
+.dup-line:hover { background-color: #ffe082; }
+.intra-dot { color: #9944cc; margin-right: 4px; cursor: help; text-decoration: none; }
+a.intra-dot { cursor: pointer; }
+a.intra-dot:hover { color: #7700bb; }
+.cpd-legend {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    display: inline-block;
+    padding: 6px 10px;
+    margin-bottom: 1em;
+    font-size: 0.9em;
+}
+
+</style>
+</head>
+<body>
+<button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
+<div class="nav"><a href="../../../../../index.html">&uarr; Dashboard</a> &nbsp; <a href="Charts.pm.html">lib/Database/BI/Controller/Charts.pm</a> &rarr; &nbsp; &nbsp;
+<a href="https://github.com/nigelhorne/Database-BI/blob/d2f0e8db4ba81efc238281c49f1793e9d5b279d8/lib/Database/BI/Controller/Canvas.pm" target="_blank">View on GitHub &#128269;</a></div>
+<h1>lib/Database/BI/Controller/Canvas.pm &mdash; Duplicate Code Regions</h1>
+<div class="legend cpd-legend">
+  <span class="cpd-dot">&#9670;</span> Amber lines duplicate code in another file &mdash; hover for location.<br>
+  <span class="intra-dot">&#9670;</span> Purple: duplicate of another region within this same file.
+</div>
+<pre>
+    1: package Database::BI::Controller::Canvas;
+    2: 
+    3: use strict;
+    4: use warnings;
+    5: 
+    6: our $VERSION = '0.028.0';
+    7: 
+    8: use Mojo::Base 'Database::BI::Controller::Dashboard', -strict, -signatures;
+    9: 
+   10: use Carp		qw(croak carp);
+   11: use Cwd			qw(realpath);
+   12: use List::Util		qw(all min max sum);
+   13: use CGI::Info;
+   14: use CGI::Lingua;
+   15: use Database::BI::I18N ();
+   16: use Unicode::Normalize ();
+   17: use Database::BI::Tutorial;
+   18: use Database::BI::Util;
+   19: use Database::BI::Filter ();
+   20: use Mojo::File;
+   21: use Mojo::JSON		qw(encode_json decode_json from_json to_json);
+   22: use Mojo::Parameters;
+   23: use Mojo::URL;
+   24: use Encode ();
+   25: use Mojo::Transaction::HTTP ();
+   26: use Database::BI::Alert ();
+   27: use Mojo::Util		qw(url_escape encode xml_escape secure_compare);
+   28: use Digest::SHA		qw(hmac_sha256_hex);
+   29: use Scalar::Util ();
+   30: use Database::BI::Password ();
+   31: use File::Path		qw(remove_tree);
+   32: use File::Spec;
+   33: use Fcntl		qw(:flock);
+   34: use File::Temp		qw(tempfile tempdir);
+   35: use Time::HiRes		();
+   36: use Readonly;
+   37: use Sub::Protected;
+   38: 
+   39: # Shared with the base class by alias: one value, one definition.
+   40: our (@CROSS_ROW_MENU, $DEFAULT_JOIN_MAX_ROWS, $MARIADB_SPEC_RE, $MAX_HISTOGRAM_BINS, @MEASURE_FNS);
+   41: BEGIN {
+   42: 	no warnings 'once';
+   43: 	*CROSS_ROW_MENU = \@Database::BI::Controller::Dashboard::CROSS_ROW_MENU;
+   44: 	*DEFAULT_JOIN_MAX_ROWS = \$Database::BI::Controller::Dashboard::DEFAULT_JOIN_MAX_ROWS;
+   45: 	*MARIADB_SPEC_RE = \$Database::BI::Controller::Dashboard::MARIADB_SPEC_RE;
+   46: 	*MAX_HISTOGRAM_BINS = \$Database::BI::Controller::Dashboard::MAX_HISTOGRAM_BINS;
+   47: 	*MEASURE_FNS = \@Database::BI::Controller::Dashboard::MEASURE_FNS;
+   48: }
+   49: 
+   50: Readonly my %ANALYSIS_KEYS =&gt; map { $_ =&gt; 1 } qw(id version created updated name datasets joins combines fields measures params visuals layout bookmarks hierarchies alerts recipe);
+   51: 
+   52: # What a text card on a canvas may be styled with.  The fonts are ones browsers
+   53: # already have, so a card needs no CDN, and a stored card names a font by its
+   54: # key: only the CSS written here ever reaches a style attribute.
+   55: Readonly my @TEXT_FONTS =&gt; (
+   56: 	{ value =&gt; '',          label =&gt; 'Same as the page', css =&gt; '' },
+   57: 	{ value =&gt; 'arial',     label =&gt; 'Arial',            css =&gt; 'Arial, Helvetica, sans-serif' },
+   58: 	{ value =&gt; 'georgia',   label =&gt; 'Georgia',          css =&gt; 'Georgia, "Times New Roman", serif' },
+   59: 	{ value =&gt; 'times',     label =&gt; 'Times New Roman',  css =&gt; '"Times New Roman", Times, serif' },
+   60: 	{ value =&gt; 'verdana',   label =&gt; 'Verdana',          css =&gt; 'Verdana, Geneva, sans-serif' },
+   61: 	{ value =&gt; 'trebuchet', label =&gt; 'Trebuchet MS',     css =&gt; '"Trebuchet MS", Helvetica, sans-serif' },
+   62: 	{ value =&gt; 'courier',   label =&gt; 'Courier New',      css =&gt; '"Courier New", Courier, monospace' },
+   63: );
+   64: 
+   65: Readonly my %TEXT_FONT_CSS  =&gt; map { $_-&gt;{value} =&gt; $_-&gt;{css} } grep { length $_-&gt;{value} } @TEXT_FONTS;
+   66: 
+   67: Readonly my %TEXT_ALIGNS    =&gt; map { $_ =&gt; 1 } qw(left center right);
+   68: 
+   69: Readonly my $MIN_TEXT_POINTS =&gt; 8;
+   70: 
+   71: Readonly my $MAX_TEXT_POINTS =&gt; 96;
+   72: 
+   73: Readonly my $MAX_TEXT_CHARS  =&gt; 20_000;
+   74: 
+   75: Readonly my $TEXT_TITLE_CHARS =&gt; 60;
+   76: 
+   77: # A canvas's combines entry: a source spec, as a view's stacked c= is.
+   78: Readonly my $CANVAS_COMBINE_RE =&gt; qr/\A(?:path|table|url|redis|mariadb):/i;
+   79: 
+   80: # MariaDB spec: mariadb:server/table, where server names an entry in the
+   81: # mariadb_servers configuration.  A spec travels in URLs, links and saved
+   82: # canvases, so it holds no address or password.  It has no '|', which also lets
+   83: # it be the right side of a j= join.
+   84: # A recipe longer than this is refused (Database::BI::Recipe says so too).
+   85: Readonly my $RECIPE_MAX_BYTES  =&gt; 262_144;
+   86: 
+   87: # The most files one "files" pattern in a recipe may name.
+   88: Readonly my $RECIPE_MAX_FILES  =&gt; 1_000;
+   89: 
+   90: # Default share token lifetime: 30 days in seconds.
+   91: Readonly my $SHARE_TOKEN_TTL =&gt; 30 * 86_400;
+   92: 
+   93: # The canvas is a 12-column CSS grid; a layout entry addresses cells in it.
+   94: # Shared by _validate_layout and by the layout precompute in canvas_render.
+   95: Readonly my $GRID_COLUMNS =&gt; 12;
+   96: 
+   97: # How many grid rows one visual may span.  A row is at least 15rem tall (see
+   98: # grid-auto-rows in templates/web/en/canvas.html.tt), so this is also a cap on
+   99: # how tall a single visual can be made from the canvas.
+  100: Readonly my $MAX_ROW_SPAN =&gt; 6;
+  101: 
+  102: # _validate_layout($self, $layout_or_undef) -&gt; $error_string_or_undef
+  103: #
+  104: # A layout entry is { visual, x, y, w, h } -- the grid position of one visual
+  105: # on the canvas.  The canvas PATCHes these straight out of a drag, so they are
+  106: # untrusted input like every other field: reject anything that is not a whole
+  107: # number of columns or rows inside the grid, rather than store a position that
+  108: # renders as "span 0" or runs off the right-hand edge.
+  109: sub _validate_layout :Protected ($self, $layout) {
+  110: 	return undef unless defined $layout;
+  111: 	return 'layout must be an array' unless ref $layout eq 'ARRAY';
+  112: 
+  113: 	my $n = 0;
+  114: 	my @placed;   # the cells already spoken for, to reject an overlap
+  115: 	for my $lp (@$layout) {
+  116: 		$n++;
+  117: 		return "layout entry $n must be a hash" unless ref $lp eq 'HASH';
+  118: 		for my $f (qw( visual x y w h )) {
+  119: 			return "layout entry $n is missing $f" unless defined $lp-&gt;{$f};
+  120: 			return "layout entry $n: $f must be a whole number"
+  121: 				if ref $lp-&gt;{$f} || $lp-&gt;{$f} !~ /\A\d+\z/;
+  122: 		}
+  123: 		return "layout entry $n: x must be between 1 and $GRID_COLUMNS"
+  124: 			unless $lp-&gt;{x} &gt;= 1 &amp;&amp; $lp-&gt;{x} &lt;= $GRID_COLUMNS;
+  125: 		return "layout entry $n: y must be at least 1"
+  126: 			unless $lp-&gt;{y} &gt;= 1;
+  127: 		return "layout entry $n: w must be between 1 and $GRID_COLUMNS"
+  128: 			unless $lp-&gt;{w} &gt;= 1 &amp;&amp; $lp-&gt;{w} &lt;= $GRID_COLUMNS;
+  129: 		return "layout entry $n: h must be between 1 and $MAX_ROW_SPAN"
+  130: 			unless $lp-&gt;{h} &gt;= 1 &amp;&amp; $lp-&gt;{h} &lt;= $MAX_ROW_SPAN;
+  131: 		return "layout entry $n: x + w - 1 must not exceed $GRID_COLUMNS"
+  132: 			if $lp-&gt;{x} + $lp-&gt;{w} - 1 &gt; $GRID_COLUMNS;
+  133: 
+  134: 		# Two visuals cannot hold the same cell: the canvas is a grid of positions,
+  135: 		# and an overlapping layout renders one visual on top of another.  The
+  136: 		# canvas pushes the cards a drop lands on out of the way before it PATCHes,
+  137: 		# so this rejects a hand-written or stale layout rather than a drag.
+  138: 		for my $p (@placed) {
+  139: 			next unless $p-&gt;{x} &lt; $lp-&gt;{x} + $lp-&gt;{w} &amp;&amp; $lp-&gt;{x} &lt; $p-&gt;{x} + $p-&gt;{w};
+  140: 			return "layout entry $n overlaps an earlier entry"
+  141: 				if $p-&gt;{y} &lt; $lp-&gt;{y} + $lp-&gt;{h} &amp;&amp; $lp-&gt;{y} &lt; $p-&gt;{y} + $p-&gt;{h};
+  142: 		}
+  143: 		push @placed, { x =&gt; $lp-&gt;{x}, y =&gt; $lp-&gt;{y}, w =&gt; $lp-&gt;{w}, h =&gt; $lp-&gt;{h} };
+  144: 	}
+  145: 
+  146: 	return undef;
+  147: }
+  148: 
+  149: # _validate_analysis($self, \%doc) -&gt; $error_string_or_undef
+  150: #
+  151: # Structural validation of a saved-analysis document.  Called on create, on
+  152: # replace and on import; analyses_patch validates the keys it is given instead,
+  153: # so that a PATCH of one field cannot fail because of another field it never
+  154: # read.
+  155: sub _validate_analysis :Protected ($self, $doc) {
+  156: 	for my $required (qw(name datasets)) {
+  157: 		return "Missing required field: $required" unless defined $doc-&gt;{$required};
+  158: 	}
+  159: 	return _validate_analysis_parts($self, $doc);
+  160: }
+  161: 
+  162: # _drop_unknown_keys(\%doc) -&gt; void
+  163: #
+  164: # Only these keys are ever read back, so anything else a client sends is not kept
+  165: # on any write: the POD promises this, and a store should not grow what nothing uses.
+  166: sub _drop_unknown_keys {
+  167: 	my $doc = $_[0];
+  168: 
+  169: 	delete @{$doc}{ grep { !$ANALYSIS_KEYS{$_} } keys %$doc };
+  170: }
+  171: 
+  172: # _validate_analysis_parts($self, \%doc) -&gt; $error_string_or_undef
+  173: #
+  174: # Checks only the keys present, which is all a PATCH may be judged on.  This body
+  175: # is whatever a client sent, so nothing about the shape of a value is assumed.
+  176: sub _validate_analysis_parts :Protected ($self, $doc) {
+  177: 	if (exists $doc-&gt;{name}) {
+  178: 		return 'Missing required field: name'
+  179: 			unless defined $doc-&gt;{name} &amp;&amp; !ref $doc-&gt;{name} &amp;&amp; length $doc-&gt;{name};
+  180: 	}
+  181: 	if (exists $doc-&gt;{datasets}) {
+  182: 		return 'Missing required field: datasets'
+  183: 			unless ref $doc-&gt;{datasets} eq 'ARRAY' &amp;&amp; @{ $doc-&gt;{datasets} };
+  184: 		for my $ds (@{ $doc-&gt;{datasets} }) {
+  185: 			return 'Each dataset entry must have a spec field'
+  186: 				unless ref $ds eq 'HASH' &amp;&amp; defined $ds-&gt;{spec} &amp;&amp; !ref $ds-&gt;{spec} &amp;&amp; length $ds-&gt;{spec};
+  187: 			return qq{"$ds-&gt;{spec}" is not a valid spec (must start with table:, path:, url:, or redis:, or be mariadb:server/table)}
+  188: 				unless $ds-&gt;{spec} =~ m{\A(?:table:|path:|url:|redis:)} || $ds-&gt;{spec} =~ $MARIADB_SPEC_RE;
+  189: 		}
+  190: 	}
+  191: 	if (defined $doc-&gt;{version}) {
+  192: 		return sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_version'), $doc-&gt;{version})
+  193: 			unless !ref $doc-&gt;{version} &amp;&amp; $doc-&gt;{version} =~ /\A\d+\z/ &amp;&amp; $doc-&gt;{version} &lt;= 1;
+  194: 	}
+  195: 	for my $key (qw( visuals joins measures combines bookmarks layout hierarchies )) {
+  196: 		if (defined $doc-&gt;{$key}) {
+  197: 			return "$key must be an array"
+  198: 				unless ref $doc-&gt;{$key} eq 'ARRAY';
+  199: 		}
+  200: 	}
+  201: 	for my $key (qw( visuals joins )) {
+  202: 		next unless defined $doc-&gt;{$key};
+  203: 		return "Each entry in $key must be an object"
+  204: 			if grep { ref $_ ne 'HASH' } @{ $doc-&gt;{$key} };
+  205: 	}
+  206: 	my $lerr = _validate_layout($self, $doc-&gt;{layout});
+  207: 	return $lerr if $lerr;
+  208: 	if (defined $doc-&gt;{fields}) {
+  209: 		return 'fields must be a hash'
+  210: 			unless ref $doc-&gt;{fields} eq 'HASH';
+  211: 	}
+  212: 	if (defined $doc-&gt;{params}) {
+  213: 		return 'params must be a hash'
+  214: 			unless ref $doc-&gt;{params} eq 'HASH';
+  215: 	}
+  216: 	if (defined $doc-&gt;{alerts}) {
+  217: 		my $aerr = _alerts_error($doc-&gt;{alerts});
+  218: 		return $aerr if $aerr;
+  219: 	}
+  220: 	if (defined $doc-&gt;{recipe}) {
+  221: 		return Database::BI::Controller::Dashboard::_message_text('error_recipe_stored') unless _stored_recipe_ok($doc-&gt;{recipe});
+  222: 	}
+  223: 	return undef;
+  224: }
+  225: 
+  226: # _stored_recipe_ok($recipe) -&gt; $bool
+  227: #
+  228: # A canvas made by a recipe keeps it ({ title, text, set }), so Run recipe again
+  229: # can make the canvas afresh.  Only that shape is kept: the text is run again,
+  230: # so it must be text, and set holds plain values.
+  231: sub _stored_recipe_ok {
+  232: 	my ($r) = @_;
+  233: 	return 0 unless ref $r eq 'HASH';
+  234: 	return 0 unless defined $r-&gt;{title} &amp;&amp; !ref $r-&gt;{title} &amp;&amp; length $r-&gt;{title};
+  235: 	return 0 unless defined $r-&gt;{text} &amp;&amp; !ref $r-&gt;{text} &amp;&amp; length($r-&gt;{text}) &lt;= $RECIPE_MAX_BYTES;
+  236: 	return 0 if defined $r-&gt;{set} &amp;&amp; ref $r-&gt;{set} ne 'HASH';
+  237: 	return 0 if grep { ref } values %{ $r-&gt;{set} // {} };
+  238: 	return 1;
+  239: }
+  240: 
+  241: # _analysis_to_url($self, \%analysis) -&gt; $url_string_or_undef
+  242: #
+  243: # Reconstructs a /join?l=...&amp;j=...&amp;f=... URL from a saved analysis.
+  244: # Used by canvas_render to redirect when no visuals exist yet.
+  245: sub _analysis_to_url :Protected ($self, $a) {
+  246: 	my @datasets = @{ $a-&gt;{datasets} // [] };
+  247: 	return undef unless @datasets;
+  248: 
+  249: 	my $left_spec = $datasets[0]{spec} or return undef;
+  250: 	my @params = ('l=' . url_escape($left_spec));
+  251: 
+  252: 	# Build an alias-&gt;spec lookup for join resolution
+  253: 	my %spec_by_alias;
+  254: 	for my $ds (@datasets) {
+  255: 		$spec_by_alias{ $ds-&gt;{alias} // '' } = $ds-&gt;{spec} // '';
+  256: 	}
+  257: 
+  258: 	for my $j (@{ $a-&gt;{joins} // [] }) {
+  259: 		next unless ref $j eq 'HASH';
+  260: 		my $right_spec = $spec_by_alias{ $j-&gt;{right} // '' } // '';
+  261: 		next unless $right_spec;
+  262: 		push @params, 'j=' . url_escape(
+  263: 			join('|', $right_spec, $j-&gt;{left_key}//'', $j-&gt;{right_key}//'')
+  264: 		);
+  265: 	}
+  266: 
+  267: 	# Filters from all datasets
+  268: 	for my $ds (@datasets) {
+  269: 		next unless ref $ds-&gt;{filters} eq 'ARRAY';
+  270: 		for my $f (@{ $ds-&gt;{filters} }) {
+  271: 			push @params, 'f=' . url_escape(encode('UTF-8', $f));
+  272: 		}
+  273: 	}
+  274: 
+  275: 	return '/join?' . join('&amp;', @params);
+  276: }
+  277: 
+  278: # GET /api/analyses
+  279: sub analyses_list ($self) {
+  280: 	my $analyses = $self-&gt;_read_analyses;
+  281: 	my @list = map {
+  282: 		my $a = $analyses-&gt;{$_};
+  283: 		{ id =&gt; $_, name =&gt; $a-&gt;{name}, datasets =&gt; $a-&gt;{datasets},
+  284: 		  updated =&gt; $a-&gt;{updated},
+  285: 		  (ref $a-&gt;{recipe} eq 'HASH' &amp;&amp; defined $a-&gt;{recipe}{title} ? (recipe =&gt; $a-&gt;{recipe}{title}) : ()) }
+  286: 	} sort keys %$analyses;
+  287: 	$self-&gt;render(json =&gt; { analyses =&gt; \@list });
+  288: }
+  289: 
+  290: # POST /api/analyses
+  291: sub analyses_create ($self) {
+  292: 	my $lock = $self-&gt;_analyses_lock;	# read, change and write as one step
+  293: 	my $body = eval { decode_json($self-&gt;req-&gt;body) };
+  294: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_analysis_json_error($@) }, status =&gt; 400)
+  295: 		unless ref $body eq 'HASH';
+  296: 
+  297: 	my $err = _validate_analysis($self, $body);
+  298: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_invalid'), $err) }, status =&gt; 400)
+  299: 		if $err;
+  300: 
+  301: 	my $analyses = $self-&gt;_read_analyses;
+  302: 	unless ($self-&gt;_analyses_path) {
+  303: 		return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_storage') }, status =&gt; 503);
+  304: 	}
+  305: 
+  306: 	my $id;
+  307: 	my $tries = 0;
+  308: 	do { $id = $self-&gt;_gen_analysis_id; $tries++ }
+  309: 		while (exists $analyses-&gt;{$id} &amp;&amp; $tries &lt; 100);
+  310: 
+  311: 	$body-&gt;{id}      = $id;
+  312: 	$body-&gt;{version} //= 1;
+  313: 	$body-&gt;{created} = time();
+  314: 	$body-&gt;{updated} = time();
+  315: 
+  316: 	# Strip caller-supplied immutable fields except id/version/created/updated
+  317: 	_drop_unknown_keys($body);
+  318: 
+  319: 	$analyses-&gt;{$id} = $body;
+  320: 	$self-&gt;_save_analyses_or_503($analyses) or return;
+  321: 
+  322: 	$self-&gt;res-&gt;headers-&gt;location("/api/analyses/$id");
+  323: 	$self-&gt;render(json =&gt; { id =&gt; $id, created =&gt; 1 }, status =&gt; 201);
+  324: }
+  325: 
+  326: # GET /api/analyses/:id
+  327: sub analyses_get ($self) {
+  328: 	my $id = $self-&gt;stash('id') // '';
+  329: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+  330: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+  331: 
+  332: 	my $analyses = $self-&gt;_read_analyses;
+  333: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+  334: 		unless exists $analyses-&gt;{$id};
+  335: 
+  336: 	$self-&gt;render(json =&gt; $analyses-&gt;{$id});
+  337: }
+  338: 
+  339: # PUT /api/analyses/:id  (full replace)
+  340: sub analyses_update ($self) {
+  341: 	my $lock = $self-&gt;_analyses_lock;	# read, change and write as one step
+  342: 	my $id = $self-&gt;stash('id') // '';
+  343: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+  344: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+  345: 
+  346: 	my $analyses = $self-&gt;_read_analyses;
+  347: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+  348: 		unless exists $analyses-&gt;{$id};
+  349: 
+  350: 	my $body = eval { decode_json($self-&gt;req-&gt;body) };
+  351: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_analysis_json_error($@) }, status =&gt; 400)
+  352: 		unless ref $body eq 'HASH';
+  353: 
+  354: 	my $err = _validate_analysis($self, $body);
+  355: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_invalid'), $err) }, status =&gt; 400)
+  356: 		if $err;
+  357: 
+  358: 	_drop_unknown_keys($body);
+  359: 	$body-&gt;{id}      = $id;
+  360: 	$body-&gt;{version} //= 1;
+  361: 	$body-&gt;{created} = $analyses-&gt;{$id}{created} // time();
+  362: 	$body-&gt;{updated} = time();
+  363: 
+  364: 	$analyses-&gt;{$id} = $body;
+  365: 	$self-&gt;_save_analyses_or_503($analyses) or return;
+  366: 
+  367: 	$self-&gt;render(json =&gt; { id =&gt; $id, updated =&gt; 1 });
+  368: }
+  369: 
+  370: # PATCH /api/analyses/:id  (partial update -- merges supplied keys)
+  371: sub analyses_patch ($self) {
+  372: 	my $lock = $self-&gt;_analyses_lock;	# read, change and write as one step
+  373: 	my $id = $self-&gt;stash('id') // '';
+  374: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+  375: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+  376: 
+  377: 	my $analyses = $self-&gt;_read_analyses;
+  378: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+  379: 		unless exists $analyses-&gt;{$id};
+  380: 
+  381: 	my $body = eval { decode_json($self-&gt;req-&gt;body) };
+  382: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_analysis_json_error($@) }, status =&gt; 400)
+  383: 		unless ref $body eq 'HASH';
+  384: 
+  385: 	# Only the keys actually supplied are validated here: the canvas PATCHes
+  386: 	# nothing but the layout (a drag) or the bookmarks, and a document that
+  387: 	# fails on some other field it never mentioned is not this request's fault.
+  388: 	my $perr = _validate_analysis_parts($self, $body);
+  389: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_invalid'), $perr) }, status =&gt; 400)
+  390: 		if $perr;
+  391: 
+  392: 	_drop_unknown_keys($body);
+  393: 	my $existing = { %{ $analyses-&gt;{$id} } };
+  394: 	for my $key (keys %$body) {
+  395: 		next if $key eq 'id' || $key eq 'created';  # immutable
+  396: 		$existing-&gt;{$key} = $body-&gt;{$key};
+  397: 	}
+  398: 	$existing-&gt;{updated} = time();
+  399: 
+  400: 	$analyses-&gt;{$id} = $existing;
+  401: 	$self-&gt;_save_analyses_or_503($analyses) or return;
+  402: 
+  403: 	$self-&gt;render(json =&gt; { id =&gt; $id, updated =&gt; 1 });
+  404: }
+  405: 
+  406: # DELETE /api/analyses/:id
+  407: sub analyses_delete ($self) {
+  408: 	my $lock = $self-&gt;_analyses_lock;	# read, change and write as one step
+  409: 	my $id = $self-&gt;stash('id') // '';
+  410: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+  411: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+  412: 
+  413: 	my $analyses = $self-&gt;_read_analyses;
+  414: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+  415: 		unless exists $analyses-&gt;{$id};
+  416: 
+  417: 	delete $analyses-&gt;{$id};
+  418: 	$self-&gt;_save_analyses_or_503($analyses) or return;
+  419: 
+  420: 	$self-&gt;render(json =&gt; { deleted =&gt; 1 });
+  421: }
+  422: 
+  423: # POST /api/analyses/:id/visuals  (append one table or chart)
+  424: #
+  425: # Adds a visual to a saved canvas without sending the reader back to the table
+  426: # or chart page it came from.  The request is { kind, encode, options, title }
+  427: # and the visual is rendered here, with the same pipeline and renderer the
+  428: # canvas itself uses, before it is stored: a column that does not exist is a
+  429: # 400 rather than a broken card the reader only discovers after a reload.
+  430: #
+  431: # The new card is deliberately left out of the saved layout.  An auto-placed
+  432: # card is ordered after the saved ones and stays there without pinning a
+  433: # position that the next drag would have to fight; the canvas writes a layout
+  434: # entry once the reader moves or resizes it.
+  435: sub analyses_add_visual ($self) {
+  436: 	my $lock = $self-&gt;_analyses_lock;	# read, change and write as one step
+  437: 	my $id = $self-&gt;stash('id') // '';
+  438: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+  439: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+  440: 
+  441: 	my $analyses = $self-&gt;_read_analyses;
+  442: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+  443: 		unless exists $analyses-&gt;{$id};
+  444: 	my $a = $analyses-&gt;{$id};
+  445: 
+  446: 	my $body = eval { decode_json($self-&gt;req-&gt;body) };
+  447: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_analysis_json_error($@) }, status =&gt; 400)
+  448: 		unless ref $body eq 'HASH';
+  449: 
+  450: 	my $kind = $body-&gt;{kind} // '';
+  451: 	my %supported = map { $_ =&gt; 1 }
+  452: 		qw( table bar pie line graph scatter heatmap stacked combo treemap histogram map wordcloud text );
+  453: 	return $self-&gt;render(json =&gt; { error =&gt; 'Unsupported visual kind' }, status =&gt; 400)
+  454: 		unless $supported{$kind};
+  455: 
+  456: 	for my $key (qw( encode options cross_row )) {
+  457: 		return $self-&gt;render(json =&gt; { error =&gt; "$key must be an object" }, status =&gt; 400)
+  458: 			if defined $body-&gt;{$key} &amp;&amp; ref $body-&gt;{$key} ne 'HASH';
+  459: 	}
+  460: 
+  461: 	# A text card reads no data, so it can be added whatever state the canvas's
+  462: 	# source is in.
+  463: 	if ($kind eq 'text') {
+  464: 		my ($options, $errors) = _text_card_options($body-&gt;{options});
+  465: 		return $self-&gt;render(json =&gt; { error =&gt; $errors-&gt;[0] }, status =&gt; 400) if @$errors;
+  466: 
+  467: 		my $vis = { kind =&gt; 'text', encode =&gt; {}, options =&gt; $options };
+  468: 		$vis-&gt;{title} = $body-&gt;{title}
+  469: 			if defined $body-&gt;{title} &amp;&amp; !ref $body-&gt;{title} &amp;&amp; length $body-&gt;{title};
+  470: 
+  471: 		my $index = scalar @{ $a-&gt;{visuals} // [] };
+  472: 		push @{ $a-&gt;{visuals} //= [] }, $vis;
+  473: 		$a-&gt;{updated} = time();
+  474: 		$self-&gt;_save_analyses_or_503($analyses) or return;
+  475: 
+  476: 		return $self-&gt;render(json =&gt; _text_card_reply($id, $index, $vis), status =&gt; 201);
+  477: 	}
+  478: 
+  479: 	my $vis = {
+  480: 		kind    =&gt; $kind,
+  481: 		encode  =&gt; ($body-&gt;{encode}  // {}),
+  482: 		options =&gt; ($body-&gt;{options} // {}),
+  483: 	};
+  484: 
+  485: 	# A card may bring a cross-row plan of its own; it is stored in the same
+  486: 	# spelling cs=/by=/order= use -- { cs =&gt; [...], by =&gt; '...', order =&gt; [...] }
+  487: 	# -- so the pass reads it through the one parser, with the page's plan left
+  488: 	# out of it.  Only the shape is checked here: which columns exist is a fact
+  489: 	# about the data file, and it is checked again on every render for the same
+  490: 	# reason a saved canvas is.
+  491: 	if (my $raw = $body-&gt;{cross_row}) {
+  492: 		my $plan = Database::BI::Controller::Dashboard::_card_plan($raw);
+  493: 		return $self-&gt;render(json =&gt; { error =&gt; $plan-&gt;{error} }, status =&gt; 400)
+  494: 			if $plan-&gt;{error};
+  495: 		$vis-&gt;{cross_row} = $plan;
+  496: 	}
+  497: 
+  498: 	$vis-&gt;{title} = $body-&gt;{title}
+  499: 		if defined $body-&gt;{title} &amp;&amp; !ref $body-&gt;{title} &amp;&amp; length $body-&gt;{title};
+  500: 
+  501: 	# The card is added without a page reload, so the canvas's own URL state has
+  502: 	# to come with the request: a reader who adds a card while a chart is
+  503: 	# cross-filtering the canvas, with calculated columns on the URL, or with a
+  504: 	# what-if parameter set, gets a card drawn like the ones beside it rather
+  505: 	# than against the unfiltered table.
+  506: 	my $ctx = _canvas_render_context($self, $a, $body-&gt;{query}, [$vis]);
+  507: 	return $self-&gt;render(json =&gt; { error =&gt; $ctx-&gt;{error} }, status =&gt; $ctx-&gt;{status})
+  508: 		if $ctx-&gt;{error};
+  509: 
+  510: 	# The new card is never the cross-filter source: it did not exist when the
+  511: 	# filter was made, so every cf applies to it, as it does to every card but
+  512: 	# the source.
+  513: 	my ($records, $late_cf) = $self-&gt;_canvas_cross_filter($ctx-&gt;{records}, $ctx-&gt;{columns}, $ctx-&gt;{cf_specs});
+  514: 
+  515: 	# The index is known before the render, so the card's SVG and Leaflet ids
+  516: 	# match the ones a later page load will give it.
+  517: 	my $index = scalar @{ $a-&gt;{visuals} // [] };
+  518: 
+  519: 	my $rendered = _render_visual_html($self, 
+  520: 		$vis, $records, $ctx-&gt;{columns}, $ctx-&gt;{src}, $index, $ctx-&gt;{spec_key},
+  521: 		(@{ $ctx-&gt;{cf_specs} } ? 1 : 0),
+  522: 		$ctx-&gt;{cross_row},
+  523: 		$late_cf,
+  524: 	);
+  525: 	return $self-&gt;render(json =&gt; { error =&gt; $rendered-&gt;{error} }, status =&gt; 400)
+  526: 		if $rendered-&gt;{error};
+  527: 
+  528: 	push @{ $a-&gt;{visuals} //= [] }, $vis;
+  529: 	$a-&gt;{updated} = time();
+  530: 	$self-&gt;_save_analyses_or_503($analyses) or return;
+  531: 
+  532: 	return $self-&gt;render(
+  533: 		json   =&gt; {
+  534: 			id     =&gt; $id,
+  535: 			visual =&gt; $index,
+  536: 			kind   =&gt; $kind,
+  537: 			title  =&gt; ($vis-&gt;{title} // $rendered-&gt;{title} // 'Visual ' . ($index + 1)),
+  538: 			html   =&gt; $rendered-&gt;{html},
+  539: 			head   =&gt; ($rendered-&gt;{head} // ''),
+  540: 			# The nonce the card's scripts were written with: the page runs
+  541: 			# only those that carry it (runCardScripts in canvas.html.tt).
+  542: 			nonce  =&gt; $self-&gt;csp_nonce,
+  543: 			# The column a chart's marks filter by, so the card appended in
+  544: 			# place is a cross-filter control like the cards around it.
+  545: 			cf_col =&gt; (_vis_cf_col($vis) // ''),
+  546: 		},
+  547: 		status =&gt; 201,
+  548: 	);
+  549: }
+  550: 
+  551: # PATCH /api/analyses/:id/visuals/:visual  (change a saved visual's columns)
+  552: #
+  553: # A map card that plotted the wrong column should not have to be deleted and
+  554: # added again: the visual keeps its index - and with it its place in the
+  555: # layout, its size, its title and the Leaflet ids a re-render reuses - while
+  556: # its C&lt;encode&gt; is replaced.  Like the append above, the replacement is drawn
+  557: # before it is stored, so an unknown column is a 400 and the saved visual is
+  558: # left alone.  The optional C&lt;query&gt; is the canvas page's URL state, so a card
+  559: # edited while the canvas is cross-filtered is redrawn with the others.
+  560: #
+  561: # C&lt;cross_row&gt; is repaired the same way, and on the same request: a card's plan
+  562: # is stored data like its columns, so a card that was saved with a plan this
+  563: # canvas cannot honour - or with none where one is now wanted - is fixed in
+  564: # place, keeping its layout slot, its size and its title.  The two keys are
+  565: # independent, so a repair that renames the column the pass produces writes
+  566: # both in one request rather than leaving the card drawn against a column that
+  567: # no longer exists.  A JSON C&lt;null&gt; is the card giving up its plan and taking
+  568: # the page's again, which is the state a card added without one is in; an
+  569: # empty plan (C&lt;{ cs =&gt; [] }&gt;) is the card running no pass even where the page
+  570: # runs one, and leaving the key out is no request to change it at all.
+  571: sub analyses_update_visual ($self) {
+  572: 	my $lock = $self-&gt;_analyses_lock;	# read, change and write as one step
+  573: 	my $id = $self-&gt;stash('id') // '';
+  574: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+  575: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+  576: 
+  577: 	my $analyses = $self-&gt;_read_analyses;
+  578: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+  579: 		unless exists $analyses-&gt;{$id};
+  580: 	my $a = $analyses-&gt;{$id};
+  581: 
+  582: 	my $index = $self-&gt;stash('visual') // '';
+  583: 	return $self-&gt;render(json =&gt; { error =&gt; 'Visual index must be a number' }, status =&gt; 400)
+  584: 		unless $index =~ /\A\d+\z/;
+  585: 	$index += 0;
+  586: 	return $self-&gt;render(json =&gt; { error =&gt; "No visual at index $index" }, status =&gt; 404)
+  587: 		unless $index &lt; scalar @{ $a-&gt;{visuals} // [] };
+  588: 
+  589: 	my $body = eval { decode_json($self-&gt;req-&gt;body) };
+  590: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_analysis_json_error($@) }, status =&gt; 400)
+  591: 		unless ref $body eq 'HASH';
+  592: 
+  593: 	# A text card's only settings are its options, and it reads no data.
+  594: 	if (($a-&gt;{visuals}[$index]{kind} // '') eq 'text') {
+  595: 		return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_text_card_columns') }, status =&gt; 400)
+  596: 			if exists $body-&gt;{encode} || exists $body-&gt;{cross_row};
+  597: 		return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_text_card_options') }, status =&gt; 400)
+  598: 			unless ref $body-&gt;{options} eq 'HASH';
+  599: 
+  600: 		my ($options, $errors) = _text_card_options($body-&gt;{options});
+  601: 		return $self-&gt;render(json =&gt; { error =&gt; $errors-&gt;[0] }, status =&gt; 400) if @$errors;
+  602: 
+  603: 		my $vis = { %{ $a-&gt;{visuals}[$index] }, options =&gt; $options };
+  604: 		$a-&gt;{visuals}[$index] = $vis;
+  605: 		$a-&gt;{updated} = time();
+  606: 		$self-&gt;_save_analyses_or_503($analyses) or return;
+  607: 
+  608: 		return $self-&gt;render(json =&gt; _text_card_reply($id, $index, $vis));
+  609: 	}
+  610: 
+  611: 	my $has_encode = exists $body-&gt;{encode};
+  612: 	my $has_plan   = exists $body-&gt;{cross_row};
+  613: 	return $self-&gt;render(json =&gt; { error =&gt; 'encode or cross_row must be given' }, status =&gt; 400)
+  614: 		unless $has_encode || $has_plan;
+  615: 
+  616: 	my $vis = { %{ $a-&gt;{visuals}[$index] } };
+  617: 
+  618: 	if ($has_encode) {
+  619: 		return $self-&gt;render(json =&gt; { error =&gt; 'encode must be an object' }, status =&gt; 400)
+  620: 			unless ref $body-&gt;{encode} eq 'HASH';
+  621: 		$vis-&gt;{encode} = { %{ $body-&gt;{encode} } };
+  622: 	}
+  623: 
+  624: 	if ($has_plan) {
+  625: 		if (defined $body-&gt;{cross_row}) {
+  626: 			return $self-&gt;render(json =&gt; { error =&gt; 'cross_row must be an object or null' }, status =&gt; 400)
+  627: 				unless ref $body-&gt;{cross_row} eq 'HASH';
+  628: 			my $plan = Database::BI::Controller::Dashboard::_card_plan($body-&gt;{cross_row});
+  629: 			return $self-&gt;render(json =&gt; { error =&gt; $plan-&gt;{error} }, status =&gt; 400)
+  630: 				if $plan-&gt;{error};
+  631: 			$vis-&gt;{cross_row} = $plan;
+  632: 		}
+  633: 		else {
+  634: 			delete $vis-&gt;{cross_row};
+  635: 		}
+  636: 	}
+  637: 
+  638: 	my $ctx = _canvas_render_context($self, $a, $body-&gt;{query}, [$vis]);
+  639: 	return $self-&gt;render(json =&gt; { error =&gt; $ctx-&gt;{error} }, status =&gt; $ctx-&gt;{status})
+  640: 		if $ctx-&gt;{error};
+  641: 
+  642: 	# The card is drawn as it is on this page: a cross-filter applies to every
+  643: 	# card but the one that made it, and this card may be that one.
+  644: 	my $records      = $ctx-&gt;{records};
+  645: 	my $prefiltered  = 0;
+  646: 	my $late_cf      = [];
+  647: 	if (@{ $ctx-&gt;{cf_specs} } &amp;&amp; $ctx-&gt;{cf_source} != $index) {
+  648: 		($records, $late_cf) = $self-&gt;_canvas_cross_filter($records, $ctx-&gt;{columns}, $ctx-&gt;{cf_specs});
+  649: 		$prefiltered = 1;
+  650: 	}
+  651: 
+  652: 	my $rendered = _render_visual_html($self, 
+  653: 		$vis, $records, $ctx-&gt;{columns}, $ctx-&gt;{src}, $index, $ctx-&gt;{spec_key},
+  654: 		$prefiltered,
+  655: 		$ctx-&gt;{cross_row},
+  656: 		$late_cf,
+  657: 	);
+  658: 	return $self-&gt;render(json =&gt; { error =&gt; $rendered-&gt;{error} }, status =&gt; 400)
+  659: 		if $rendered-&gt;{error};
+  660: 
+  661: 	$a-&gt;{visuals}[$index] = $vis;
+  662: 	$a-&gt;{updated} = time();
+  663: 	$self-&gt;_save_analyses_or_503($analyses) or return;
+  664: 
+  665: 	return $self-&gt;render(
+  666: 		json =&gt; {
+  667: 			id     =&gt; $id,
+  668: 			visual =&gt; $index,
+  669: 			kind   =&gt; ($vis-&gt;{kind} // ''),
+  670: 			title  =&gt; ($vis-&gt;{title} // $rendered-&gt;{title} // 'Visual ' . ($index + 1)),
+  671: 			html   =&gt; $rendered-&gt;{html},
+  672: 			head   =&gt; ($rendered-&gt;{head} // ''),
+  673: 			# The nonce the card's scripts were written with: the page runs
+  674: 			# only those that carry it (runCardScripts in canvas.html.tt).
+  675: 			nonce  =&gt; $self-&gt;csp_nonce,
+  676: 			cf_col =&gt; (_vis_cf_col($vis) // ''),
+  677: 		},
+  678: 	);
+  679: }
+  680: 
+  681: # DELETE /api/analyses/:id/visuals/:visual  (remove a card of any kind)
+  682: #
+  683: # A visual's index is its identity in the layout and in a cross-filter's cv=, so
+  684: # everything that names a later card moves down by one with it.  The page reloads
+  685: # afterwards, because the cards on screen carry the old numbers.
+  686: sub analyses_delete_visual ($self) {
+  687: 	my $lock = $self-&gt;_analyses_lock;	# read, change and write as one step
+  688: 	my $id = $self-&gt;stash('id') // '';
+  689: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+  690: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+  691: 
+  692: 	my $analyses = $self-&gt;_read_analyses;
+  693: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+  694: 		unless exists $analyses-&gt;{$id};
+  695: 	my $a = $analyses-&gt;{$id};
+  696: 
+  697: 	my $index = $self-&gt;stash('visual') // '';
+  698: 	return $self-&gt;render(json =&gt; { error =&gt; 'Visual index must be a number' }, status =&gt; 400)
+  699: 		unless $index =~ /\A\d+\z/;
+  700: 	$index += 0;
+  701: 	return $self-&gt;render(json =&gt; { error =&gt; "No visual at index $index" }, status =&gt; 404)
+  702: 		unless $index &lt; scalar @{ $a-&gt;{visuals} // [] };
+  703: 
+  704: 	$a-&gt;{visuals} = [ @{ $a-&gt;{visuals} }[ grep { $_ != $index } 0 .. $#{ $a-&gt;{visuals} } ] ];
+  705: 
+  706: 	my @layout;
+  707: 	for my $entry (@{ $a-&gt;{layout} // [] }) {
+  708: 		my $n = $entry-&gt;{visual} // '';
+  709: 		if ($n =~ /\A\d+\z/) {
+  710: 			next if $n == $index;
+  711: 			$entry = { %$entry, visual =&gt; $n - 1 } if $n &gt; $index;
+  712: 		}
+  713: 		push @layout, $entry;
+  714: 	}
+  715: 	$a-&gt;{layout} = \@layout if $a-&gt;{layout};
+  716: 
+  717: 	for my $bm (grep { ref $_ eq 'HASH' &amp;&amp; defined $_-&gt;{state} &amp;&amp; !ref $_-&gt;{state} } @{ $a-&gt;{bookmarks} // [] }) {
+  718: 		$bm-&gt;{state} = _shift_card_param($bm-&gt;{state}, $index);
+  719: 	}
+  720: 
+  721: 	$a-&gt;{updated} = time();
+  722: 	$self-&gt;_save_analyses_or_503($analyses) or return;
+  723: 
+  724: 	return $self-&gt;render(json =&gt; { deleted =&gt; 1 });
+  725: }
+  726: 
+  727: # _shift_card_param($search, $removed) -&gt; $search
+  728: #
+  729: # A saved query string with its cv= moved down if the card it names came after
+  730: # the one removed.  A cv= naming the removed card is dropped: kept, it would name the card that moved into its place.  A cv= of
+  731: # more than nine digits names no card (_cross_filter_source), so it is left
+  732: # as it is: arithmetic on it came back as cv=1e+20.  A search or index that is
+  733: # not one is returned unchanged.
+  734: sub _shift_card_param {
+  735: 	my ($search, $removed) = @_;
+  736: 	return $search unless defined($search) &amp;&amp; !ref($search)
+  737: 		&amp;&amp; defined($removed) &amp;&amp; !ref($removed) &amp;&amp; $removed =~ /\A[0-9]{1,9}\z/;
+  738: 	$search =~ s{(?&lt;![^?&amp;])cv=(\d+)(&amp;?)}{
+  739: 		length($1) &gt; 9 ? "cv=$1$2"
+  740: 			: $1 == $removed ? ''
+  741: 			: ('cv=' . ($1 &gt; $removed ? $1 - 1 : $1) . $2)
+  742: 	}ge;
+  743: 	$search =~ s{&amp;\z}{};
+  744: 	return $search;
+  745: }
+  746: 
+  747: # _text_card_options($raw) -&gt; (\%options, \@errors)
+  748: #
+  749: # Purpose: The one reader of a text card's settings.
+  750: # Entry:   Whatever is stored or was sent; it may be any shape.
+  751: # Exit:    The settings that are allowed, each in its one spelling, and a message
+  752: #          for each that was not.  Settings not asked for are absent.
+  753: # Notes:   A write refuses a card with errors.  A render ignores them and draws
+  754: #          what is left, because PUT, PATCH and import can store a card that
+  755: #          never came through here, and nothing else stands between a stored
+  756: #          value and a style attribute.
+  757: sub _text_card_options {
+  758: 	my ($raw) = @_;
+  759: 	$raw = {} unless ref $raw eq 'HASH';
+  760: 
+  761: 	my (%clean, @errors);
+  762: 
+  763: 	my $text = (defined $raw-&gt;{text} &amp;&amp; !ref $raw-&gt;{text}) ? $raw-&gt;{text} : '';
+  764: 	$text =~ s/\r\n?/\n/g;
+  765: 	if ($text !~ /\S/) {
+  766: 		push @errors, Database::BI::Controller::Dashboard::_message_text('error_text_card_empty');
+  767: 	}
+  768: 	elsif (length($text) &gt; $MAX_TEXT_CHARS) {
+  769: 		push @errors, sprintf(Database::BI::Controller::Dashboard::_message_text('error_text_card_long'), $MAX_TEXT_CHARS);
+  770: 	}
+  771: 	$clean{text} = $text;
+  772: 
+  773: 	if (length(my $font = $raw-&gt;{font} // '')) {
+  774: 		if (!ref $font &amp;&amp; exists $TEXT_FONT_CSS{$font}) { $clean{font} = $font }
+  775: 		else { push @errors, Database::BI::Controller::Dashboard::_message_text('error_text_card_font') }
+  776: 	}
+  777: 
+  778: 	if (length(my $size = $raw-&gt;{size} // '')) {
+  779: 		if (!ref $size &amp;&amp; $size =~ /\A\d{1,3}\z/ &amp;&amp; $size &gt;= $MIN_TEXT_POINTS &amp;&amp; $size &lt;= $MAX_TEXT_POINTS) {
+  780: 			$clean{size} = $size + 0;
+  781: 		}
+  782: 		else {
+  783: 			push @errors, sprintf(Database::BI::Controller::Dashboard::_message_text('error_text_card_size'), $MIN_TEXT_POINTS, $MAX_TEXT_POINTS);
+  784: 		}
+  785: 	}
+  786: 
+  787: 	for my $key (qw(colour background)) {
+  788: 		my $value = $raw-&gt;{$key} // '';
+  789: 		next unless length $value;
+  790: 		if (!ref $value &amp;&amp; $value =~ /\A#[0-9a-fA-F]{6}\z/) { $clean{$key} = lc $value }
+  791: 		else { push @errors, Database::BI::Controller::Dashboard::_message_text('error_text_card_colour') }
+  792: 	}
+  793: 
+  794: 	if (length(my $align = $raw-&gt;{align} // '')) {
+  795: 		if (!ref $align &amp;&amp; $TEXT_ALIGNS{$align}) { $clean{align} = $align }
+  796: 		else { push @errors, Database::BI::Controller::Dashboard::_message_text('error_text_card_align') }
+  797: 	}
+  798: 
+  799: 	for my $key (qw(bold italic plain)) {
+  800: 		$clean{$key} = 1 if $raw-&gt;{$key};
+  801: 	}
+  802: 
+  803: 	return (\%clean, \@errors);
+  804: }
+  805: 
+  806: # _text_card_markup(\%visual) -&gt; $html
+  807: #
+  808: # The body of a text card.  The text is escaped and the style holds only values
+  809: # _text_card_options has checked.  Spaces and line ends are written as entities
+  810: # and &lt;br&gt;, not left to CSS, because the response minifier collapses whitespace
+  811: # and the embed page has none of this page's styles.
+  812: sub _text_card_markup {
+  813: 	my ($vis) = @_;
+  814: 	my ($o) = _text_card_options($vis-&gt;{options});
+  815: 
+  816: 	my @style;
+  817: 	push @style, "font-family:$TEXT_FONT_CSS{$o-&gt;{font}}" if $o-&gt;{font};
+  818: 	push @style, "font-size:$o-&gt;{size}pt"                 if $o-&gt;{size};
+  819: 	push @style, "color:$o-&gt;{colour}"                     if $o-&gt;{colour};
+  820: 	push @style, "background-color:$o-&gt;{background}"      if $o-&gt;{background};
+  821: 	push @style, 'font-weight:bold'                       if $o-&gt;{bold};
+  822: 	push @style, 'font-style:italic'                      if $o-&gt;{italic};
+  823: 	push @style, "text-align:$o-&gt;{align}"                 if $o-&gt;{align};
+  824: 	my $style = @style ? ' style="' . xml_escape(join ';', @style) . '"' : '';
+  825: 
+  826: 	my $text = xml_escape($o-&gt;{text});
+  827: 	$text =~ s/\t/    /g;
+  828: 	$text =~ s/^ /&amp;#160;/mg;
+  829: 	$text =~ s/ (?= )/&amp;#160;/g;
+  830: 	$text =~ s/\n/&lt;br&gt;/g;
+  831: 
+  832: 	# A web address is a link, so a credit can point where its licence asks
+  833: 	# (DB-IP's CC BY wants a link to db-ip.com).  It is found in the escaped
+  834: 	# text: an address holds no space or '&lt;', and its only '&amp;' is '&amp;amp;', so
+  835: 	# '&amp;#160;', '&amp;#39;' and '&lt;br&gt;' end it.  Closing punctuation stays outside.
+  836: 	$text =~ s{\b(https?://(?:[^\s&lt;&gt;"&amp;]|&amp;amp;)+?)(?=[.,;:!?)\]]*(?:[\s&lt;"]|&amp;(?!amp;)|\z))}
+  837: 		{&lt;a href="$1" rel="noopener" target="_blank"&gt;$1&lt;/a&gt;}g;
+  838: 
+  839: 	return qq{&lt;div class="text-card-text"$style&gt;$text&lt;/div&gt;};
+  840: }
+  841: 
+  842: # _text_card_title(\%visual) -&gt; $title
+  843: #
+  844: # What names a text card to the controls on it and to a screen reader: the start
+  845: # of its first line that has anything on it.
+  846: sub _text_card_title {
+  847: 	my ($vis) = @_;
+  848: 	my ($o) = _text_card_options($vis-&gt;{options});
+  849: 	my ($line) = $o-&gt;{text} =~ /^[ \t]*(\S[^\n]*)/m;
+  850: 	return 'Text' unless defined $line;
+  851: 	$line =~ s/\s+\z//;
+  852: 	return length($line) &gt; $TEXT_TITLE_CHARS ? substr($line, 0, $TEXT_TITLE_CHARS) . '...' : $line;
+  853: }
+  854: 
+  855: # _text_card_plain(\%visual) -&gt; $bool
+  856: #
+  857: # Whether the card hides its frame and header until it is pointed at.
+  858: sub _text_card_plain {
+  859: 	my ($vis) = @_;
+  860: 	return 0 unless ($vis-&gt;{kind} // '') eq 'text';
+  861: 	my ($o) = _text_card_options($vis-&gt;{options});
+  862: 	return $o-&gt;{plain} ? 1 : 0;
+  863: }
+  864: 
+  865: # _text_card_reply($id, $index, \%visual) -&gt; \%json
+  866: sub _text_card_reply {
+  867: 	my ($id, $index, $vis) = @_;
+  868: 	return {
+  869: 		id     =&gt; $id,
+  870: 		visual =&gt; $index,
+  871: 		kind   =&gt; 'text',
+  872: 		title  =&gt; ($vis-&gt;{title} // _text_card_title($vis)),
+  873: 		html   =&gt; _text_card_markup($vis),
+  874: 		head   =&gt; '',
+  875: 		cf_col =&gt; '',
+  876: 		plain  =&gt; _text_card_plain($vis),
+  877: 	};
+  878: }
+  879: 
+  880: # GET /api/analyses/:id/export
+  881: sub analyses_export ($self) {
+  882: 	my $id = $self-&gt;stash('id') // '';
+  883: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+  884: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+  885: 
+  886: 	my $analyses = $self-&gt;_read_analyses;
+  887: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+  888: 		unless exists $analyses-&gt;{$id};
+  889: 
+  890: 	my $json = encode_json($analyses-&gt;{$id});
+  891: 	$self-&gt;res-&gt;headers-&gt;content_disposition("attachment; filename=\"analysis-$id.json\"");
+  892: 	$self-&gt;render(data =&gt; $json, format =&gt; 'json');
+  893: }
+  894: 
+  895: # POST /api/analyses/import  (create from uploaded JSON or raw body)
+  896: sub analyses_import ($self) {
+  897: 	my $lock = $self-&gt;_analyses_lock;	# read, change and write as one step
+  898: 	my $upload    = $self-&gt;req-&gt;upload('file');
+  899: 	my $body_json = $upload ? $upload-&gt;slurp : $self-&gt;req-&gt;body;
+  900: 
+  901: 	my $body = eval { decode_json($body_json) };
+  902: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_analysis_json_error($@) }, status =&gt; 400)
+  903: 		unless ref $body eq 'HASH';
+  904: 
+  905: 	# Strip any id/timestamps from imported document; assign fresh ones below
+  906: 	delete @{$body}{qw( id created updated )};
+  907: 	_drop_unknown_keys($body);
+  908: 
+  909: 	my $err = _validate_analysis($self, $body);
+  910: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_invalid'), $err) }, status =&gt; 400)
+  911: 		if $err;
+  912: 
+  913: 	unless ($self-&gt;_analyses_path) {
+  914: 		return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_storage') }, status =&gt; 503);
+  915: 	}
+  916: 
+  917: 	my $analyses = $self-&gt;_read_analyses;
+  918: 
+  919: 	my $id;
+  920: 	my $tries = 0;
+  921: 	do { $id = $self-&gt;_gen_analysis_id; $tries++ }
+  922: 		while (exists $analyses-&gt;{$id} &amp;&amp; $tries &lt; 100);
+  923: 
+  924: 	$body-&gt;{id}      = $id;
+  925: 	$body-&gt;{version} //= 1;
+  926: 	$body-&gt;{created} = time();
+  927: 	$body-&gt;{updated} = time();
+  928: 
+  929: 	$analyses-&gt;{$id} = $body;
+  930: 	$self-&gt;_save_analyses_or_503($analyses) or return;
+  931: 
+  932: 	$self-&gt;res-&gt;headers-&gt;location("/api/analyses/$id");
+  933: 	$self-&gt;render(json =&gt; { id =&gt; $id, imported =&gt; 1 }, status =&gt; 201);
+  934: }
+  935: 
+  936: # _cross_filter_source($cv) -&gt; Int
+  937: #
+  938: # The index of the card a cross-filter came from (cv=), or -1 for none.  Only
+  939: # a whole number names a card: int('abc') is 0, which would draw the first
+  940: # card unfiltered as if it were the source.
+  941: sub _cross_filter_source {
+  942: 	my $cv = shift;
+  943: 	return (defined($cv) &amp;&amp; $cv =~ /\A[0-9]{1,9}\z/) ? int($cv) : -1;
+  944: }
+  945: 
+  946: # _build_canvas_pipeline($self, \%analysis) -&gt; ($src, $records, \@cols) or ()
+  947: #
+  948: # Opens the first dataset from a saved analysis, chains any declared joins and
+  949: # stacks any combines (source specs) under the result.
+  950: # Returns the base pipeline triple for _render_visual_html.
+  951: # Returns an empty list on any error so canvas_render can respond 422.
+  952: # _canvas_render_context($self, \%analysis, $query) -&gt; \%ctx | { error, status }
+  953: #
+  954: # The state a card is drawn through when it is rendered outside canvas_render:
+  955: # the base pipeline, calculated columns, bound parameters and the cross-filters
+  956: # named by a canvas page's query string.  C&lt;cf_specs&gt; are returned unapplied so
+  957: # the caller can decide which card, if any, is their source; C&lt;cf_source&gt; is
+  958: # the C&lt;cv&gt; index, or -1 when the page names none.  C&lt;cross_row&gt; is the
+  959: # validated cs= plan, undef when the page names none, which the caller passes to
+  960: # _render_visual_html so each card runs it over its own rows.  Only C&lt;cf&gt;,
+  961: # C&lt;cv&gt;, C&lt;c&gt;, C&lt;cs&gt;, C&lt;by&gt;, C&lt;order&gt;, C&lt;range&gt;, C&lt;rcol&gt; and C&lt;p.&lt;name&gt;&gt; are read
+  962: # from C&lt;$query&gt; - the same keys canvas_render reads from its own URL - so a
+  963: # page's state is not a way to reach anything else.
+  964: sub _canvas_render_context :Protected ($self, $a, $query, $more_cards = undef) {
+  965: 	my $params;
+  966: 	if (defined $query) {
+  967: 		return { error =&gt; 'query must be a string', status =&gt; 400 }
+  968: 			if ref $query || length($query) &gt; 4096;
+  969: 		(my $qs = $query) =~ s/\A\?//;
+  970: 		$params = Mojo::Parameters-&gt;new($qs);
+  971: 	}
+  972: 
+  973: 	my ($src, $records, $columns) = _build_canvas_pipeline($self, $a);
+  974: 	return { error =&gt; 'Cannot open data source for this canvas', status =&gt; 422 }
+  975: 		unless defined $records;
+  976: 
+  977: 	my ($bound_ref, $p_errors) = _bound_canvas_params($self, 
+  978: 		$a, sub { $params ? $params-&gt;param($_[0]) : undef },
+  979: 	);
+  980: 	return { error =&gt; join('; ', @$p_errors), status =&gt; 400 }
+  981: 		if @$p_errors;
+  982: 	my %param_values = %$bound_ref;
+  983: 
+  984: 	my $window_names = Database::BI::Controller::Dashboard::_canvas_window_columns($a, $params || Mojo::Parameters-&gt;new, $more_cards);
+  985: 	$self-&gt;stash('_canvas_window_names' =&gt; $window_names);
+  986: 
+  987: 	eval {
+  988: 		($records, $columns) = $self-&gt;_apply_calc_fields(
+  989: 			$records, $columns,
+  990: 			{
+  991: 				params   =&gt; \%param_values,
+  992: 				spec_key =&gt; ($a-&gt;{datasets}[0]{spec} // ''),
+  993: 				calc   =&gt; [ $params ? @{ $params-&gt;every_param('c') // [] } : () ],
+  994: 				window_columns =&gt; $window_names,
+  995: 			}
+  996: 		);
+  997: 	};
+  998: 	if ($@) {
+  999: 		(my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//;
+ 1000: 		return { error =&gt; $e, status =&gt; 400 };
+ 1001: 	}
+ 1002: 
+ 1003: 	# The canvas names cs= once and every card runs the same plan over its own
+ 1004: 	# rows (see _render_visual_html).  Validated here, against the columns the
+ 1005: 	# cards will be drawn from, so a card added or edited in place fails with
+ 1006: 	# the same 400 the page itself would give.
+ 1007: 	my $cross_row = $self-&gt;_cross_row_specs($columns, $params || Mojo::Parameters-&gt;new);
+ 1008: 	return { error =&gt; $cross_row-&gt;{error}, status =&gt; 400 }
+ 1009: 		if $cross_row &amp;&amp; $cross_row-&gt;{error};
+ 1010: 
+ 1011: 	my @cf_specs = $params ? grep { /\S/ } @{ $params-&gt;every_param('cf') // [] } : ();
+ 1012: 	my $cf_source = _cross_filter_source($params ? $params-&gt;param('cv') : undef);
+ 1013: 
+ 1014: 	# The relative time range the canvas page names in its query string is part
+ 1015: 	# of the state a card is drawn through, like cf= and the bound parameters,
+ 1016: 	# so a visual added while a range is active shows the same rows as the
+ 1017: 	# cards already on screen.
+ 1018: 	$records = Database::BI::Controller::Dashboard::_apply_time_range(
+ 1019: 		$records,
+ 1020: 		$params ? $params-&gt;param('range') : undef,
+ 1021: 		$params ? $params-&gt;param('rcol')  : undef,
+ 1022: 	);
+ 1023: 
+ 1024: 	return {
+ 1025: 		src =&gt; $src,
+ 1026: 		records   =&gt; $records,
+ 1027: 		columns   =&gt; $columns,
+ 1028: 		spec_key  =&gt; ($a-&gt;{datasets}[0]{spec} // ''),
+ 1029: 		cf_specs  =&gt; \@cf_specs,
+ 1030: 		cf_source =&gt; $cf_source,
+ 1031: 		cross_row =&gt; $cross_row,
+ 1032: 	};
+ 1033: }
+ 1034: 
+ 1035: sub _build_canvas_pipeline :Protected ($self, $analysis) {
+ 1036: 	my @datasets = @{ $analysis-&gt;{datasets} // [] };
+ 1037: 	return () unless @datasets;
+ 1038: 
+ 1039: 	my $left_spec = $datasets[0]{spec} or return ();
+ 1040: 	my ($left_src) = $self-&gt;_open_spec($left_spec);
+ 1041: 	return () unless $left_src;
+ 1042: 
+ 1043: 	my $max_rows = $self-&gt;app-&gt;config('join_max_rows') // $DEFAULT_JOIN_MAX_ROWS;
+ 1044: 	my $src = $left_src;
+ 1045: 
+ 1046: 	# Build alias -&gt; spec lookup for join resolution.
+ 1047: 	my %spec_by_alias;
+ 1048: 	for my $ds (@datasets) {
+ 1049: 		$spec_by_alias{ $ds-&gt;{alias} // '' } = $ds-&gt;{spec} // '';
+ 1050: 	}
+ 1051: 
+ 1052: 	for my $j (@{ $analysis-&gt;{joins} // [] }) {
+ 1053: 		my $right_spec = $spec_by_alias{ $j-&gt;{right} // '' } // '';
+ 1054: 		next unless length $right_spec;
+ 1055: 		my $left_key  = $j-&gt;{left_key}  // '';
+ 1056: 		my $right_key = $j-&gt;{right_key} // $left_key;
+ 1057: 		next unless length $left_key;
+ 1058: 
+ 1059: 		my ($right_src) = $self-&gt;_open_spec($right_spec);
+ 1060: 		next unless $right_src;
+ 1061: 
+ 1062: 		require Database::Join;
+ 1063: 		$src = Database::Join-&gt;new(
+ 1064: 			databases      =&gt; [$src, $right_src],
+ 1065: 			join_column    =&gt; $left_key,
+ 1066: 			backend        =&gt; 'auto',
+ 1067: 			max_array_rows =&gt; $max_rows,
+ 1068: 			($left_key ne $right_key ? (join_map =&gt; {1 =&gt; $right_key}) : ()),
+ 1069: 		);
+ 1070: 	}
+ 1071: 
+ 1072: 	my $records = eval { $src-&gt;selectall_arrayref };
+ 1073: 	return () if $@;
+ 1074: 	$records //= [];
+ 1075: 	my @columns = Database::BI::Controller::Dashboard::_get_columns($src, $records);
+ 1076: 
+ 1077: 	# Stack the canvas's combines under the rows, as /combine stacks its c=
+ 1078: 	# sources: a canvas saved from a stacked view (a folder of reports) must
+ 1079: 	# show every file, not the first.  Anything that is not a source spec is
+ 1080: 	# passed over, and _open_spec applies file_roots to each.
+ 1081: 	my @stack = grep { defined &amp;&amp; !ref &amp;&amp; /$CANVAS_COMBINE_RE/ } @{ $analysis-&gt;{combines} // [] };
+ 1082: 	if (@stack) {
+ 1083: 		my @sources = ([$records, \@columns, $left_spec]);
+ 1084: 		for my $cspec (@stack) {
+ 1085: 			my ($csrc, $clabel) = $self-&gt;_open_spec($cspec);
+ 1086: 			next unless $csrc;
+ 1087: 			my $crecs = eval { $csrc-&gt;fetch_all };
+ 1088: 			next unless ref $crecs eq 'ARRAY';
+ 1089: 			push @sources, [$crecs, [ Database::BI::Controller::Dashboard::_get_columns($csrc, $crecs) ], $clabel];
+ 1090: 		}
+ 1091: 		if (@sources &gt; 1) {
+ 1092: 			($records, my $new_cols) = Database::BI::Controller::Dashboard::_combine_tables(\@sources);
+ 1093: 			@columns = @$new_cols;
+ 1094: 			$src = undef;	# a union has no single source to aggregate in SQL
+ 1095: 		}
+ 1096: 	}
+ 1097: 
+ 1098: 	return ($src, $records, \@columns);
+ 1099: }
+ 1100: 
+ 1101: # _render_visual_html($self, \%vis, $records, \@columns, $src, $vis_id, $spec_key,
+ 1102: #                     $prefiltered, $cross_row)
+ 1103: #     -&gt; { html =&gt; Str, title =&gt; Str, head =&gt; Str } | { error =&gt; Str }
+ 1104: #
+ 1105: # Renders one canvas visual spec to an HTML snippet without touching
+ 1106: # $self-&gt;render(), with each of the card's inline scripts closed over a
+ 1107: # function of its own (see _scope_card_scripts).  The scoping is done here
+ 1108: # rather than by the callers because every card passes through here and every
+ 1109: # caller wants the same thing: a card's script and the page's are separate
+ 1110: # programs, whether the card is drawn on a canvas of its own kind or returned
+ 1111: # to a page that is about to insert it.
+ 1112: sub _render_visual_html :Protected ($self, $vis, $records, $columns, $src, $vis_id, $spec_key, $prefiltered, $cross_row = undef, $late_cf = undef) {
+ 1113: 	my $rendered = _render_visual_markup($self, 
+ 1114: 		$vis, $records, $columns, $src, $vis_id, $spec_key, $prefiltered, $cross_row, $late_cf,
+ 1115: 	);
+ 1116: 	return $rendered unless defined $rendered-&gt;{html};
+ 1117: 
+ 1118: 	$rendered-&gt;{html} = _scope_card_scripts($rendered-&gt;{html});
+ 1119: 	return $rendered;
+ 1120: }
+ 1121: 
+ 1122: # _render_visual_markup($self, \%vis, $records, \@columns, $src, $vis_id,
+ 1123: #                       $spec_key, $prefiltered, $cross_row)
+ 1124: #     -&gt; { html =&gt; Str, title =&gt; Str, head =&gt; Str } | { error =&gt; Str }
+ 1125: #
+ 1126: # The card itself, without the scope _render_visual_html puts around its
+ 1127: # scripts.  Applies any per-visual filters, then dispatches by
+ 1128: # kind to the appropriate renderer.  $vis_id gives a map's Leaflet element
+ 1129: # ids a page-unique suffix; $spec_key is the dataset whose older per-dataset
+ 1130: # geocode entry may still be read while the shared cache is migrated.
+ 1131: # $cross_row is the canvas's validated cs= plan, run here so that each card's
+ 1132: # window is over that card's own rows: see the note at the pass below.  A card
+ 1133: # that saved a plan of its own uses that one instead.  $late_cf holds the
+ 1134: # cross-filter specs on columns a plan writes (_canvas_cross_filter); a card
+ 1135: # whose plan does not write the column has nothing to filter by, and ignores it.
+ 1136: sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vis_id, $spec_key, $prefiltered, $cross_row = undef, $late_cf = undef) {
+ 1137: 	my $kind    = $vis-&gt;{kind}    // '';
+ 1138: 	return { html =&gt; _text_card_markup($vis), title =&gt; _text_card_title($vis) }
+ 1139: 		if $kind eq 'text';
+ 1140: 
+ 1141: 	# A stored card is not checked part by part (PUT and import keep a visual
+ 1142: 	# as sent), so a part of the wrong shape is read as absent here rather than
+ 1143: 	# dereferenced.
+ 1144: 	my $encode  = ref($vis-&gt;{encode})  eq 'HASH'  ? $vis-&gt;{encode}  : {};
+ 1145: 	my $options = ref($vis-&gt;{options}) eq 'HASH'  ? $vis-&gt;{options} : {};
+ 1146: 	my $filters = ref($vis-&gt;{filters}) eq 'ARRAY' ? [ Database::BI::Filter-&gt;parse_all(@{ $vis-&gt;{filters} }) ] : [];
+ 1147: 	my $title   = $vis-&gt;{title}   // '';
+ 1148: 
+ 1149: 	# Every chart on a canvas needs an element id of its own: HTML::D3 names the
+ 1150: 	# SVG after the chart kind by default, so two bar cards both write #bar_chart
+ 1151: 	# and the second card's script draws into the first.  The id carries the
+ 1152: 	# visual's index, which is stable across renders, so a saved canvas and a
+ 1153: 	# card appended in place agree; the chart pages render one chart and keep
+ 1154: 	# HTML::D3's default.
+ 1155: 	my $svg_id = 'vis-' . (defined($vis_id) ? $vis_id : 'chart');
+ 1156: 
+ 1157: 	# A card that carries a cross-row plan of its own (visual.cross_row) runs that
+ 1158: 	# plan instead of the page's: putting a running total on one card is not a
+ 1159: 	# request to put one on every card, and a card whose plan is empty has none
+ 1160: 	# at all rather than the page's.  Its plan is validated here rather than
+ 1161: 	# when it was saved, because the columns a saved canvas has are the columns
+ 1162: 	# its data file has today.  A card's own plan is its own fault, so a bad one
+ 1163: 	# is that card's error while the page's bad plan is the page's 400.
+ 1164: 	my $plan = $cross_row;
+ 1165: 	if (ref $vis-&gt;{cross_row} eq 'HASH') {
+ 1166: 		$plan = $self-&gt;_cross_row_specs_from($columns, $vis-&gt;{cross_row});
+ 1167: 		return { error =&gt; $plan-&gt;{error} }
+ 1168: 			if $plan &amp;&amp; $plan-&gt;{error};
+ 1169: 	}
+ 1170: 
+ 1171: 	# Apply per-visual filters on top of the base pipeline records.  One on a column
+ 1172: 	# this card's plan writes waits for the pass, as it does on a table page.
+ 1173: 	my %written = $plan
+ 1174: 		? (map({ $_-&gt;{as} =&gt; 1 } @{ $plan-&gt;{specs} }),
+ 1175: 			map({ $_-&gt;{name} =&gt; 1 } @{ $self-&gt;stash('_held_calc_fields') // [] }))
+ 1176: 		: ();
+ 1177: 	my $vis_recs = $records;
+ 1178: 	my @late_filters;
+ 1179: 	for my $f (@$filters) {
+ 1180: 		if ($written{ $f-&gt;column }) {
+ 1181: 			push @late_filters, $f;
+ 1182: 			next;
+ 1183: 		}
+ 1184: 		$vis_recs = $f-&gt;apply($vis_recs);
+ 1185: 	}
+ 1186: 
+ 1187: 	# Stage 6, per card.  A canvas names cs= once, but by the time the pass runs
+ 1188: 	# the card has already been narrowed by its own filters and by the page's
+ 1189: 	# cross-filter, so a running total is over the rows that card is drawn from:
+ 1190: 	# two cards showing different regions show different running totals.  The
+ 1191: 	# pass therefore cannot be hoisted above the card loop -- one shared pass
+ 1192: 	# would give every card the same numbers, and those are the numbers of
+ 1193: 	# neither card.  A fault is this card's error, not the page's: the plan was
+ 1194: 	# validated once, and only the arithmetic can still fail here.
+ 1195: 	if ($plan) {
+ 1196: 		# The pass writes its column onto the rows it is handed, and a card is
+ 1197: 		# handed the canvas's rows -- the same hashrefs every card draws from.  The
+ 1198: 		# numbers a pass produces are that card's, so it runs on copies: without
+ 1199: 		# them one card's running total is written into its neighbour's rows, and a
+ 1200: 		# card that asked for no plan at all reads a column it never asked for.
+ 1201: 		my $own = [ map { ref $_ eq 'HASH' ? { %$_ } : $_ } @$vis_recs ];
+ 1202: 		my ($crossed, $crossed_cols) = eval {
+ 1203: 			my ($r, $c) = $self-&gt;_apply_cross_row($own, $columns, $plan);
+ 1204: 			$self-&gt;_apply_held_calc_fields($r, $c, 1);
+ 1205: 		};
+ 1206: 		if (my $e = $@) {
+ 1207: 			$e =~ s/ at \S+ line \d+\.?\n?$//;
+ 1208: 			return { error =&gt; $e };
+ 1209: 		}
+ 1210: 		($vis_recs, $columns) = ($crossed, $crossed_cols);
+ 1211: 	}
+ 1212: 
+ 1213: 	my %col_set = map { $_ =&gt; 1 } @$columns;
+ 1214: 
+ 1215: 	$vis_recs = $_-&gt;apply($vis_recs)
+ 1216: 		for @late_filters, grep { $col_set{ $_-&gt;column } } Database::BI::Filter-&gt;parse_all(@{ $late_cf // [] });
+ 1217: 
+ 1218: 	# The aggregate function this card picked for itself, if any (encode.agg).
+ 1219: 	# It is read and checked here, before the dispatch, so a misspelt function
+ 1220: 	# is this card's error whatever kind it is, rather than a chart quietly
+ 1221: 	# drawn some other way; the kinds that aggregate then honour it below.  A
+ 1222: 	# percentile rides in the name (p90, p50), as it does in a pivot measure, so
+ 1223: 	# there is no second key to keep in step.
+ 1224: 	my $agg_fn = $encode-&gt;{agg};
+ 1225: 	if (defined $agg_fn &amp;&amp; !ref $agg_fn &amp;&amp; length $agg_fn) {
+ 1226: 		return { error =&gt; "Unknown aggregate function '$agg_fn'; expected one of: "
+ 1227: 			. join(' ', @MEASURE_FNS) . ', or p1 to p100 for a percentile' }
+ 1228: 			unless Database::BI::Controller::Dashboard::_measure_fn_ok($agg_fn);
+ 1229: 	} else {
+ 1230: 		$agg_fn = undef;
+ 1231: 	}
+ 1232: 
+ 1233: 	# A chart aggregates the rows it is given.  The SQL push path in
+ 1234: 	# _grouped_totals re-reads the source, which has none of the filters the
+ 1235: 	# caller already applied (a cross-filter, or this visual's own filters), so
+ 1236: 	# those rows have to be folded in Perl.  Passing no source is how the
+ 1237: 	# pipeline says so.
+ 1238: 	my $agg_src = (@$filters || $prefiltered) ? undef : $src;
+ 1239: 
+ 1240: 	require HTML::D3;
+ 1241: 
+ 1242: 	# ------------------------------------------------------------------ bar --
+ 1243: 	if ($kind eq 'bar') {
+ 1244: 		my $cat_col   = $encode-&gt;{cat}   // '';
+ 1245: 		my $val_col   = $encode-&gt;{value} // '';
+ 1246: 		return { error =&gt; 'Missing cat column for bar visual' } unless length $cat_col;
+ 1247: 		return { error =&gt; "Column not found: $cat_col" }        unless $col_set{$cat_col};
+ 1248: 		my $count_mode = ($val_col eq '__count__' || !length $val_col);
+ 1249: 		return { error =&gt; "Column not found: $val_col" }
+ 1250: 			unless $count_mode || $col_set{$val_col};
+ 1251: 
+ 1252: 		my $m = Database::BI::Controller::Dashboard::_visual_measure($agg_fn, $val_col);
+ 1253: 		return { error =&gt; $m-&gt;{error} } if $m-&gt;{error};
+ 1254: 
+ 1255: 		my $agg = $self-&gt;_grouped_totals(
+ 1256: 			{ source =&gt; $agg_src, records =&gt; $vis_recs },
+ 1257: 			{ by =&gt; [$cat_col], fn =&gt; $m-&gt;{fn},
+ 1258: 			  val =&gt; $m-&gt;{val}, as =&gt; 'value' },
+ 1259: 		);
+ 1260: 		return { error =&gt; 'No plottable data' } unless @$agg;
+ 1261: 
+ 1262: 		$title ||= "$m-&gt;{label} by $cat_col";
+ 1263: 		my @bars   = map { [Database::BI::Controller::Dashboard::_decode_cell($_-&gt;{$cat_col}), $_-&gt;{value}] } @$agg;
+ 1264: 		my $orient = Database::BI::Controller::Dashboard::_chart_orientation($options);
+ 1265: 		# The bar page caps its bars as max_bars and stores the cap as
+ 1266: 		# max_items; the seed has to carry it or a seeded canvas draws every
+ 1267: 		# category where the page drew the top few and Other.
+ 1268: 		my $max_bars = int($options-&gt;{max_items} // $options-&gt;{max_bars} // 0);
+ 1269: 		my $sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1270: 			-&gt;render_bar_chart_snippet(\@bars, {
+ 1271: 				orientation =&gt; $orient,
+ 1272: 				x_label     =&gt; $cat_col,
+ 1273: 				id          =&gt; $svg_id,
+ 1274: 				($max_bars &gt; 0 ? (max_bars =&gt; $max_bars) : ()),
+ 1275: 			});
+ 1276: 		my $html = $sn-&gt;{html};
+ 1277: 		utf8::decode($html) unless utf8::is_utf8($html);
+ 1278: 		return { html =&gt; $html, title =&gt; $title };
+ 1279: 	}
+ 1280: 
+ 1281: 	# ------------------------------------------------------------------ pie --
+ 1282: 	if ($kind eq 'pie') {
+ 1283: 		my $cat_col = $encode-&gt;{cat}   // '';
+ 1284: 		my $val_col = $encode-&gt;{value} // '';
+ 1285: 		return { error =&gt; 'Missing cat or val column for pie visual' }
+ 1286: 			unless length($cat_col) &amp;&amp; length($val_col);
+ 1287: 		return { error =&gt; "Column not found: $cat_col" } unless $col_set{$cat_col};
+ 1288: 		my $count_mode = ($val_col eq '__count__');
+ 1289: 		return { error =&gt; "Column not found: $val_col" }
+ 1290: 			unless $count_mode || $col_set{$val_col};
+ 1291: 
+ 1292: 		my $m = Database::BI::Controller::Dashboard::_visual_measure($agg_fn, $val_col);
+ 1293: 		return { error =&gt; $m-&gt;{error} } if $m-&gt;{error};
+ 1294: 
+ 1295: 		my $agg = $self-&gt;_grouped_totals(
+ 1296: 			{ source =&gt; $agg_src, records =&gt; $vis_recs },
+ 1297: 			{ by =&gt; [$cat_col], fn =&gt; $m-&gt;{fn},
+ 1298: 			  val =&gt; $m-&gt;{val}, as =&gt; 'value' },
+ 1299: 		);
+ 1300: 		return { error =&gt; 'No plottable data' } unless @$agg;
+ 1301: 
+ 1302: 		$title ||= "$m-&gt;{label} by $cat_col";
+ 1303: 		my @slices = map { [Database::BI::Controller::Dashboard::_decode_cell($_-&gt;{$cat_col}), $_-&gt;{value}] } @$agg;
+ 1304: 		my $scheme = Database::BI::Controller::Dashboard::_categorical_scheme($options-&gt;{scheme});
+ 1305: 		my $sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1306: 			-&gt;render_pie_chart_snippet(\@slices, {
+ 1307: 				donut        =&gt; $options-&gt;{donut} ? 1 : 0,
+ 1308: 				legend       =&gt; 1,
+ 1309: 				color_scheme =&gt; $scheme,
+ 1310: 				id           =&gt; $svg_id,
+ 1311: 			});
+ 1312: 		my $html = $sn-&gt;{html};
+ 1313: 		utf8::decode($html) unless utf8::is_utf8($html);
+ 1314: 		return { html =&gt; $html, title =&gt; $title };
+ 1315: 	}
+ 1316: 
+ 1317: 	# -------------------------------------------------------------- line/graph --
+ 1318: 	if ($kind eq 'line' || $kind eq 'graph') {
+ 1319: 		my $x_col = $encode-&gt;{x} // '';
+ 1320: 		my $y_col = $encode-&gt;{y} // '';
+ 1321: 		return { error =&gt; 'Missing x or y column for line visual' }
+ 1322: 			unless length($x_col) &amp;&amp; length($y_col);
+ 1323: 		return { error =&gt; "Column not found: $x_col" } unless $col_set{$x_col};
+ 1324: 		return { error =&gt; "Column not found: $y_col" } unless $col_set{$y_col};
+ 1325: 
+ 1326: 		# encode.series is what /graph's "Add to canvas" saves from series=: one
+ 1327: 		# line per value of that column, as on the page.  Without it every row
+ 1328: 		# is one line, which runs through all the groups' points in turn.
+ 1329: 		my $series_col = $encode-&gt;{series} // '';
+ 1330: 		$series_col = '' if ref $series_col;
+ 1331: 		return { error =&gt; "Column not found: $series_col" }
+ 1332: 			if length $series_col &amp;&amp; !$col_set{$series_col};
+ 1333: 
+ 1334: 		# A card whose spec names a measure plots one point per x value rather
+ 1335: 		# than one per row: the shape /graph?agg= draws, and the only shape that
+ 1336: 		# makes sense when the x axis is a bucket.  The fold writes its result
+ 1337: 		# back under the y column's own name, so the loop below is the same one
+ 1338: 		# an unaggregated card runs, and the groups arrive in label order, which
+ 1339: 		# for an ISO bucket is chronological order.  With a series the fold is
+ 1340: 		# per x value and series value, so each line has its own totals.
+ 1341: 		my $rows = $vis_recs;
+ 1342: 		my $m;
+ 1343: 		if (defined $agg_fn) {
+ 1344: 			$m = Database::BI::Controller::Dashboard::_visual_measure($agg_fn, $y_col);
+ 1345: 			return { error =&gt; $m-&gt;{error} } if $m-&gt;{error};
+ 1346: 			my $agg = $self-&gt;_grouped_totals(
+ 1347: 				{ source =&gt; undef, records =&gt; $vis_recs },
+ 1348: 				{ by  =&gt; [ $x_col, (length $series_col ? $series_col : ()) ],
+ 1349: 				  fn  =&gt; $m-&gt;{fn}, val =&gt; $m-&gt;{val}, as =&gt; 'value' },
+ 1350: 			);
+ 1351: 			$rows = [ map { { %$_, $y_col =&gt; $_-&gt;{value} } } @$agg ];
+ 1352: 		}
+ 1353: 
+ 1354: 		my $sn;
+ 1355: 		if (length $series_col) {
+ 1356: 			# The order /graph draws, so each line has the page's colour:
+ 1357: 			# aggregated, lines by name and points by label; unaggregated, lines
+ 1358: 			# as first met and each keeping its rows' order.
+ 1359: 			my (%points_of, @names);
+ 1360: 			for my $row (@$rows) {
+ 1361: 				my $xv   = $row-&gt;{$x_col}      // ''; next unless length $xv;
+ 1362: 				my $name = $row-&gt;{$series_col} // ''; next unless length $name;
+ 1363: 				my $yn   = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$y_col} // ''); next unless defined $yn;
+ 1364: 				$name = Database::BI::Controller::Dashboard::_decode_cell($name);
+ 1365: 				push @names, $name unless $points_of{$name};
+ 1366: 				push @{ $points_of{$name} }, { label =&gt; Database::BI::Controller::Dashboard::_decode_cell($xv), value =&gt; $yn };
+ 1367: 			}
+ 1368: 			return { error =&gt; 'No plottable data' } unless @names;
+ 1369: 			my @series_data = map {
+ 1370: 				my $points = $points_of{$_};
+ 1371: 				$points = [ sort { $a-&gt;{label} cmp $b-&gt;{label} } @$points ] if $m;
+ 1372: 				{ name =&gt; $_, data =&gt; $points };
+ 1373: 			} ($m ? sort @names : @names);
+ 1374: 
+ 1375: 			$title ||= $m ? "$m-&gt;{label} by $x_col and $series_col" : "$y_col vs $x_col by $series_col";
+ 1376: 			$sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1377: 				-&gt;render_multi_series_line_chart_snippet(\@series_data, { id =&gt; $svg_id });
+ 1378: 		} else {
+ 1379: 			my @pairs;
+ 1380: 			for my $row (@$rows) {
+ 1381: 				my $xv = $row-&gt;{$x_col} // ''; next unless length $xv;
+ 1382: 				my $yn = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$y_col} // ''); next unless defined $yn;
+ 1383: 				push @pairs, [Database::BI::Controller::Dashboard::_decode_cell($xv), $yn];
+ 1384: 			}
+ 1385: 			return { error =&gt; 'No plottable data' } unless @pairs;
+ 1386: 
+ 1387: 			$title ||= $m ? "$m-&gt;{label} by $x_col" : "$y_col vs $x_col";
+ 1388: 			$sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1389: 				-&gt;render_zoomable_line_chart_snippet(\@pairs, { id =&gt; $svg_id });
+ 1390: 		}
+ 1391: 		my $html = $sn-&gt;{html};
+ 1392: 		utf8::decode($html) unless utf8::is_utf8($html);
+ 1393: 		return { html =&gt; $html, title =&gt; $title };
+ 1394: 	}
+ 1395: 
+ 1396: 	# --------------------------------------------------------------- scatter --
+ 1397: 	if ($kind eq 'scatter') {
+ 1398: 		my $x_col = $encode-&gt;{x} // '';
+ 1399: 		my $y_col = $encode-&gt;{y} // '';
+ 1400: 		return { error =&gt; 'Missing x or y column for scatter visual' }
+ 1401: 			unless length($x_col) &amp;&amp; length($y_col);
+ 1402: 		return { error =&gt; "Column not found: $x_col" } unless $col_set{$x_col};
+ 1403: 		return { error =&gt; "Column not found: $y_col" } unless $col_set{$y_col};
+ 1404: 
+ 1405: 		# series and size are what /scatter's "Add to canvas" saves from series=
+ 1406: 		# and size=; scheme, min_r and max_r come with them in options.  A
+ 1407: 		# canvas stores a visual unchecked (PUT, PATCH, import), so the scheme
+ 1408: 		# goes through _categorical_scheme -- HTML::D3 writes it into the script
+ 1409: 		# -- and an unknown one draws the default colours, as on a pie card.
+ 1410: 		my $series_col = $encode-&gt;{series} // '';
+ 1411: 		my $size_col   = $encode-&gt;{size}   // '';
+ 1412: 		$series_col = '' if ref $series_col;
+ 1413: 		$size_col   = '' if ref $size_col;
+ 1414: 		return { error =&gt; "Column not found: $series_col" }
+ 1415: 			if length $series_col &amp;&amp; !$col_set{$series_col};
+ 1416: 		return { error =&gt; "Column not found: $size_col" }
+ 1417: 			if length $size_col &amp;&amp; !$col_set{$size_col};
+ 1418: 
+ 1419: 		my @points;
+ 1420: 		for my $row (@$vis_recs) {
+ 1421: 			my $xv = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$x_col} // ''); next unless defined $xv;
+ 1422: 			my $yv = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$y_col} // ''); next unless defined $yv;
+ 1423: 			my %meta;
+ 1424: 			$meta{series} = Database::BI::Controller::Dashboard::_decode_cell($row-&gt;{$series_col} // '') if length $series_col;
+ 1425: 			if (length $size_col) {
+ 1426: 				my $sv = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$size_col} // '');
+ 1427: 				$meta{size} = $sv if defined $sv;
+ 1428: 			}
+ 1429: 			push @points, [$xv, $yv, {}, (%meta ? \%meta : ())];
+ 1430: 		}
+ 1431: 		return { error =&gt; 'No plottable data' } unless @points;
+ 1432: 
+ 1433: 		$title ||= "$y_col vs $x_col";
+ 1434: 		my $sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1435: 			-&gt;render_scatter_chart_snippet(\@points, {
+ 1436: 				x_label =&gt; $x_col,
+ 1437: 				y_label =&gt; $y_col,
+ 1438: 				id      =&gt; $svg_id,
+ 1439: 				(length $series_col
+ 1440: 					? (colour_by_series =&gt; 1, series_col =&gt; $series_col,
+ 1441: 					   scheme =&gt; Database::BI::Controller::Dashboard::_categorical_scheme($options-&gt;{scheme}))
+ 1442: 					: ()),
+ 1443: 				(length $size_col
+ 1444: 					? (size_col =&gt; $size_col,
+ 1445: 					   radius_range =&gt; [ Database::BI::Controller::Dashboard::_scatter_radii($options-&gt;{min_r}, $options-&gt;{max_r}) ])
+ 1446: 					: ()),
+ 1447: 			});
+ 1448: 		my $html = $sn-&gt;{html};
+ 1449: 		utf8::decode($html) unless utf8::is_utf8($html);
+ 1450: 		return { html =&gt; $html, title =&gt; $title };
+ 1451: 	}
+ 1452: 
+ 1453: 	# -------------------------------------------------------------- heatmap --
+ 1454: 	if ($kind eq 'heatmap') {
+ 1455: 		my $x_col   = $encode-&gt;{x}     // '';
+ 1456: 		my $y_col   = $encode-&gt;{y}     // '';
+ 1457: 		my $val_col = $encode-&gt;{value} // '';
+ 1458: 		return { error =&gt; 'Missing x or y column for heatmap visual' }
+ 1459: 			unless length($x_col) &amp;&amp; length($y_col);
+ 1460: 		return { error =&gt; "Column not found: $x_col" } unless $col_set{$x_col};
+ 1461: 		return { error =&gt; "Column not found: $y_col" } unless $col_set{$y_col};
+ 1462: 		return { error =&gt; "Column not found: $val_col" }
+ 1463: 			if length($val_col) &amp;&amp; !$col_set{$val_col};
+ 1464: 
+ 1465: 		my ($x_labels, $y_labels) = Database::BI::Controller::Dashboard::_heatmap_axes($vis_recs, $x_col, $y_col);
+ 1466: 		my $m = Database::BI::Controller::Dashboard::_visual_measure($agg_fn, $val_col);
+ 1467: 		return { error =&gt; $m-&gt;{error} } if $m-&gt;{error};
+ 1468: 
+ 1469: 		my $agg = $self-&gt;_grouped_totals(
+ 1470: 			{ source =&gt; $agg_src, records =&gt; $vis_recs },
+ 1471: 			{ by  =&gt; [$x_col, $y_col],
+ 1472: 			  fn  =&gt; $m-&gt;{fn},
+ 1473: 			  val =&gt; $m-&gt;{val},
+ 1474: 			  as  =&gt; 'value' },
+ 1475: 		);
+ 1476: 		my $triples = Database::BI::Controller::Dashboard::_heatmap_triples($agg, $x_col, $y_col, $x_labels, $y_labels);
+ 1477: 		return { error =&gt; 'No plottable data' } unless @{$triples};
+ 1478: 
+ 1479: 		$title ||= "$m-&gt;{label} by $x_col and $y_col";
+ 1480: 		my $scheme = Database::BI::Controller::Dashboard::_sequential_scheme($options-&gt;{scheme});
+ 1481: 		my $sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1482: 			-&gt;render_heatmap_snippet($triples, {
+ 1483: 				x_label      =&gt; $x_col,
+ 1484: 				y_label      =&gt; $y_col,
+ 1485: 				val_label    =&gt; $m-&gt;{label},
+ 1486: 				color_scheme =&gt; $scheme,
+ 1487: 				show_values  =&gt; ($options-&gt;{show_values} ? 1 : 0),
+ 1488: 				id           =&gt; $svg_id,
+ 1489: 			});
+ 1490: 		my $html = $sn-&gt;{html};
+ 1491: 		utf8::decode($html) unless utf8::is_utf8($html);
+ 1492: 		return { html =&gt; $html, title =&gt; $title };
+ 1493: 	}
+ 1494: 
+ 1495: 	# --------------------------------------------------------------- stacked --
+ 1496: 	if ($kind eq 'stacked') {
+ 1497: 		my $cat_col = $encode-&gt;{cat}    // '';
+ 1498: 		my $seg_col = $encode-&gt;{series} // '';
+ 1499: 		my $val_col = $encode-&gt;{value}  // '';
+ 1500: 		return { error =&gt; 'Missing cat or series column for stacked visual' }
+ 1501: 			unless length($cat_col) &amp;&amp; length($seg_col);
+ 1502: 		return { error =&gt; "Column not found: $cat_col" } unless $col_set{$cat_col};
+ 1503: 		return { error =&gt; "Column not found: $seg_col" } unless $col_set{$seg_col};
+ 1504: 		my $count_mode = (!length $val_col || $val_col eq '__count__');
+ 1505: 		return { error =&gt; "Column not found: $val_col" }
+ 1506: 			unless $count_mode || $col_set{$val_col};
+ 1507: 
+ 1508: 		my $m = Database::BI::Controller::Dashboard::_visual_measure($agg_fn, $val_col);
+ 1509: 		return { error =&gt; $m-&gt;{error} } if $m-&gt;{error};
+ 1510: 
+ 1511: 		my $agg = $self-&gt;_grouped_totals(
+ 1512: 			{ source =&gt; $agg_src, records =&gt; $vis_recs },
+ 1513: 			{ by  =&gt; [$cat_col, $seg_col],
+ 1514: 			  fn  =&gt; $m-&gt;{fn},
+ 1515: 			  val =&gt; $m-&gt;{val},
+ 1516: 			  as  =&gt; 'value' },
+ 1517: 		);
+ 1518: 		my @data = map {
+ 1519: 			my ($c, $s) = ($_-&gt;{$cat_col}//'', $_-&gt;{$seg_col}//'');
+ 1520: 			(length $c &amp;&amp; length $s)
+ 1521: 				? { cat =&gt; $c, seg =&gt; $s, val =&gt; $_-&gt;{value} }
+ 1522: 				: ()
+ 1523: 		} @$agg;
+ 1524: 		return { error =&gt; 'No plottable data' } unless @data;
+ 1525: 
+ 1526: 		$title ||= "$m-&gt;{label} by $cat_col and $seg_col";
+ 1527: 		my $scheme = Database::BI::Controller::Dashboard::_categorical_scheme($options-&gt;{scheme});
+ 1528: 		my $orient = (Database::BI::Controller::Dashboard::_chart_orientation($options) eq 'horizontal') ? 'h' : 'v';
+ 1529: 		my $sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1530: 			-&gt;render_stacked_bar_snippet(\@data, {
+ 1531: 				scheme  =&gt; $scheme,
+ 1532: 				x_label =&gt; $cat_col,
+ 1533: 				orient  =&gt; $orient,
+ 1534: 				id      =&gt; $svg_id,
+ 1535: 			});
+ 1536: 		my $html = $sn-&gt;{html};
+ 1537: 		utf8::decode($html) unless utf8::is_utf8($html);
+ 1538: 		return { html =&gt; $html, title =&gt; $title };
+ 1539: 	}
+ 1540: 
+ 1541: 	# ---------------------------------------------------------------- combo --
+ 1542: 	if ($kind eq 'combo') {
+ 1543: 		my $x_col    = $encode-&gt;{cat}      // $encode-&gt;{x}    // '';
+ 1544: 		my $bar_col  = $encode-&gt;{bar_val}  // $encode-&gt;{bar}  // '';
+ 1545: 		my $line_col = $encode-&gt;{line_val} // $encode-&gt;{line} // '';
+ 1546: 		return { error =&gt; 'Missing cat, bar_val, or line_val for combo visual' }
+ 1547: 			unless length($x_col) &amp;&amp; length($bar_col) &amp;&amp; length($line_col);
+ 1548: 		return { error =&gt; "Column not found: $x_col"    } unless $col_set{$x_col};
+ 1549: 		return { error =&gt; "Column not found: $bar_col"  } unless $col_set{$bar_col};
+ 1550: 		return { error =&gt; "Column not found: $line_col" } unless $col_set{$line_col};
+ 1551: 
+ 1552: 		# One card, one function: a combo aggregates both its series the same
+ 1553: 		# way, so the two cannot be read against different arithmetic by
+ 1554: 		# accident.
+ 1555: 		my $bar_m  = Database::BI::Controller::Dashboard::_visual_measure($agg_fn, $bar_col);
+ 1556: 		my $line_m = Database::BI::Controller::Dashboard::_visual_measure($agg_fn, $line_col);
+ 1557: 		return { error =&gt; $bar_m-&gt;{error}  } if $bar_m-&gt;{error};
+ 1558: 		return { error =&gt; $line_m-&gt;{error} } if $line_m-&gt;{error};
+ 1559: 
+ 1560: 		my $bar_rows = $self-&gt;_grouped_totals(
+ 1561: 			{ source =&gt; $agg_src, records =&gt; $vis_recs },
+ 1562: 			{ by =&gt; [$x_col], fn =&gt; $bar_m-&gt;{fn}, val =&gt; $bar_m-&gt;{val},  as =&gt; 'bar_val' },
+ 1563: 		);
+ 1564: 		my $line_rows = $self-&gt;_grouped_totals(
+ 1565: 			{ source =&gt; $agg_src, records =&gt; $vis_recs },
+ 1566: 			{ by =&gt; [$x_col], fn =&gt; $line_m-&gt;{fn}, val =&gt; $line_m-&gt;{val}, as =&gt; 'line_val' },
+ 1567: 		);
+<span class="dup-line"> 1568: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>		my (%bar_map, %line_map, @x_order, %x_seen);</span><span class="dup-line"> 1569: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>		for my $r (@$bar_rows) {</span><span class="dup-line"> 1570: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>			my $xv = Database::BI::Controller::Dashboard::_decode_cell($r-&gt;{$x_col} // ''); next unless length $xv;</span><span class="dup-line"> 1571: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>			push @x_order, $xv unless $x_seen{$xv}++;</span><span class="dup-line"> 1572: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>			$bar_map{$xv} = $r-&gt;{bar_val};</span><span class="dup-line"> 1573: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>		}</span><span class="dup-line"> 1574: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>		for my $r (@$line_rows) {</span><span class="dup-line"> 1575: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>			my $xv = Database::BI::Controller::Dashboard::_decode_cell($r-&gt;{$x_col} // ''); next unless length $xv;</span><span class="dup-line"> 1576: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>			push @x_order, $xv unless $x_seen{$xv}++;</span><span class="dup-line"> 1577: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>			$line_map{$xv} = $r-&gt;{line_val};</span><span class="dup-line"> 1578: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>		}</span><span class="dup-line"> 1579: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a>		return { error =&gt; 'No plottable data' } unless @x_order;</span><span class="dup-line"> 1580: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 1744" target="_blank">&#9670;</a></span> 1581: 		my @data = map { { x =&gt; $_, bar_val =&gt; $bar_map{$_}, line_val =&gt; $line_map{$_} } }
+ 1582: 		           @x_order;
+ 1583: 		# Sum keeps the columns in the title because that is what the card has
+ 1584: 		# always said; count needs no column, so it reads as the tally it is.
+ 1585: 		$title ||= ($bar_m-&gt;{fn} eq 'sum')
+ 1586: 			? "$bar_col and $line_col by $x_col"
+ 1587: 			: ($bar_m-&gt;{fn} eq 'count')
+ 1588: 				? "Count by $x_col"
+ 1589: 				: "$bar_m-&gt;{fn} of $bar_col and $line_col by $x_col";
+ 1590: 		my $sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1591: 			-&gt;render_combo_snippet(\@data, {
+ 1592: 				bar_label  =&gt; $bar_col,
+ 1593: 				line_label =&gt; $line_col,
+ 1594: 				id         =&gt; $svg_id,
+ 1595: 				# What /combo saves from scheme=, checked again: a canvas stores it
+ 1596: 				# unchecked.
+ 1597: 				(Database::BI::Controller::Dashboard::_optional_scheme($options-&gt;{scheme}) ? (scheme =&gt; $options-&gt;{scheme}) : ()),
+ 1598: 			});
+ 1599: 		my $html = $sn-&gt;{html};
+ 1600: 		utf8::decode($html) unless utf8::is_utf8($html);
+ 1601: 		return { html =&gt; $html, title =&gt; $title };
+ 1602: 	}
+ 1603: 
+ 1604: 	# --------------------------------------------------------------- treemap --
+ 1605: 	if ($kind eq 'treemap') {
+ 1606: 		my $cat_col = $encode-&gt;{group} // $encode-&gt;{cat}   // '';
+ 1607: 		my $val_col = $encode-&gt;{size}  // $encode-&gt;{value} // '';
+ 1608: 		return { error =&gt; 'Missing group column for treemap visual' } unless length $cat_col;
+ 1609: 		return { error =&gt; "Column not found: $cat_col" } unless $col_set{$cat_col};
+ 1610: 		my $count_mode = (!length $val_col || $val_col eq '__count__');
+ 1611: 		return { error =&gt; "Column not found: $val_col" }
+ 1612: 			unless $count_mode || $col_set{$val_col};
+ 1613: 
+ 1614: 		my $m = Database::BI::Controller::Dashboard::_visual_measure($agg_fn, $val_col);
+ 1615: 		return { error =&gt; $m-&gt;{error} } if $m-&gt;{error};
+ 1616: 
+ 1617: 		# encode.color and options.color_agg / color_scheme are what /treemap
+ 1618: 		# saves from color=, color_agg= and color_scheme=.  The function is
+ 1619: 		# checked by _tile_colour_measure, as the page's is; the scheme falls back as the
+ 1620: 		# heatmap's does, since HTML::D3 refuses a name it does not know.
+ 1621: 		my $color_col = $encode-&gt;{color} // '';
+ 1622: 		$color_col = '' if ref $color_col;
+ 1623: 		my $color_m;
+ 1624: 		if (length $color_col) {
+ 1625: 			return { error =&gt; "Column not found: $color_col" } unless $col_set{$color_col};
+ 1626: 			$color_m = Database::BI::Controller::Charts::_tile_colour_measure($self, $options-&gt;{color_agg}, $color_col);
+ 1627: 			return { error =&gt; $color_m-&gt;{error} } if $color_m-&gt;{error};
+ 1628: 		}
+ 1629: 
+ 1630: 		my $agg = $self-&gt;_grouped_totals(
+ 1631: 			{ source =&gt; $agg_src, records =&gt; $vis_recs },
+ 1632: 			{ by  =&gt; [$cat_col],
+ 1633: 			  fn  =&gt; $m-&gt;{fn},
+ 1634: 			  val =&gt; $m-&gt;{val},
+ 1635: 			  as  =&gt; 'value' },
+ 1636: 		);
+ 1637: 		return { error =&gt; 'No plottable data' } unless @$agg;
+ 1638: 		my $colour_of = $color_m
+ 1639: 			? Database::BI::Controller::Charts::_tile_colours($self, $agg_src, $vis_recs, $cat_col, $color_m)
+ 1640: 			: {};
+ 1641: 
+ 1642: 		$title ||= "$m-&gt;{label} by $cat_col" . ($color_m ? " coloured by $color_m-&gt;{label}" : q{});
+ 1643: 		my $scheme = Database::BI::Controller::Dashboard::_categorical_scheme($options-&gt;{scheme});
+ 1644: 		# The snippet takes one row per tile as { path, value }, the shape the
+ 1645: 		# treemap page builds; a [label, value] pair is not a path and croaks.
+ 1646: 		my @tiles = map {
+ 1647: 			my $cv = $colour_of-&gt;{ $_-&gt;{$cat_col} // '' };
+ 1648: 			+{ path =&gt; 'Root/' . Database::BI::Controller::Dashboard::_decode_cell($_-&gt;{$cat_col}), value =&gt; $_-&gt;{value},
+ 1649: 			   (defined $cv ? (color_value =&gt; $cv) : ()) }
+ 1650: 		} @$agg;
+ 1651: 		my $sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1652: 			-&gt;render_treemap_snippet(\@tiles, {
+ 1653: 				scheme =&gt; $scheme,
+ 1654: 				id     =&gt; $svg_id,
+ 1655: 				($color_m
+ 1656: 					? (color_scheme =&gt; Database::BI::Controller::Dashboard::_sequential_scheme($options-&gt;{color_scheme}),
+ 1657: 					   color_label  =&gt; $color_m-&gt;{label})
+ 1658: 					: ()),
+ 1659: 			});
+ 1660: 		my $html = $sn-&gt;{html};
+ 1661: 		utf8::decode($html) unless utf8::is_utf8($html);
+ 1662: 		return { html =&gt; $html, title =&gt; $title };
+ 1663: 	}
+ 1664: 
+ 1665: 	# ------------------------------------------------------------ histogram --
+ 1666: 	if ($kind eq 'histogram') {
+ 1667: 		my $col = $encode-&gt;{value} // $encode-&gt;{col} // '';
+ 1668: 		return { error =&gt; 'Missing col for histogram visual' } unless length $col;
+ 1669: 		return { error =&gt; "Column not found: $col" }           unless $col_set{$col};
+ 1670: 
+ 1671: 		my @values;
+ 1672: 		for my $row (@$vis_recs) {
+ 1673: 			my $v = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$col} // '');
+ 1674: 			push @values, $v if defined $v;
+ 1675: 		}
+ 1676: 		return { error =&gt; 'No plottable data' } unless @values;
+ 1677: 
+ 1678: 		my $bins = Database::BI::Controller::Dashboard::_whole_number($options-&gt;{bins}) // 10;
+ 1679: 		$bins = 1   if $bins &lt; 1;
+ 1680: 		$bins = $MAX_HISTOGRAM_BINS if $bins &gt; $MAX_HISTOGRAM_BINS;
+<span class="dup-line"> 1681: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>		my $min_v = min(@values);</span><span class="dup-line"> 1682: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>		my $max_v = max(@values);</span><span class="dup-line"> 1683: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>		my @bin_data;</span><span class="dup-line"> 1684: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>		if ($min_v == $max_v) {</span><span class="dup-line"> 1685: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			push @bin_data, { label =&gt; "$min_v", count =&gt; scalar @values,</span><span class="dup-line"> 1686: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			                  lo =&gt; $min_v, hi =&gt; $min_v };</span><span class="dup-line"> 1687: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>		} else {</span><span class="dup-line"> 1688: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			my $raw_w = ($max_v - $min_v) / $bins;</span><span class="dup-line"> 1689: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			my $width = sprintf('%.10g', $raw_w) + 0;</span><span class="dup-line"> 1690: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			$width = $raw_w if $width &lt;= 0;</span><span class="dup-line"> 1691: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			my $fmt = ($width == int($width)) ? '%d' : '%g';</span><span class="dup-line"> 1692: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			my (@bin_counts, @bin_los);</span><span class="dup-line"> 1693: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			for my $i (0 .. $bins - 1) {</span><span class="dup-line"> 1694: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>				push @bin_los,    $min_v + $i * $width;</span><span class="dup-line"> 1695: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>				push @bin_counts, 0;</span><span class="dup-line"> 1696: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			}</span><span class="dup-line"> 1697: <a href="Charts.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Charts.pm line 2039" target="_blank">&#9670;</a>			for my $v (@values) {</span> 1698: 				my $idx = POSIX::floor(sprintf('%.10g', ($v - $min_v) / $width) + 0);
+ 1699: 				$idx = $bins - 1 if $idx &gt;= $bins;
+ 1700: 				$idx = 0         if $idx &lt; 0;
+ 1701: 				$bin_counts[$idx]++;
+ 1702: 			}
+ 1703: 			for my $i (0 .. $bins - 1) {
+ 1704: 				next unless $bin_counts[$i];
+ 1705: 				my $lo  = $bin_los[$i];
+ 1706: 				my $hi  = $lo + $width;
+ 1707: 				push @bin_data, {
+ 1708: 					label =&gt; sprintf("[${fmt},${fmt})", $lo, $hi),
+ 1709: 					count =&gt; $bin_counts[$i],
+ 1710: 					lo    =&gt; $lo,
+ 1711: 					hi    =&gt; $hi,
+ 1712: 				};
+ 1713: 			}
+ 1714: 		}
+ 1715: 
+ 1716: 		$title ||= "Distribution of $col";
+ 1717: 		my $sn = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 480, height =&gt; 320, responsive =&gt; 1)
+ 1718: 			-&gt;render_histogram_snippet(\@bin_data, {
+ 1719: 				binned  =&gt; 1,
+ 1720: 				x_label =&gt; $col,
+ 1721: 				id      =&gt; $svg_id,
+ 1722: 				# What /histogram saves from scheme=.  Stored unchecked, so it
+ 1723: 				# goes through the same check as the page's.
+ 1724: 				(Database::BI::Controller::Dashboard::_optional_scheme($options-&gt;{scheme}) ? (scheme =&gt; $options-&gt;{scheme}) : ()),
+ 1725: 			});
+ 1726: 		my $html = $sn-&gt;{html};
+ 1727: 		utf8::decode($html) unless utf8::is_utf8($html);
+ 1728: 		return { html =&gt; $html, title =&gt; $title };
+ 1729: 	}
+ 1730: 
+ 1731: 	# ------------------------------------------------------------------- map --
+ 1732: 	if ($kind eq 'map') {
+ 1733: 		my $map = Database::BI::Controller::Geo::_map_data($self, 
+ 1734: 			$vis_recs, $columns, $encode, $options, $spec_key, $vis_id,
+ 1735: 		);
+ 1736: 		return { error =&gt; $map-&gt;{error} } if $map-&gt;{error};
+ 1737: 
+ 1738: 		my $html = '';
+ 1739: 		if ($map-&gt;{map_body}) {
+ 1740: 			$html .= '&lt;div class="canvas-map-wrap"&gt;' . $map-&gt;{map_body} . '&lt;/div&gt;';
+ 1741: 		}
+ 1742: 		if ($map-&gt;{marker_count}) {
+ 1743: 			$html .= '&lt;p class="map-summary"&gt;Plotting '
+ 1744: 				. $map-&gt;{marker_count} . ' marker' . ($map-&gt;{marker_count} == 1 ? '' : 's')
+ 1745: 				. ' for ' . $map-&gt;{row_count} . ' of ' . $map-&gt;{source_rows}
+ 1746: 				. ' row' . ($map-&gt;{source_rows} == 1 ? '' : 's') . '.&lt;/p&gt;';
+ 1747: 		}
+ 1748: 		if (@{ $map-&gt;{messages} }) {
+ 1749: 			$html .= '&lt;div class="map-notes" role="status"&gt;&lt;ul&gt;'
+ 1750: 				. join('', map {
+ 1751: 					'&lt;li class="map-note" data-key="' . xml_escape($_-&gt;{key} // '') . '"&gt;'
+ 1752: 					. xml_escape($_-&gt;{text} // '') . '&lt;/li&gt;'
+ 1753: 				} @{ $map-&gt;{messages} })
+ 1754: 				. '&lt;/ul&gt;&lt;/div&gt;';
+ 1755: 		}
+ 1756: 
+ 1757: 		return {
+ 1758: 			html  =&gt; $html,
+ 1759: 			title =&gt; $title || $map-&gt;{title},
+ 1760: 			head  =&gt; ($map-&gt;{map_head} // ''),
+ 1761: 		};
+ 1762: 	}
+ 1763: 
+ 1764: 	# ------------------------------------------------------------ word cloud --
+ 1765: 	# A card that draws the words of a text column, the way GET /wordcloud does,
+ 1766: 	# from the same counted and ranked words (see _wordcloud_counts).  It is the
+ 1767: 	# one kind with no value column and no measure: the size of a word is how
+ 1768: 	# many of the card's own rows contain it, so a card the reader has filtered
+ 1769: 	# shows the words of those rows.
+ 1770: 	if ($kind eq 'wordcloud') {
+ 1771: 		my $col = $encode-&gt;{col} // '';
+ 1772: 		return { error =&gt; 'Missing col for word cloud visual' } unless length $col;
+ 1773: 		return { error =&gt; "Column not found: $col" } unless $col_set{$col};
+ 1774: 
+ 1775: 		my $topn   = Database::BI::Controller::Charts::_wordcloud_option($options-&gt;{topn},   50, 1, 500);
+ 1776: 		my $minlen = Database::BI::Controller::Charts::_wordcloud_option($options-&gt;{minlen},  3, 1, 64);
+ 1777: 
+ 1778: 		my $cloud = Database::BI::Controller::Charts::_wordcloud_counts(
+ 1779: 			$vis_recs, $col, $topn, $minlen, $options-&gt;{stop},
+ 1780: 		);
+ 1781: 		my @tags = @{ $cloud-&gt;{words} };
+ 1782: 
+ 1783: 		$title ||= "Words in $col";
+ 1784: 		my $summary = $cloud-&gt;{distinct}
+ 1785: 			? scalar(@tags) . ' of ' . $cloud-&gt;{distinct} . ' different word'
+ 1786: 				. ($cloud-&gt;{distinct} == 1 ? '' : 's')
+ 1787: 				. ' &amp;middot; ' . $cloud-&gt;{total} . ' word'
+ 1788: 				. ($cloud-&gt;{total} == 1 ? '' : 's')
+ 1789: 				. ' in ' . $cloud-&gt;{rows} . ' row'
+ 1790: 				. ($cloud-&gt;{rows} == 1 ? '' : 's')
+ 1791: 			: '';
+ 1792: 
+ 1793: 		if (!@tags) {
+ 1794: 			return {
+ 1795: 				html  =&gt; '&lt;div class="wordcloud-card"&gt;&lt;p class="wordcloud-empty"&gt;'
+ 1796: 					. 'No words: no row in this view has text in '
+ 1797: 					. xml_escape($col) . ' at least ' . $minlen
+ 1798: 					. ' characters long.&lt;/p&gt;&lt;/div&gt;',
+ 1799: 				title =&gt; $title,
+ 1800: 			};
+ 1801: 		}
+ 1802: 
+ 1803: 		# HTML::TagCloud ranks the words and works out each one's level; the size
+ 1804: 		# it would give that level is 12px plus the level.  The size is written on
+ 1805: 		# the word here instead of using the module's style sheet, because that
+ 1806: 		# sheet scopes itself through #htmltagcloud -- an id only one element on a
+ 1807: 		# page may carry, and a canvas may hold two word-cloud cards.  The level,
+ 1808: 		# the part that is actually arithmetic, stays the module's.  The module is
+ 1809: 		# handed the word as it is and the escaping happens on the way out, because
+ 1810: 		# the same word is both what the reader reads and, unescaped, the filter a
+ 1811: 		# click on it asks for.
+ 1812: 		require HTML::TagCloud;
+ 1813: 		my $ranked = HTML::TagCloud-&gt;new(levels =&gt; 18);
+ 1814: 		$ranked-&gt;add_static($_-&gt;{word}, $_-&gt;{count}) for @tags;
+ 1815: 
+ 1816: 		# A word is a control, not a label.  Clicking one cross-filters the canvas
+ 1817: 		# the way a chart mark does -- ?cf=...&amp;cv=&lt;card&gt;, so every other card is
+ 1818: 		# narrowed and this one stays drawn in full -- but with C&lt;contains&gt; rather
+ 1819: 		# than C&lt;eq&gt;: a word is a token inside a cell, not the cell's whole value,
+ 1820: 		# so no row equals it.  The href carries the whole URL the click asks for,
+ 1821: 		# so a word filters even before the page's script runs; the script takes
+ 1822: 		# the click over only to keep the rest of the query string (a bound
+ 1823: 		# parameter, a drill path) and to record the undo step, as it does for a
+ 1824: 		# mark.  A card drawn with no index -- by anything that is not a canvas
+ 1825: 		# render -- names no source, so the filter applies to every card.
+ 1826: 		my $cv = (defined $vis_id &amp;&amp; $vis_id =~ /\A\d+\z/) ? "&amp;cv=$vis_id" : '';
+ 1827: 		my $spans = join(' ', map {
+ 1828: 			my $word  = $_-&gt;{name};
+ 1829: 			my $label = xml_escape("Filter by $col: $word");
+ 1830: 			# aria-describedby names the canvas's cross-filter help, which covers
+ 1831: 			# a word as well as a chart mark: the label says which word this is,
+ 1832: 			# the help says what pressing Enter on it does.
+ 1833: 			'&lt;a class="wordcloud-word" href="?cf='
+ 1834: 				. Database::BI::Controller::Charts::_percent_encode("$col:contains:$word") . $cv . '"'
+ 1835: 				. ' data-cf-value="' . xml_escape($word) . '"'
+ 1836: 				. ' style="font-size:' . (12 + $_-&gt;{level}) . 'px"'
+ 1837: 				. ' aria-label="' . $label . '" title="' . $label . '"'
+ 1838: 				. ' aria-describedby="cf-help"&gt;'
+ 1839: 				. xml_escape($word) . '&lt;/a&gt;'
+ 1840: 		} $ranked-&gt;tags(scalar @tags));
+ 1841: 
+ 1842: 		return {
+ 1843: 			html  =&gt; '&lt;div class="wordcloud-card" data-col="' . xml_escape($col) . '"&gt;'
+ 1844: 				. '&lt;p class="wordcloud-cloud"&gt;' . $spans . '&lt;/p&gt;'
+ 1845: 				. '&lt;p class="wordcloud-summary"&gt;' . $summary . '&lt;/p&gt;&lt;/div&gt;',
+ 1846: 			title =&gt; $title,
+ 1847: 		};
+ 1848: 	}
+ 1849: 
+ 1850: 	# ----------------------------------------------------------------- table --
+ 1851: 	if ($kind eq 'table') {
+ 1852: 		return { error =&gt; 'No data to display' } unless @$vis_recs;
+ 1853: 		my @cols = @$columns;
+ 1854: 		if (ref $encode-&gt;{columns} eq 'ARRAY' &amp;&amp; @{ $encode-&gt;{columns} }) {
+ 1855: 			# A table names the columns it shows, and it is the one kind that
+ 1856: 			# could name a column nothing produces: the heading printed and
+ 1857: 			# every cell under it was empty, which reads as missing data rather
+ 1858: 			# than as a card drawn against a column that is not there.  Whether
+ 1859: 			# a plan produces a name is not something a reader can see from the
+ 1860: 			# card, so the name is refused here as the charts below refuse it.
+ 1861: 			for my $c (@{ $encode-&gt;{columns} }) {
+ 1862: 				next if ref $c || !length $c;
+ 1863: 				return { error =&gt; "Column not found: $c" } unless $col_set{$c};
+ 1864: 			}
+ 1865: 			@cols = @{ $encode-&gt;{columns} };
+ 1866: 		}
+ 1867: 
+ 1868: 		$title ||= 'Table';
+ 1869: 		my $max_rows_t = int($options-&gt;{rows} // 50);
+ 1870: 		$max_rows_t = 200 if $max_rows_t &gt; 200;
+ 1871: 		$max_rows_t = 1   if $max_rows_t &lt; 1;
+ 1872: 
+ 1873: 		my $html = '&lt;div class="visual-table-wrap"&gt;&lt;table class="data-table"&gt;'
+ 1874: 		         . '&lt;thead&gt;&lt;tr&gt;';
+ 1875: 		for my $c (@cols) {
+ 1876: 			(my $ch = $c) =~ s/&amp;/&amp;amp;/g; $ch =~ s/&lt;/&amp;lt;/g; $ch =~ s/&gt;/&amp;gt;/g;
+ 1877: 			$html .= "&lt;th&gt;$ch&lt;/th&gt;";
+ 1878: 		}
+ 1879: 		$html .= '&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;';
+ 1880: 		my $count = 0;
+ 1881: 		for my $row (@$vis_recs) {
+ 1882: 			last if $count++ &gt;= $max_rows_t;
+ 1883: 			$html .= '&lt;tr&gt;';
+ 1884: 			for my $c (@cols) {
+ 1885: 				my $v = $row-&gt;{$c} // '';
+ 1886: 				$v =~ s/&amp;/&amp;amp;/g; $v =~ s/&lt;/&amp;lt;/g; $v =~ s/&gt;/&amp;gt;/g;
+ 1887: 				$html .= "&lt;td&gt;$v&lt;/td&gt;";
+ 1888: 			}
+ 1889: 			$html .= '&lt;/tr&gt;';
+ 1890: 		}
+ 1891: 		$html .= '&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;';
+ 1892: 		return { html =&gt; $html, title =&gt; $title };
+ 1893: 	}
+ 1894: 
+ 1895: 	return { error =&gt; "Unknown visual kind: $kind" };
+ 1896: }
+ 1897: 
+ 1898: # _vis_cf_col(\%vis) -&gt; $col_name | undef
+ 1899: #
+ 1900: # Returns the primary categorical dimension of a visual -- the column that
+ 1901: # makes sense to cross-filter on when the user clicks a mark.
+ 1902: # Priority: cat &gt; group &gt; x &gt; col (histogram).  Series/size/val are measures,
+ 1903: # not dimensions, so they are intentionally excluded.
+ 1904: sub _vis_cf_col {
+ 1905: 	my ($vis) = @_;
+ 1906: 	my $enc = $vis-&gt;{encode} // {};
+ 1907: 	for my $key (qw(cat group x col)) {
+ 1908: 		return $enc-&gt;{$key} if length($enc-&gt;{$key} // '');
+ 1909: 	}
+ 1910: 	return undef;
+ 1911: }
+ 1912: 
+ 1913: # GET /a/:id  -- render a saved canvas
+ 1914: #
+ 1915: # redirects to the reconstructed data-view URL when the
+ 1916: # canvas has no visuals array.
+ 1917: # renders N visuals in a CSS grid when visuals are present.
+ 1918: # _bound_canvas_params($self, $a, $lookup) -&gt; (\%bound, \@errors)
+ 1919: #
+ 1920: # Resolve the canvas's declared parameters against URL values.  $lookup takes a
+ 1921: # parameter name ("p.&lt;name&gt;") and returns the raw string from the request or
+ 1922: # undef; the default is used when it returns undef.  Numbers are coerced and
+ 1923: # range-checked, and an error is reported rather than a value bound, so the
+ 1924: # canvas page and a card appended to it draw the same parameter values.
+ 1925: sub _bound_canvas_params :Protected ($self, $a, $lookup) {
+ 1926: 	my %param_defs = %{ $a-&gt;{params} // {} };
+ 1927: 	my (%bound_params, @errors);
+ 1928: 
+ 1929: 	for my $pname (sort keys %param_defs) {
+ 1930: 		my $def     = ref $param_defs{$pname} eq 'HASH' ? $param_defs{$pname} : {};
+ 1931: 		my $type    = $def-&gt;{type}    // 'string';
+ 1932: 		my $default = $def-&gt;{default} // '';
+ 1933: 		my $raw     = $lookup-&gt;("p.$pname");
+ 1934: 		my $val     = defined $raw ? $raw : $default;
+ 1935: 
+ 1936: 		if ($type eq 'number') {
+ 1937: 			require Scalar::Util;
+ 1938: 			# looks_like_number accepts these, and every comparison with NaN is
+ 1939: 			# false, so it would walk straight past min and max below.
+ 1940: 			unless (Scalar::Util::looks_like_number($val) &amp;&amp; $val !~ /\A\s*[-+]?(?:nan|inf)/i) {
+ 1941: 				push @errors, sprintf(Database::BI::Controller::Dashboard::_message_text('error_param_type'), $pname);
+ 1942: 				next;
+ 1943: 			}
+ 1944: 			$val = $val + 0;
+ 1945: 			my ($lo, $hi) = ($def-&gt;{min}, $def-&gt;{max});
+ 1946: 			if (defined $lo &amp;&amp; $val &lt; $lo) {
+ 1947: 				push @errors, sprintf(Database::BI::Controller::Dashboard::_message_text('error_param_range'),
+ 1948: 					$pname, $lo, defined $hi ? $hi : '+inf');
+ 1949: 				next;
+ 1950: 			}
+ 1951: 			if (defined $hi &amp;&amp; $val &gt; $hi) {
+ 1952: 				push @errors, sprintf(Database::BI::Controller::Dashboard::_message_text('error_param_range'),
+ 1953: 					$pname, defined $lo ? $lo : '-inf', $hi);
+ 1954: 				next;
+ 1955: 			}
+ 1956: 		}
+ 1957: 		$bound_params{$pname} = $val;
+ 1958: 	}
+ 1959: 
+ 1960: 	return (\%bound_params, \@errors);
+ 1961: }
+ 1962: 
+ 1963: sub canvas_render ($self) {
+ 1964: 	my $id = $self-&gt;stash('id') // '';
+ 1965: 	return $self-&gt;render(text =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid'), status =&gt; 400)
+ 1966: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+ 1967: 
+ 1968: 	my $analyses = $self-&gt;_read_analyses;
+ 1969: 	unless (exists $analyses-&gt;{$id}) {
+ 1970: 		# An HTML page, not plain text, so the user keeps the breadcrumb and
+ 1971: 		# the site navigation.  No canvas_id: there is nothing to delete.
+ 1972: 		my ($platform, $language) = $self-&gt;_resolve_template;
+ 1973: 		return $self-&gt;render(
+ 1974: 			handler     =&gt; 'tt',
+ 1975: 			template    =&gt; "$platform/$language/canvas_error",
+ 1976: 			format      =&gt; 'html',
+ 1977: 			status      =&gt; 404,
+ 1978: 			title       =&gt; 'Canvas not found',
+ 1979: 			canvas_name =&gt; $id,
+ 1980: 			error_msg   =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id),
+ 1981: 			error_specs =&gt; [],
+ 1982: 			language    =&gt; $language,
+ 1983: 		);
+ 1984: 	}
+ 1985: 	my $a = $analyses-&gt;{$id};
+ 1986: 
+ 1987: 	# freshness: compare each dataset's current mtime against
+ 1988: 	# the analysis's saved updated timestamp.  Flag stale when any source
+ 1989: 	# is newer.  Non-fatal: the canvas renders with a stale banner.
+ 1990: 	my ($freshness_stale, $freshness_msg, $freshness_source_mtime) = (0, '', '');
+ 1991: 	{
+ 1992: 		my $analysis_updated = $a-&gt;{updated} // 0;
+ 1993: 		# Parse ISO-8601 to epoch for comparison if needed.
+ 1994: 		if ($analysis_updated &amp;&amp; $analysis_updated =~ /
+ 1995: 			\A
+ 1996: 			(\d{4}) - (\d{2}) - (\d{2})	# $1 yr  $2 mon  $3 day
+ 1997: 			T
+ 1998: 			(\d{2}) : (\d{2}) : (\d{2})	# $4 hr  $5 min  $6 sec
+ 1999: 			Z? \z
+ 2000: 		/x) {
+ 2001: 			require POSIX;
+ 2002: 			$analysis_updated = POSIX::mktime($6, $5, $4, $3, $2 - 1, $1 - 1900);
+ 2003: 		}
+ 2004: 		my $newest_src_mtime = 0;
+ 2005: 		for my $ds (@{ $a-&gt;{datasets} // [] }) {
+ 2006: 			my $spec = $ds-&gt;{spec} // '';
+ 2007: 			next unless $spec =~ /\A(?:table|path):/;
+ 2008: 			my ($src) = eval { $self-&gt;_open_spec($spec) };
+ 2009: 			next unless $src &amp;&amp; $src-&gt;can('updated');
+ 2010: 			my $mt = eval { $src-&gt;updated } // 0;
+ 2011: 			$newest_src_mtime = $mt if $mt &gt; $newest_src_mtime;
+ 2012: 		}
+ 2013: 		if ($newest_src_mtime &amp;&amp; $analysis_updated &amp;&amp; $newest_src_mtime &gt; $analysis_updated) {
+ 2014: 			$freshness_stale = 1;
+ 2015: 			$freshness_msg   = Database::BI::Controller::Dashboard::_message_text('freshness_stale_msg');
+ 2016: 			require POSIX;
+ 2017: 			$freshness_source_mtime = Database::BI::Util::minute_stamp(gmtime($newest_src_mtime)) . ' UTC';
+ 2018: 		}
+ 2019: 	}
+ 2020: 
+ 2021: 	# if visuals array is non-empty, render the canvas.
+ 2022: 	my @visuals = @{ $a-&gt;{visuals} // [] };
+ 2023: 	if (@visuals) {
+ 2024: 
+ 2025: 		# bound parameters from URL ?p.&lt;name&gt;=&lt;value&gt;.
+ 2026: 		# Parameter definitions live in the analysis: params =&gt; { name =&gt; { type, default, min, max } }.
+ 2027: 		# URL values are type-coerced and range-checked; out-of-range returns 400.
+ 2028: 		my ($bound_ref, $p_errors) = _bound_canvas_params($self, 
+ 2029: 			$a, sub { $self-&gt;param($_[0]) },
+ 2030: 		);
+ 2031: 		my %bound_params = %$bound_ref;
+ 2032: 		if (@$p_errors) {
+ 2033: 			return $self-&gt;render(
+ 2034: 				text   =&gt; join('; ', @$p_errors),
+ 2035: 				status =&gt; 400,
+ 2036: 			);
+ 2037: 		}
+ 2038: 
+ 2039: 		# Build stash list for parameter bar: sorted by name.
+ 2040: 		my %param_defs = %{ $a-&gt;{params} // {} };
+ 2041: 		my @canvas_params = map {
+ 2042: 			my $def = $param_defs{$_};
+ 2043: 			{
+ 2044: 				name    =&gt; $_,
+ 2045: 				type    =&gt; ($def-&gt;{type}    // 'string'),
+ 2046: 				value   =&gt; $bound_params{$_},
+ 2047: 				default =&gt; ($def-&gt;{default} // ''),
+ 2048: 				min     =&gt; (defined $def-&gt;{min} ? $def-&gt;{min} : ''),
+ 2049: 				max     =&gt; (defined $def-&gt;{max} ? $def-&gt;{max} : ''),
+ 2050: 			}
+ 2051: 		} sort keys %param_defs;
+ 2052: 
+ 2053: 		# Everything else the canvas is showing has to survive a change of time
+ 2054: 		# range, so the control carries the rest of this page's query string: the
+ 2055: 		# cross-filter (cf/vc), the drill path (dd/dl), the calculated columns
+ 2056: 		# (c) and the what-if parameter values (p.&lt;name&gt;).
+ 2057: 		my @canvas_range_hidden;
+ 2058: 		{
+ 2059: 			my $q = $self-&gt;req-&gt;query_params;
+ 2060: 			for my $name ($q-&gt;names) {
+ 2061: 				next if $name eq 'range' || $name eq 'rcol';
+ 2062: 				push @canvas_range_hidden,
+ 2063: 					map { { name =&gt; $name, value =&gt; $_ } } @{ $q-&gt;every_param($name) // [] };
+ 2064: 			}
+ 2065: 		}
+ 2066: 
+ 2067: 		my ($src, $records, $columns) = _build_canvas_pipeline($self, $a);
+ 2068: 		unless (defined $records) {
+ 2069: 			my ($platform, $language) = $self-&gt;_resolve_template;
+ 2070: 			my @specs = map { $_-&gt;{spec} // '' } @{ $a-&gt;{datasets} // [] };
+ 2071: 			return $self-&gt;render(
+ 2072: 				handler     =&gt; 'tt',
+ 2073: 				template    =&gt; "$platform/$language/canvas_error",
+ 2074: 				format      =&gt; 'html',
+ 2075: 				status      =&gt; 422,
+ 2076: 				title       =&gt; 'Canvas unavailable',
+ 2077: 				canvas_id   =&gt; $id,
+ 2078: 				canvas_name =&gt; ($a-&gt;{name} // $id),
+ 2079: 				error_msg   =&gt; 'The data source for this canvas could not be opened.',
+ 2080: 				error_specs =&gt; \@specs,
+ 2081: 				language    =&gt; $language,
+ 2082: 			);
+ 2083: 		}
+ 2084: 
+ 2085: 		# Apply calc fields with bound params so expressions may reference them.
+ 2086: 		my $canvas_spec_key = ($a-&gt;{datasets}[0]{spec} // '');
+ 2087: 		my $window_names    = Database::BI::Controller::Dashboard::_canvas_window_columns($a, $self);
+ 2088: 		$self-&gt;stash('_canvas_window_names' =&gt; $window_names);
+ 2089: 		eval {
+ 2090: 			($records, $columns) = $self-&gt;_apply_calc_fields(
+ 2091: 				$records, $columns,
+ 2092: 				{
+ 2093: 					params         =&gt; \%bound_params,
+ 2094: 					spec_key       =&gt; $canvas_spec_key,
+ 2095: 					window_columns =&gt; $window_names,
+ 2096: 				}
+ 2097: 			);
+ 2098: 		};
+ 2099: 		if ($@) {
+ 2100: 			(my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//;
+ 2101: 			return $self-&gt;render(text =&gt; $e, status =&gt; 400);
+ 2102: 		}
+ 2103: 
+ 2104: 		# cs= belongs to the page, not to a card: one plan, run per card on that
+ 2105: 		# card's own rows (see _render_visual_html).  A fault is the page's 400 --
+ 2106: 		# the same message repeated on every card would be noise, not a report.
+ 2107: 		my $cross_row = $self-&gt;_cross_row_specs($columns);
+ 2108: 		if ($cross_row &amp;&amp; $cross_row-&gt;{error}) {
+ 2109: 			return $self-&gt;render(text =&gt; $cross_row-&gt;{error}, status =&gt; 400);
+ 2110: 		}
+ 2111: 
+ 2112: 		# The relative time range the page names (?range=/?rcol=) narrows every
+ 2113: 		# card, before the per-card cross-filter.  The before_dispatch hook has
+ 2114: 		# already resolved it into the f= params the routes apply, but the canvas
+ 2115: 		# builds its own pipeline, so it applies the range itself from the same
+ 2116: 		# two specs.
+ 2117: 		if (my $range = $self-&gt;stash('time_range')) {
+ 2118: 			for my $spec (Database::BI::Filter-&gt;parse_all(@{ $self-&gt;stash('range_specs') // [] })) {
+ 2119: 				$records = Database::BI::Controller::Dashboard::_apply_filter_spec($records, $spec);
+ 2120: 			}
+ 2121: 		}
+ 2122: 
+ 2123: 		# cross-filter state from URL params.
+ 2124: 		# ?cf=col:op:val (repeatable) filters all visuals except the source.
+ 2125: 		# ?cv=N identifies the source visual (shown unfiltered but highlighted).
+ 2126: 		# Semantics: self-highlighting (source shown in full; others filtered).
+ 2127: 		# Multiple simultaneous selections are not supported in this version.
+ 2128: 		my @cf_specs  = grep { /\S/ } @{ $self-&gt;every_param('cf') // [] };
+ 2129: 		my @cf_filters = Database::BI::Filter-&gt;parse_all(@cf_specs);
+ 2130: 		my $cf_source = _cross_filter_source($self-&gt;param('cv'));
+ 2131: 		my $cf_active = !!@cf_specs;
+ 2132: 
+ 2133: 		# Build the "clear cross-filter" URL for the chip close button.
+ 2134: 		my $cf_clear_url = $self-&gt;req-&gt;url-&gt;clone;
+ 2135: 		$cf_clear_url-&gt;query-&gt;remove('cf')-&gt;remove('cv');
+ 2136: 		$cf_clear_url = $cf_clear_url-&gt;to_string;
+ 2137: 
+ 2138: 		# Human-readable summary for the cross-filter chip, e.g. "region = North".
+ 2139: 		my $cf_display = '';
+ 2140: 		if ($cf_active) {
+ 2141: 			my @parts;
+ 2142: 			for my $f (@cf_filters) {
+ 2143: 				my ($col, $op, $val) = ($f-&gt;column, $f-&gt;op, $f-&gt;value);
+ 2144: 				my $sym = ($op eq 'eq') ? '='  : ($op eq 'ne') ? '!='
+ 2145: 				        : ($op eq 'lt') ? '&lt;'  : ($op eq 'le') ? '&lt;='
+ 2146: 				        : ($op eq 'gt') ? '&gt;'  : ($op eq 'ge') ? '&gt;='
+ 2147: 				        : ($op eq 'contains') ? 'contains'
+ 2148: 				        : ($op eq 'starts')   ? 'starts with'
+ 2149: 				        : $op;
+ 2150: 				push @parts, "$col $sym $val";
+ 2151: 			}
+ 2152: 			$cf_display = join(' AND ', @parts);
+ 2153: 		}
+ 2154: 
+ 2155: 		# drill-through and drill-down.
+ 2156: 		#
+ 2157: 		# Drill-through: when cross-filters are active, build a URL to the
+ 2158: 		# primary data source with those filters applied as ?f= params so the
+ 2159: 		# user can inspect the raw rows behind the selection.
+ 2160: 		my $drillthrough_url = '';
+ 2161: 		if (@cf_specs) {
+ 2162: 			my $ds0   = ($a-&gt;{datasets} // [])-&gt;[0];
+ 2163: 			my $spec0 = ($ds0  // {})-&gt;{spec} // '';
+ 2164: 			my $base  = $self-&gt;_spec_to_url($spec0);
+ 2165: 			if ($base ne '/') {
+ 2166: 				my $sep = ($base =~ /\?/) ? '&amp;' : '?';
+ 2167: 				for my $cf (@cf_specs) {
+ 2168: 					$base .= $sep . 'f=' . url_escape(encode('UTF-8', $cf));
+ 2169: 					$sep = '&amp;';
+ 2170: 				}
+ 2171: 				$drillthrough_url = $base;
+ 2172: 			}
+ 2173: 		}
+ 2174: 
+ 2175: 		# Drill-down: navigate a named hierarchy one level at a time.
+ 2176: 		# ?dd=&lt;name&gt; names the active hierarchy; ?dl=&lt;N&gt; is the current level
+ 2177: 		# (0-based); accumulated ?cf= params carry the drill path.
+ 2178: 		my $dd_name  = $self-&gt;param('dd') // '';
+ 2179: 		my $dl_raw   = $self-&gt;param('dl');
+ 2180: 		my $dd_level = (defined $dl_raw &amp;&amp; length $dl_raw) ? int($dl_raw) : 0;
+ 2181: 		$dd_level    = 0 if $dd_level &lt; 0;
+ 2182: 
+ 2183: 		my ($dd_hier) = grep { ($_-&gt;{name} // '') eq $dd_name }
+ 2184: 		                     @{ $a-&gt;{hierarchies} // [] };
+ 2185: 
+ 2186: 		# A drill needs a first level to name: a hierarchy with none answers no
+ 2187: 		# press, and #cf-help has no column it could call the one that drills.
+ 2188: 		my $drill_active = ($dd_hier &amp;&amp; length $dd_name
+ 2189: 			&amp;&amp; @{ $dd_hier-&gt;{levels} // [] }) ? 1 : 0;
+ 2190: 		my $drill_col    = '';
+ 2191: 		my @drill_crumb  = ();
+ 2192: 		my $drill_max    = 0;
+ 2193: 
+ 2194: 		if ($drill_active) {
+ 2195: 			my @levels = @{ $dd_hier-&gt;{levels} // [] };
+ 2196: 			$drill_max = $#levels;
+ 2197: 			# Allow dl up to scalar(@levels) -- one past the last valid level
+ 2198: 			# means "all levels drilled through" (drill-through mode).
+ 2199: 			my $dl_cap = scalar @levels;
+ 2200: 			$dd_level  = $dl_cap if $dd_level &gt; $dl_cap;
+ 2201: 			$drill_col = $levels[$dd_level] // '';
+ 2202: 
+ 2203: 			# Extract drilled values: each crossed level contributes a
+ 2204: 			# cf=&lt;col&gt;:eq:&lt;val&gt; param in the URL.
+ 2205: 			my %cf_by_col;
+ 2206: 			$cf_by_col{ $_-&gt;column } = $_-&gt;value for grep { $_-&gt;op eq 'eq' } @cf_filters;
+ 2207: 
+ 2208: 			# "All" crumb -- keep ?dd=, remove dl/cf/cv.
+ 2209: 			my $all_url = $self-&gt;req-&gt;url-&gt;clone;
+ 2210: 			$all_url-&gt;query-&gt;remove('dl')-&gt;remove('cf')-&gt;remove('cv');
+ 2211: 			push @drill_crumb, {
+ 2212: 				label =&gt; 'All',
+ 2213: 				url   =&gt; ($dd_level &gt; 0 ? $all_url-&gt;to_string : ''),
+ 2214: 				cur   =&gt; ($dd_level == 0 ? 1 : 0),
+ 2215: 			};
+ 2216: 
+ 2217: 			# One crumb per drilled value (levels 0 .. dd_level-1).
+ 2218: 			for my $i (0 .. $dd_level - 1) {
+ 2219: 				my $col_i   = $levels[$i];
+ 2220: 				my $val_i   = $cf_by_col{$col_i} // '';
+ 2221: 				my $is_last = ($i == $dd_level - 1);
+ 2222: 
+ 2223: 				# Back-link: keep ?dd=, cf for levels 0..i, dl=i+1.
+ 2224: 				my $back_url = '';
+ 2225: 				unless ($is_last) {
+ 2226: 					my $u = $self-&gt;req-&gt;url-&gt;clone;
+ 2227: 					$u-&gt;query-&gt;remove('dl')-&gt;remove('cf')-&gt;remove('cv');
+ 2228: 					$u-&gt;query-&gt;append('dl' =&gt; $i + 1);
+ 2229: 					for my $j (0 .. $i) {
+ 2230: 						my $val_j = $cf_by_col{ $levels[$j] };
+ 2231: 						$u-&gt;query-&gt;append('cf' =&gt; "$levels[$j]:eq:$val_j")
+ 2232: 							if defined $val_j;
+ 2233: 					}
+ 2234: 					$back_url = $u-&gt;to_string;
+ 2235: 				}
+ 2236: 
+ 2237: 				push @drill_crumb, {
+ 2238: 					label =&gt; $val_i,
+ 2239: 					url   =&gt; $back_url,
+ 2240: 					cur   =&gt; $is_last ? 1 : 0,
+ 2241: 				};
+ 2242: 			}
+ 2243: 		}
+ 2244: 
+ 2245: 		# Pre-build CSS grid position strings to avoid TT hash-key lookups, and
+ 2246: 		# keep the two spans of a saved card so the page can print the card's size
+ 2247: 		# on the card before the script has measured anything.
+ 2248: 		my %layout_pos;
+ 2249: 		my %layout_size;
+ 2250: 		for my $lp (@{ $a-&gt;{layout} // [] }) {
+ 2251: 			my ($x, $y, $w, $h) = @{$lp}{qw(x y w h)};
+ 2252: 			next unless defined $x &amp;&amp; defined $y &amp;&amp; defined $w &amp;&amp; defined $h;
+ 2253: 			$layout_pos{ $lp-&gt;{visual} // '' } =
+ 2254: 				"grid-column:${x}/span ${w};grid-row:${y}/span ${h}";
+ 2255: 			$layout_size{ $lp-&gt;{visual} // '' } = [$w, $h];
+ 2256: 		}
+ 2257: 
+ 2258: 		my @rendered;
+ 2259: 		my $canvas_map_head = '';
+ 2260: 		for my $i (0 .. $#visuals) {
+ 2261: 			my $vis = $visuals[$i];
+ 2262: 
+ 2263: 			# Apply cross-filter to every visual except the source (self-highlighting).
+ 2264: 			my $vis_recs = $records;
+ 2265: 			my $late_cf  = [];
+ 2266: 			if ($cf_active &amp;&amp; $i != $cf_source) {
+ 2267: 				($vis_recs, $late_cf) = $self-&gt;_canvas_cross_filter($records, $columns, \@cf_specs);
+ 2268: 			}
+ 2269: 
+ 2270: 			my $result = _render_visual_html($self, 
+ 2271: 				$vis, $vis_recs, $columns, $src, $i, $canvas_spec_key,
+ 2272: 				($cf_active &amp;&amp; $i != $cf_source ? 1 : 0),
+ 2273: 				$cross_row,
+ 2274: 				$late_cf,
+ 2275: 			);
+ 2276: 			$canvas_map_head ||= $result-&gt;{head} // '';
+ 2277: 			push @rendered, {
+ 2278: 				id        =&gt; $i,
+ 2279: 				title     =&gt; ($vis-&gt;{title} // $result-&gt;{title} // ('Visual ' . ($i + 1))),
+ 2280: 				html      =&gt; $result-&gt;{html}  // '',
+ 2281: 				error     =&gt; $result-&gt;{error} // '',
+ 2282: 				kind      =&gt; $vis-&gt;{kind}     // '',
+ 2283: 				plain     =&gt; _text_card_plain($vis),
+ 2284: 				style     =&gt; $layout_pos{$i}  // '',
+ 2285: 				# The saved spans, or nothing: a card with no saved position is
+ 2286: 				# placed by the browser, and only the script can measure that.
+ 2287: 				w         =&gt; (defined $layout_size{$i} ? $layout_size{$i}[0] : undef),
+ 2288: 				h         =&gt; (defined $layout_size{$i} ? $layout_size{$i}[1] : undef),
+ 2289: 				cf_col    =&gt; (_vis_cf_col($vis) // ''),
+ 2290: 				cf_source =&gt; ($i == $cf_source ? 1 : 0),
+ 2291: 			};
+ 2292: 		}
+ 2293: 
+ 2294: 		# bookmarks list for the toolbar panel.
+ 2295: 		my @canvas_bookmarks = @{ $a-&gt;{bookmarks} // [] };
+ 2296: 		# Pre-encode as JSON for the JS canvasBookmarks variable.
+ 2297: 		# Escape &lt;/ so the array literal cannot prematurely close a &lt;script&gt; tag.
+ 2298: 		(my $bm_json = encode_json(\@canvas_bookmarks)) =~ s{&lt;/}{&lt;\\/}g;
+ 2299: 
+ 2300: 		my $canvas_columns_json = encode_json([
+ 2301: 			map { { name =&gt; $_, numeric =&gt; Database::BI::Controller::Dashboard::_column_is_numeric($records, $_) ? 1 : 0 } }
+ 2302: 				@$columns
+ 2303: 		]);
+ 2304: 		# The JSON is written into a &lt;script&gt; block.  Escape '&lt;' so a column
+ 2305: 		# name containing markup cannot close the tag, as the chart spec is.
+ 2306: 		$canvas_columns_json =~ s{&lt;}{\\u003c}g;
+ 2307: 
+ 2308: 		# The columns the page's own plan produces, for the panel that repairs a
+ 2309: 		# card's: a card that takes the page's plan plots whatever that plan makes,
+ 2310: 		# so the panel can only tell a reader what a change would cost it if it
+ 2311: 		# knows the page's columns too.
+ 2312: 		my $page_aliases = ($cross_row &amp;&amp; ref $cross_row eq 'HASH')
+ 2313: 			? [ map { $_-&gt;{as} } @{ $cross_row-&gt;{specs} // [] } ] : [];
+ 2314: 		my $canvas_page_aliases_json = encode_json($page_aliases);
+ 2315: 		$canvas_page_aliases_json =~ s{&lt;}{\\u003c}g;
+ 2316: 
+ 2317: 		my ($platform, $language) = $self-&gt;_resolve_template;
+ 2318: 		return $self-&gt;render(
+ 2319: 			handler      =&gt; 'tt',
+ 2320: 			template     =&gt; "$platform/$language/canvas",
+ 2321: 			format       =&gt; 'html',
+ 2322: 			title        =&gt; $a-&gt;{name},
+ 2323: 			canvas_id    =&gt; $id,
+ 2324: 			canvas_name  =&gt; $a-&gt;{name},
+ 2325: 			# The recipe that made this canvas, for Run recipe again.
+ 2326: 			canvas_recipe =&gt; (_stored_recipe_ok($a-&gt;{recipe}) ? $a-&gt;{recipe}{title} : ''),
+ 2327: 			# The other sites the Share panel's embed code works on.
+ 2328: 			embed_origins =&gt; [ Database::BI::_embed_frame_ancestors($self-&gt;app-&gt;config) ],
+ 2329: 			canvas_data_url  =&gt; (_analysis_to_url($self, $a) // ''),
+ 2330: 			canvas_columns_json =&gt; $canvas_columns_json,
+ 2331: 			canvas_page_aliases_json =&gt; $canvas_page_aliases_json,
+ 2332: 			# The same menu the table page's cross-row panel renders, so a card
+ 2333: 			# can offer the functions the pass actually knows.
+ 2334: 			cross_row_menu =&gt; \@CROSS_ROW_MENU,
+ 2335: 			text_font_menu =&gt; \@TEXT_FONTS,
+ 2336: 			text_min_points =&gt; $MIN_TEXT_POINTS,
+ 2337: 			text_max_points =&gt; $MAX_TEXT_POINTS,
+ 2338: 			text_max_chars  =&gt; $MAX_TEXT_CHARS,
+ 2339: 			visuals      =&gt; \@rendered,
+ 2340: 			canvas_params    =&gt; \@canvas_params,
+ 2341: 			canvas_bookmarks =&gt; \@canvas_bookmarks,
+ 2342: 			canvas_bookmarks_json =&gt; $bm_json,
+ 2343: 			canvas_time_range  =&gt; $self-&gt;stash('time_range'),
+ 2344: 			canvas_time_range_col =&gt; ($self-&gt;stash('time_range') ? $self-&gt;stash('time_range')-&gt;{col} : ''),
+ 2345: 			canvas_time_range_clear_url =&gt; (do {
+ 2346: 				my $u = $self-&gt;req-&gt;url-&gt;clone;
+ 2347: 				$u-&gt;query-&gt;remove('range')-&gt;remove('rcol');
+ 2348: 				$self-&gt;stash('time_range') ? $u-&gt;to_string : '';
+ 2349: 			}),
+ 2350: 			canvas_range_cols  =&gt; [ @$columns ],
+ 2351: 			canvas_range_hidden =&gt; \@canvas_range_hidden,
+ 2352: 			cf_active        =&gt; $cf_active    ? 1 : 0,
+ 2353: 			cf_display       =&gt; $cf_display,
+ 2354: 			cf_clear_url     =&gt; $cf_clear_url,
+ 2355: 			drillthrough_url =&gt; $drillthrough_url,
+ 2356: 			drill_active     =&gt; $drill_active  ? 1 : 0,
+ 2357: 			# A drill is a hierarchy that exists, not a name in the query string:
+ 2358: 			# a bookmark can outlive the hierarchy it was saved on, and a page
+ 2359: 			# that said it was drilled when nothing answered would stop making
+ 2360: 			# its marks controls and have no column to name in #cf-help.
+ 2361: 			drill_name       =&gt; ($drill_active ? $dd_name : ''),
+ 2362: 			drill_level      =&gt; $dd_level,
+ 2363: 			drill_col        =&gt; $drill_col,
+ 2364: 			drill_crumb      =&gt; \@drill_crumb,
+ 2365: 			drill_max        =&gt; $drill_max,
+ 2366: 			extra_head       =&gt; $canvas_map_head,
+ 2367: 			back_url         =&gt; '/',
+ 2368: 			back_label       =&gt; 'Home',
+ 2369: 			freshness_stale  =&gt; $freshness_stale,
+ 2370: 			freshness_msg    =&gt; $freshness_msg,
+ 2371: 			freshness_source_mtime =&gt; $freshness_source_mtime,
+ 2372: 			language     =&gt; $language,
+ 2373: 		);
+ 2374: 	}
+ 2375: 
+ 2376: 	# no visuals yet -- reconstruct the data-view URL and redirect.
+ 2377: 	my $url = _analysis_to_url($self, $a);
+ 2378: 	return $self-&gt;render(text =&gt; 'Cannot reconstruct URL from this analysis', status =&gt; 422)
+ 2379: 		unless defined $url;
+ 2380: 
+ 2381: 	$self-&gt;redirect_to($url);
+ 2382: }
+ 2383: 
+ 2384: # _canvas_map_html($head, $body, $id_suffix) -&gt; ($head, $body)
+ 2385: #
+ 2386: # HTML::OSM names the map element "map" and its reset button "reset-button".
+ 2387: # With search =&gt; 0 (always set by _map_data), the search-box and
+ 2388: # clear-search-button elements are absent.  Suffixing still happens so a
+ 2389: # canvas with two maps gets distinct element ids and local variable scopes.
+ 2390: # The head is the same Leaflet stylesheet and script for every map, so only
+ 2391: # the first head is passed to the layout.
+ 2392: # _scope_card_scripts($html) -&gt; $html
+ 2393: #
+ 2394: # Purpose: Close every inline script in a rendered card over a function of its
+ 2395: #          own, so two cards on one canvas cannot collide.
+ 2396: # Entry:   $html -- one card's markup, as _render_visual_markup returns it.
+ 2397: # Exit:    The same markup, with each inline script wrapped.
+ 2398: # Notes:   Called once, by _render_visual_html, so no caller has to remember
+ 2399: #          it and no card is scoped twice.  HTML::D3 writes a chart as a
+ 2400: #          snippet that declares its SVG with
+ 2401: #          C&lt;const&gt;.  A top-level C&lt;const&gt; belongs to the page's shared lexical
+ 2402: #          environment rather than to the &lt;script&gt; element it was written in,
+ 2403: #          so a canvas of two charts failed at the second one -- "Identifier
+ 2404: #          'svg' has already been declared" -- and drew an empty card, while
+ 2405: #          either card on a page of its own was fine.  A script with a C&lt;src&gt;,
+ 2406: #          or with a C&lt;type&gt; of its own (a data block, a module), is left
+ 2407: #          alone, and one that is already wrapped is not wrapped twice.
+ 2408: sub _scope_card_scripts {
+ 2409: 	my ($html) = @_;
+ 2410: 	return '' unless defined $html &amp;&amp; length $html;
+ 2411: 
+ 2412: 	# ~ is the delimiter because the lookaheads below need !, and the wrapper
+ 2413: 	# the replacement builds is a pair of braces, which a brace-delimited
+ 2414: 	# pattern would take for its own.
+ 2415: 	$html =~ s~(&lt;script\b(?![^&gt;]*\bsrc=)(?![^&gt;]*\btype=)[^&gt;]*&gt;)(.*?)(&lt;/script&gt;)~_wrap_card_script($1, $2, $3)~gsex;
+ 2416: 
+ 2417: 	return $html;
+ 2418: }
+ 2419: 
+ 2420: # _wrap_card_script($open, $body, $close) -&gt; $html
+ 2421: #
+ 2422: # Purpose: One &lt;script&gt; element of a card, closed over a function of its own.
+ 2423: # Entry:   The element's opening tag, its body and its closing tag.
+ 2424: # Exit:    The same element, wrapped unless it already is.
+ 2425: # Notes:   Split out of _scope_card_scripts so that pattern can use a plain
+ 2426: #          delimiter: its lookaheads need the ones the wrapper is made of.
+ 2427: sub _wrap_card_script {
+ 2428: 	my ($open, $body, $close) = @_;
+ 2429: 
+ 2430: 	# A body that already opens with the wrapper is left alone, so scoping a
+ 2431: 	# card twice is scoping it once.
+ 2432: 	my ($blank) = $body =~ /\A(\s*)/;
+ 2433: 	return $open . $body . $close
+ 2434: 		if CORE::index(substr($body, length $blank), '(function () {') == 0;
+ 2435: 
+ 2436: 	return $open . "\n(function () {\n" . $body . "\n})();\n" . $close;
+ 2437: }
+ 2438: 
+ 2439: =head1 ACTIONS
+ 2440: 
+ 2441: =head2 canvases_view
+ 2442: 
+ 2443: C&lt;GET /canvases&gt; -- The saved canvases, as cards that open, select and delete,
+ 2444: with Import canvas.  The main navigation's Canvases link.  The list is the one
+ 2445: the home page shows (C&lt;layouts/canvas_list.html.tt&gt;); here it also says when
+ 2446: there are none, and how to make one.
+ 2447: 
+ 2448: =head3 API SPECIFICATION
+ 2449: 
+ 2450: =head4 INPUT
+ 2451: 
+ 2452: None.
+ 2453: 
+ 2454: =head4 OUTPUT
+ 2455: 
+ 2456: C&lt;200&gt; with the HTML page.  The cards are drawn by the page from
+ 2457: C&lt;GET /api/analyses&gt;.
+ 2458: 
+ 2459: =cut
+ 2460: 
+ 2461: sub canvases_view ($self) {
+ 2462: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 2463: 	$self-&gt;render(
+ 2464: 		handler        =&gt; 'tt',
+ 2465: 		template       =&gt; "$platform/$language/canvases",
+ 2466: 		format         =&gt; 'html',
+ 2467: 		title          =&gt; 'Canvases',
+ 2468: 		canvases_empty =&gt; 'There are no saved canvases yet. To make one, open a table and click New canvas..., or import a canvas from a file.',
+ 2469: 		language       =&gt; $language,
+ 2470: 	);
+ 2471: }
+ 2472: 
+ 2473: =head2 recipes_view
+ 2474: 
+ 2475: C&lt;GET /recipes&gt; -- The recipe page: a box to type or load a recipe, Check and
+ 2476: Run buttons, and the recipes behind the saved canvases, each with Edit and Run
+ 2477: again.  The language is in L&lt;Database::BI/RECIPES&gt;.
+ 2478: 
+ 2479: =head3 API SPECIFICATION
+ 2480: 
+ 2481: =head4 INPUT
+ 2482: 
+ 2483: None.
+ 2484: 
+ 2485: =head4 OUTPUT
+ 2486: 
+ 2487: C&lt;200&gt; with the HTML page.
+ 2488: 
+ 2489: =cut
+ 2490: 
+ 2491: sub recipes_view ($self) {
+ 2492: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 2493: 	$self-&gt;render(
+ 2494: 		handler  =&gt; 'tt',
+ 2495: 		template =&gt; "$platform/$language/recipes",
+ 2496: 		format   =&gt; 'html',
+ 2497: 		title    =&gt; 'Recipes',
+ 2498: 		recipes  =&gt; [ map { { %$_, set_json =&gt; to_json($_-&gt;{set} // {}) } } @{ _stored_recipes($self) } ],
+ 2499: 		recipe_max_bytes =&gt; $RECIPE_MAX_BYTES,
+ 2500: 		language =&gt; $language,
+ 2501: 	);
+ 2502: }
+ 2503: 
+ 2504: =head2 recipes_api
+ 2505: 
+ 2506: C&lt;GET /api/recipes&gt; -- The recipes the saved canvases were made by.
+ 2507: 
+ 2508: =head3 API SPECIFICATION
+ 2509: 
+ 2510: =head4 INPUT
+ 2511: 
+ 2512: None.
+ 2513: 
+ 2514: =head4 OUTPUT
+ 2515: 
+ 2516:   200 application/json
+ 2517:     { "recipes": [ { "title", "text", "set": {...},
+ 2518:                      "canvases": [ { "id", "name" }, ... ] }, ... ] }
+ 2519: 
+ 2520: One entry per recipe name, holding the newest text that made one of its
+ 2521: canvases, sorted by name.
+ 2522: 
+ 2523: =cut
+ 2524: 
+ 2525: sub recipes_api ($self) {
+ 2526: 	return $self-&gt;render(json =&gt; { recipes =&gt; _stored_recipes($self) });
+ 2527: }
+ 2528: 
+ 2529: # _stored_recipes($self) -&gt; \@recipes   (see recipes_api)
+ 2530: sub _stored_recipes :Protected ($self) {
+ 2531: 	my $analyses = $self-&gt;_read_analyses;
+ 2532: 	my %by;
+ 2533: 	for my $id (sort keys %$analyses) {
+ 2534: 		my $a = $analyses-&gt;{$id};
+ 2535: 		next unless ref $a eq 'HASH' &amp;&amp; _stored_recipe_ok($a-&gt;{recipe});
+ 2536: 		my $r = $a-&gt;{recipe};
+ 2537: 		my $entry = $by{ $r-&gt;{title} } //= { title =&gt; $r-&gt;{title}, canvases =&gt; [], updated =&gt; -1 };
+ 2538: 		push @{ $entry-&gt;{canvases} }, { id =&gt; $id, name =&gt; $a-&gt;{name} // $id };
+ 2539: 		if (($a-&gt;{updated} // 0) &gt; $entry-&gt;{updated}) {
+ 2540: 			@{$entry}{qw(text set updated)} = ($r-&gt;{text}, $r-&gt;{set} // {}, $a-&gt;{updated} // 0);
+ 2541: 		}
+ 2542: 	}
+ 2543: 	return [ map { delete $by{$_}{updated}; $by{$_} } sort { lc $a cmp lc $b } keys %by ];
+ 2544: }
+ 2545: 
+ 2546: =head2 recipes_run
+ 2547: 
+ 2548: C&lt;POST /api/recipes/run&gt; -- Check or run a recipe.
+ 2549: 
+ 2550: =head3 API SPECIFICATION
+ 2551: 
+ 2552: =head4 INPUT
+ 2553: 
+ 2554:   application/json
+ 2555:     {
+ 2556:       "recipe": "recipe \"Sales\"\n...",   required; at most 256 KiB
+ 2557:       "set":    { "folder": "/srv/x" },    optional; wins over the recipe's set lines
+ 2558:       "dry":    true | false               optional; true checks and sends nothing
+ 2559:     }
+ 2560: 
+ 2561: =head4 OUTPUT
+ 2562: 
+ 2563:   200 application/json   the result of Database::BI::Recipe's run, when it
+ 2564:                          finished with no error
+ 2565:   400 application/json   the same, with errors (a mistake in the recipe, or a
+ 2566:                          step the server refused; steps before it stay done),
+ 2567:                          or { "error" } when the body is not a recipe
+ 2568: 
+ 2569: Each step goes through the route a browser would use (C&lt;/calc/save&gt;,
+ 2570: C&lt;/lookups/save&gt;, C&lt;/api/analyses&gt;, C&lt;POST /export&gt;, ...), in this process, with
+ 2571: this request's session, so every check those routes make applies.
+ 2572: 
+ 2573: =cut
+ 2574: 
+ 2575: sub recipes_run ($self) {
+ 2576: 	my $body = eval { decode_json($self-&gt;req-&gt;body) };
+ 2577: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_recipe_body') }, status =&gt; 400)
+ 2578: 		unless ref $body eq 'HASH' &amp;&amp; defined $body-&gt;{recipe} &amp;&amp; !ref $body-&gt;{recipe};
+ 2579: 	my $set = ref $body-&gt;{set} eq 'HASH' ? $body-&gt;{set} : {};
+ 2580: 	my $result = run_recipe($self, $body-&gt;{recipe},
+ 2581: 		set =&gt; { map { $_ =&gt; $set-&gt;{$_} } grep { !ref $set-&gt;{$_} } keys %$set },
+ 2582: 		dry =&gt; $body-&gt;{dry} ? 1 : 0,
+ 2583: 	);
+ 2584: 	return $self-&gt;render(json =&gt; $result, status =&gt; ($result-&gt;{ok} ? 200 : 400));
+ 2585: }
+ 2586: 
+ 2587: =head2 run_recipe
+ 2588: 
+ 2589:   my $result = Database::BI::Controller::Dashboard::run_recipe($c, $text, set =&gt; \%vars, dry =&gt; 0);
+ 2590: 
+ 2591: A package function, not a route: C&lt;POST /api/recipes/run&gt; and
+ 2592: C&lt;script/bi-recipe&gt; both call it.  It reads the recipe with
+ 2593: L&lt;Database::BI::Recipe&gt; and runs it, sending each step through the
+ 2594: application in this process (C&lt;&lt; $app-&gt;handler &gt;&gt;), with C&lt;$c&gt;'s cookies, so a
+ 2595: logged-in request's session carries over.
+ 2596: 
+ 2597: =head3 API SPECIFICATION
+ 2598: 
+ 2599: =head4 INPUT
+ 2600: 
+ 2601:   $c     a controller of this application
+ 2602:   $text  the recipe
+ 2603:   set    hashref of variable values; optional
+ 2604:   dry    boolean; optional
+ 2605: 
+ 2606: =head4 OUTPUT
+ 2607: 
+ 2608: The hashref C&lt;Database::BI::Recipe::run&gt; returns.
+ 2609: 
+ 2610: =cut
+ 2611: 
+ 2612: sub run_recipe {
+ 2613: 	my ($c, $text, %opt) = @_;
+ 2614: 	require Database::BI::Recipe;
+ 2615: 	my $recipe = Database::BI::Recipe-&gt;parse(text =&gt; $text // '', set =&gt; $opt{set} // {});
+ 2616: 	return $recipe-&gt;run(
+ 2617: 		send    =&gt; _recipe_sender($c),
+ 2618: 		resolve =&gt; sub { _recipe_source($c, $_[0]) },
+ 2619: 		formula =&gt; \&amp;Database::BI::Controller::Models::_calc_syntax_problem,
+ 2620: 		dry     =&gt; $opt{dry} ? 1 : 0,
+ 2621: 	);
+ 2622: }
+ 2623: 
+ 2624: # _recipe_sender($c) -&gt; $code
+ 2625: #
+ 2626: # Sends one request through the application, in this process, and returns
+ 2627: # ($status, $json, $body).  The Host is localhost, which every Host check
+ 2628: # accepts; the session cookie is the caller's, so require_login lets through
+ 2629: # exactly whom it let through for the recipe.
+ 2630: sub _recipe_sender {
+ 2631: 	my ($c) = @_;
+ 2632: 	my $app    = $c-&gt;app;
+ 2633: 	my $cookie = $c-&gt;tx ? $c-&gt;req-&gt;headers-&gt;cookie : undef;
+ 2634: 	require Mojo::UserAgent;
+ 2635: 	my $ua = Mojo::UserAgent-&gt;new;
+ 2636: 	return sub {
+ 2637: 		my ($method, $path, %req) = @_;
+ 2638: 		# Accept-Encoding: Mojo::UserAgent asks for gzip unless told otherwise,
+ 2639: 		# and Buffer would compress the reply that nothing here unpacks.
+ 2640: 		my %headers = (
+ 2641: 			Host =&gt; 'localhost',
+ 2642: 			'Accept-Encoding' =&gt; 'identity',
+ 2643: 			(defined $cookie ? (Cookie =&gt; $cookie) : ()),
+ 2644: 			(defined $req{accept} ? (Accept =&gt; $req{accept}) : ()),
+ 2645: 		);
+ 2646: 		my @body = $req{form} ? (form =&gt; $req{form}) : $req{json} ? (json =&gt; $req{json}) : ();
+ 2647: 		my $tx = $ua-&gt;build_tx($method =&gt; "http://localhost$path" =&gt; \%headers =&gt; @body);
+ 2648: 		$app-&gt;handler($tx);
+ 2649: 		my $res  = $tx-&gt;res;
+ 2650: 		my $json = eval { $res-&gt;json };
+ 2651: 		return ($res-&gt;code, $json, $res-&gt;body);
+ 2652: 	};
+ 2653: }
+ 2654: 
+ 2655: # _recipe_source($c, \%source) -&gt; (\@specs, $error)
+ 2656: #
+ 2657: # Turns a recipe's data line into the specs the routes read.  A file is
+ 2658: # refused outside file_roots here, as /open refuses it, and a pattern lists
+ 2659: # only files inside them; the routes check every spec again when they read it.
+ 2660: sub _recipe_source {
+ 2661: 	my ($c, $source) = @_;
+ 2662: 	my ($form, $value) = @{$source}{qw(form value)};
+ 2663: 
+ 2664: 	if ($form eq 'table') {
+ 2665: 		return (undef, sprintf(Database::BI::Controller::Dashboard::_message_text('error_recipe_table'), $value))
+ 2666: 			unless defined Database::BI::Controller::Dashboard::_table_stem(Database::BI::Controller::Dashboard::_data_dir_for($c-&gt;app), $value);
+ 2667: 		return (["table:$value"]);
+ 2668: 	}
+ 2669: 	if ($form eq 'url') {
+ 2670: 		return (undef, Database::BI::Controller::Dashboard::_message_text('error_recipe_url')) unless $value =~ m{\Ahttps?://}i;
+ 2671: 		return (["url:$value"]);
+ 2672: 	}
+ 2673: 	if ($form eq 'mariadb') {
+ 2674: 		return (undef, sprintf(Database::BI::Controller::Dashboard::_message_text('error_recipe_mariadb'), $value))
+ 2675: 			unless "mariadb:$value" =~ $MARIADB_SPEC_RE;
+ 2676: 		return (["mariadb:$value"]);
+ 2677: 	}
+ 2678: 	if ($form eq 'spec') {
+ 2679: 		return (["$value"]) if $value =~ m{\A(?:table|url|redis):}i || $value =~ $MARIADB_SPEC_RE;
+ 2680: 		if ($value =~ m{\Apath:(.+)\z}s) {
+ 2681: 			my ($file) = Database::BI::Controller::Dashboard::_split_path($1);
+ 2682: 			my $refusal = Database::BI::Controller::Dashboard::_outside_roots($c, $file);
+ 2683: 			return (undef, $refusal) if $refusal;
+ 2684: 			return ([$value]);
+ 2685: 		}
+ 2686: 		return (undef, sprintf(Database::BI::Controller::Dashboard::_message_text('error_recipe_spec'), $value));
+ 2687: 	}
+ 2688: 	if ($form eq 'file') {
+ 2689: 		# host:path and user@host:path: a file on another computer (read over SFTP, so
+ 2690: 		# there is no file here to test), or here when the host is this computer.
+ 2691: 		require Database::BI::Model::DataSource;
+ 2692: 		my $named = Database::BI::Model::DataSource::host_path($value);
+ 2693: 		if ($named =~ m{\A/\.\./([^/]+)/}) {
+ 2694: 			my $host = $1;
+ 2695: 			return (undef, sprintf(Database::BI::Controller::Dashboard::_message_text('error_recipe_file'), $value))
+ 2696: 				unless Database::BI::Controller::Dashboard::_remote_allowed($c, $host);
+ 2697: 			return (['path:' . $named . (defined $source-&gt;{table} ? "#$source-&gt;{table}" : '')]);
+ 2698: 		}
+ 2699: 		$value = $named;
+ 2700: 		my $path = Database::BI::Controller::Dashboard::_recipe_path($c, $value);
+ 2701: 		my $refusal = Database::BI::Controller::Dashboard::_outside_roots($c, $path);
+ 2702: 		return (undef, $refusal) if $refusal;
+ 2703: 		return (undef, sprintf(Database::BI::Controller::Dashboard::_message_text('error_recipe_file'), $path))
+ 2704: 			unless CORE::index($path, "\0") &lt; 0 &amp;&amp; -f $path;
+ 2705: 		return (['path:' . $path . (defined $source-&gt;{table} ? "#$source-&gt;{table}" : '')]);
+ 2706: 	}
+ 2707: 
+ 2708: 	# files: every data file the pattern matches, in name order, the first
+ 2709: 	# being the one fields and lookups are filed under.  No {a,b}: braces
+ 2710: 	# multiply, so a short pattern could ask for millions of names.
+ 2711: 	my $pattern = Database::BI::Controller::Dashboard::_recipe_path($c, $value);
+ 2712: 	require File::Glob;
+ 2713: 	my @files = grep {
+ 2714: 		CORE::index($_, "\0") &lt; 0 &amp;&amp; -f $_ &amp;&amp; Database::BI::Controller::Dashboard::is_supported_file($_) &amp;&amp; !Database::BI::Controller::Dashboard::_outside_roots($c, $_)
+ 2715: 	} File::Glob::bsd_glob($pattern, File::Glob::GLOB_NOSORT());
+ 2716: 	@files = sort @files;
+ 2717: 	return (undef, sprintf(Database::BI::Controller::Dashboard::_message_text('error_recipe_files_none'), $pattern)) unless @files;
+ 2718: 	return (undef, sprintf(Database::BI::Controller::Dashboard::_message_text('error_recipe_files_many'), $pattern, $RECIPE_MAX_FILES))
+ 2719: 		if @files &gt; $RECIPE_MAX_FILES;
+ 2720: 	return ([ map { "path:$_" } @files ]);
+ 2721: }
+ 2722: 
+ 2723: # _share_secret($self) -&gt; $secret_string
+ 2724: #
+ 2725: # The key share and embed tokens are signed with: config share_secret, else
+ 2726: # one derived from the application's first secret.  It used to fall back to a
+ 2727: # fixed string, the same on every install, so anyone could sign a token for
+ 2728: # any canvas, with any expiry, and read it without the password.  The first
+ 2729: # secret is random for each start unless config secrets sets it, so without
+ 2730: # either a restart ends every link (_share_links_last says which).  It is
+ 2731: # derived, not the secret itself, so a token is never a signature that the
+ 2732: # session cookie or a map list would also accept.
+ 2733: sub _share_secret :Protected ($self) {
+ 2734: 	my $s = $self-&gt;app-&gt;config('share_secret') // '';
+ 2735: 	return $s if !ref($s) &amp;&amp; length $s;
+ 2736: 	require Digest::SHA;
+ 2737: 	return Digest::SHA::hmac_sha256_hex('Database::BI share tokens', $self-&gt;app-&gt;secrets-&gt;[0]);
+ 2738: }
+ 2739: 
+ 2740: # _share_links_last($self) -&gt; 1 | 0
+ 2741: #
+ 2742: # Whether a share link outlives a restart: true when share_secret or secrets
+ 2743: # is configured, so the key is the same next time.
+ 2744: sub _share_links_last :Protected ($self) {
+ 2745: 	my $s       = $self-&gt;app-&gt;config('share_secret') // '';
+ 2746: 	my $secrets = $self-&gt;app-&gt;config('secrets');
+ 2747: 	return (!ref($s) &amp;&amp; length $s) || (ref($secrets) eq 'ARRAY' &amp;&amp; @{$secrets}) ? 1 : 0;
+ 2748: }
+ 2749: 
+ 2750: # _make_share_token($self, $id, $expires) -&gt; $token_string
+ 2751: #
+ 2752: # Signs with HMAC-SHA256 using Digest::SHA (Perl core since 5.10).
+ 2753: sub _make_share_token :Protected ($self, $id, $expires) {
+ 2754: 	require Digest::SHA;
+ 2755: 	require MIME::Base64;
+ 2756: 	my $secret  = _share_secret($self);
+ 2757: 	my $payload = "$id|$expires";
+ 2758: 	my $hmac    = Digest::SHA::hmac_sha256_hex($payload, $secret);
+ 2759: 	return MIME::Base64::encode_base64url("$payload|$hmac");
+ 2760: }
+ 2761: 
+ 2762: # _verify_share_token($self, $id, $token) -&gt; 1 | undef
+ 2763: sub _verify_share_token :Protected ($self, $id, $token) {
+ 2764: 	return undef unless defined $token &amp;&amp; length $token;
+ 2765: 	require MIME::Base64;
+ 2766: 	my $decoded = eval { MIME::Base64::decode_base64url($token) };
+ 2767: 	return undef unless defined $decoded;
+ 2768: 	my ($tid, $expires, $hmac) = split /\|/, $decoded, 3;
+ 2769: 	return undef unless defined $tid &amp;&amp; defined $expires &amp;&amp; defined $hmac;
+ 2770: 	return undef unless $tid eq $id;
+ 2771: 	return undef unless $expires =~ /\A\d+\z/ &amp;&amp; $expires &gt; time();
+ 2772: 	require Digest::SHA;
+ 2773: 	my $secret   = _share_secret($self);
+ 2774: 	my $expected = Digest::SHA::hmac_sha256_hex("$id|$expires", $secret);
+ 2775: 	return undef unless length($hmac) == length($expected);
+ 2776: 	# Every character is compared, so the time taken says nothing about how
+ 2777: 	# much of a guessed signature was right.
+ 2778: 	my $diff = 0;
+ 2779: 	$diff |= ord(substr($hmac, $_, 1)) ^ ord(substr($expected, $_, 1)) for 0 .. length($expected) - 1;
+ 2780: 	return undef if $diff;
+ 2781: 	return 1;
+ 2782: }
+ 2783: 
+ 2784: # POST /api/analyses/:id/share
+ 2785: sub analyses_share ($self) {
+ 2786: 	my $id = $self-&gt;stash('id') // '';
+ 2787: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+ 2788: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+ 2789: 
+ 2790: 	my $analyses = $self-&gt;_read_analyses;
+ 2791: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+ 2792: 		unless exists $analyses-&gt;{$id};
+ 2793: 
+ 2794: 	my $expires = time() + $SHARE_TOKEN_TTL;
+ 2795: 	my $token   = _make_share_token($self, $id, $expires);
+ 2796: 	my $url     = $self-&gt;req-&gt;url-&gt;base-&gt;to_string . "/share/$id?token=" . url_escape($token);
+ 2797: 
+ 2798: 	$self-&gt;render(json =&gt; {
+ 2799: 		token =&gt; $token, url =&gt; $url, expires =&gt; $expires,
+ 2800: 		lasts_restart =&gt; _share_links_last($self) ? Mojo::JSON::true() : Mojo::JSON::false(),
+ 2801: 	});
+ 2802: }
+ 2803: 
+ 2804: # ---------------------------------------------------------------------------
+ 2805: # Alerts: thresholds kept on a canvas, checked from the panel or on a timer
+ 2806: # ---------------------------------------------------------------------------
+ 2807: 
+ 2808: Readonly my $ALERT_MAX_THRESHOLDS =&gt; 50;
+ 2809: Readonly my $ALERT_RECENT         =&gt; 20;
+ 2810: 
+ 2811: # _alerts_error(\%alerts) -&gt; $message | undef
+ 2812: #
+ 2813: # Purpose: Refuse a canvas's alerts that the check could not read.
+ 2814: # Entry:   { thresholds =&gt; [ { measure, op, value, col?, fn? } ], suppress?,
+ 2815: #          recovery? }.
+ 2816: # Exit:    A plain-English reason, or undef.
+ 2817: sub _alerts_error {
+ 2818: 	my ($alerts) = @_;
+ 2819: 	return 'alerts must be an object' unless ref $alerts eq 'HASH';
+ 2820: 	my $list = $alerts-&gt;{thresholds} // [];
+ 2821: 	return 'alerts.thresholds must be an array' unless ref $list eq 'ARRAY';
+ 2822: 	return "alerts.thresholds may hold at most $ALERT_MAX_THRESHOLDS entries" if @$list &gt; $ALERT_MAX_THRESHOLDS;
+ 2823: 	my %ops = map { $_ =&gt; 1 } Database::BI::Alert::operators();
+ 2824: 	my %fns = map { $_ =&gt; 1 } Database::BI::Alert::functions();
+ 2825: 	for my $t (@$list) {
+ 2826: 		return 'each alert threshold must be an object' unless ref $t eq 'HASH';
+ 2827: 		for my $k (qw(measure op value)) {
+ 2828: 			return "an alert threshold needs $k" unless defined $t-&gt;{$k} &amp;&amp; !ref $t-&gt;{$k} &amp;&amp; length $t-&gt;{$k};
+ 2829: 		}
+ 2830: 		return 'an alert threshold names a measure of 1 to 200 characters without control characters'
+ 2831: 			unless length $t-&gt;{measure} &lt;= 200 &amp;&amp; $t-&gt;{measure} !~ /[\x00-\x1f\x7f:|]/;
+ 2832: 		return "an alert threshold's comparison must be one of " . join(' ', sort keys %ops)
+ 2833: 			unless $ops{ $t-&gt;{op} };
+ 2834: 		return "an alert threshold's value must be a number"
+ 2835: 			unless $t-&gt;{value} =~ /\A-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/;
+ 2836: 		if (defined $t-&gt;{fn} || defined $t-&gt;{col}) {
+ 2837: 			return "an alert threshold's function must be one of " . join(' ', sort keys %fns)
+ 2838: 				unless defined $t-&gt;{fn} &amp;&amp; !ref $t-&gt;{fn} &amp;&amp; $fns{ $t-&gt;{fn} };
+ 2839: 			return 'an alert threshold needs a column unless it counts rows'
+ 2840: 				if $t-&gt;{fn} ne 'count' &amp;&amp; !(defined $t-&gt;{col} &amp;&amp; !ref $t-&gt;{col} &amp;&amp; length $t-&gt;{col});
+ 2841: 			return 'an alert threshold names a column of up to 200 characters without control characters'
+ 2842: 				if defined $t-&gt;{col} &amp;&amp; (ref $t-&gt;{col} || length $t-&gt;{col} &gt; 200 || $t-&gt;{col} =~ /[\x00-\x1f\x7f]/);
+ 2843: 		}
+ 2844: 	}
+ 2845: 	if (defined $alerts-&gt;{suppress} &amp;&amp; (ref $alerts-&gt;{suppress} || length $alerts-&gt;{suppress})) {
+ 2846: 		return 'alerts.suppress must be a time such as 30m, 6h or 1d'
+ 2847: 			unless !ref $alerts-&gt;{suppress} &amp;&amp; defined Database::BI::Alert::parse_duration($alerts-&gt;{suppress});
+ 2848: 	}
+ 2849: 	return undef;
+ 2850: }
+ 2851: 
+ 2852: # _alerts_of(\%canvas) -&gt; { thresholds, suppress, recovery }
+ 2853: #
+ 2854: # Purpose: The canvas's alerts in one shape, whether or not it has any.
+ 2855: sub _alerts_of {
+ 2856: 	my ($a) = @_;
+ 2857: 	my $al = ref $a-&gt;{alerts} eq 'HASH' ? $a-&gt;{alerts} : {};
+ 2858: 	return {
+ 2859: 		thresholds =&gt; [ grep { ref $_ eq 'HASH' } @{ ref $al-&gt;{thresholds} eq 'ARRAY' ? $al-&gt;{thresholds} : [] } ],
+ 2860: 		suppress   =&gt; defined $al-&gt;{suppress} &amp;&amp; !ref $al-&gt;{suppress} ? $al-&gt;{suppress} : '',
+ 2861: 		recovery   =&gt; $al-&gt;{recovery} ? 1 : 0,
+ 2862: 	};
+ 2863: }
+ 2864: 
+ 2865: # _alert_files($c) -&gt; ($state_path, $log_path) | ()
+ 2866: #
+ 2867: # Purpose: Where alerts keep their memory and their log: the model folder,
+ 2868: #          beside analyses.json, where script/bi-alert keeps its state too.
+ 2869: sub _alert_files {
+ 2870: 	my ($c) = @_;
+ 2871: 	my $apath = $c-&gt;_analyses_path // return ();
+ 2872: 	my $dir = Mojo::File-&gt;new($apath)-&gt;dirname;
+ 2873: 	return ($dir-&gt;child('alerts-state.json')-&gt;to_string, $dir-&gt;child('alerts-log.json')-&gt;to_string,
+ 2874: 		$dir-&gt;child('alerts-run.json')-&gt;to_string);
+ 2875: }
+ 2876: 
+ 2877: # GET /api/analyses/:id/alerts
+ 2878: #
+ 2879: # What the canvas's Alerts panel shows: the thresholds, the measures the canvas
+ 2880: # already defines, the recent alerts, and whether a delivery command is set.
+ 2881: sub alerts_get ($self) {
+ 2882: 	my $id = $self-&gt;stash('id') // '';
+ 2883: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+ 2884: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+ 2885: 	my $a = $self-&gt;_read_analyses-&gt;{$id};
+ 2886: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+ 2887: 		unless $a;
+ 2888: 
+ 2889: 	my $of = _alerts_of($a);
+ 2890: 	my (undef, $log) = _alert_files($self);
+ 2891: 	my @recent = grep { ($_-&gt;{id} // '') eq $id } Database::BI::Alert::load_log($log);
+ 2892: 	@recent = reverse @recent;
+ 2893: 	splice @recent, $ALERT_RECENT if @recent &gt; $ALERT_RECENT;
+ 2894: 	for my $e (@recent) { $e-&gt;{when} = Database::BI::Alert::iso($e-&gt;{time}) }
+ 2895: 
+ 2896: 	my $every = $self-&gt;app-&gt;config('alert_every');
+ 2897: 	$self-&gt;render(json =&gt; {
+ 2898: 		%$of,
+ 2899: 		spec     =&gt; ($a-&gt;{datasets} &amp;&amp; $a-&gt;{datasets}[0] ? $a-&gt;{datasets}[0]{spec} : undef),
+ 2900: 		measures =&gt; [ map { $_-&gt;{as} // $_-&gt;{alias} } grep { ref $_ eq 'HASH' } Database::BI::Alert::measures_of($a) ],
+ 2901: 		recent   =&gt; \@recent,
+ 2902: 		notify   =&gt; $self-&gt;app-&gt;config('alert_notify_cmd') ? Mojo::JSON::true() : Mojo::JSON::false(),
+ 2903: 		every    =&gt; (defined $every &amp;&amp; length $every ? "$every" : undef),
+ 2904: 	});
+ 2905: }
+ 2906: 
+ 2907: # POST /api/analyses/:id/alerts/check   { "dry": true }
+ 2908: #
+ 2909: # Checks the canvas's thresholds now, exactly as the timer does.  "dry" reports
+ 2910: # without recording anything or delivering.
+ 2911: sub alerts_check ($self) {
+ 2912: 	my $id = $self-&gt;stash('id') // '';
+ 2913: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid') }, status =&gt; 400)
+ 2914: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+ 2915: 	return $self-&gt;render(json =&gt; { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id) }, status =&gt; 404)
+ 2916: 		unless $self-&gt;_read_analyses-&gt;{$id};
+ 2917: 	my $body = length($self-&gt;req-&gt;body // '') ? eval { decode_json($self-&gt;req-&gt;body) } : {};
+ 2918: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_analysis_json_error($@) }, status =&gt; 400)
+ 2919: 		unless ref $body eq 'HASH';
+ 2920: 
+ 2921: 	my $r = check_alerts($self, $id, dry =&gt; $body-&gt;{dry} ? 1 : 0);
+ 2922: 	return $self-&gt;render(json =&gt; { error =&gt; $r-&gt;{error} }, status =&gt; $r-&gt;{status} // 400) if $r-&gt;{error};
+ 2923: 	$self-&gt;render(json =&gt; $r);
+ 2924: }
+ 2925: 
+ 2926: # check_alerts($c, $id, %opt) -&gt; \%result
+ 2927: #
+ 2928: # Purpose: Check one canvas's thresholds against its first dataset: what the
+ 2929: #          Alerts panel's buttons and the timer both do.
+ 2930: # Entry:   $c is a controller; $id a saved canvas.  dry =&gt; 1 reports only; now
+ 2931: #          =&gt; $epoch replaces the clock (tests).
+ 2932: # Exit:    { lines, crossings, recoveries, delivered, problem?, dry } -- or
+ 2933: #          { error, status } when nothing could be checked.
+ 2934: # Side Effects: Unless dry: records announced crossings in alerts-state.json
+ 2935: #          (the throttle and recovery memory script/bi-alert shares), appends to
+ 2936: #          alerts-log.json, and runs config alert_notify_cmd once when anything
+ 2937: #          is announced.  A delivery that fails records nothing, so the next
+ 2938: #          check announces it again.
+ 2939: sub check_alerts {
+ 2940: 	my ($c, $id, %o) = @_;
+ 2941: 	croak 'check_alerts() needs a controller and a canvas id' unless ref $c &amp;&amp; defined $id;
+ 2942: 	my $a = $c-&gt;_read_analyses-&gt;{$id}
+ 2943: 		or return { error =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id), status =&gt; 404 };
+ 2944: 	my $of = _alerts_of($a);
+ 2945: 	return { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_alerts_none'), status =&gt; 400 } unless @{ $of-&gt;{thresholds} };
+ 2946: 
+ 2947: 	my ($state_path, $log_path) = _alert_files($c);
+ 2948: 	return { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_alerts_store'), status =&gt; 503 } unless defined $state_path;
+ 2949: 
+ 2950: 	my $spec = $a-&gt;{datasets} &amp;&amp; $a-&gt;{datasets}[0] ? $a-&gt;{datasets}[0]{spec} : undef;
+ 2951: 	my ($source) = defined $spec ? $c-&gt;_open_spec($spec) : ();
+ 2952: 	my $records = $source ? eval { $source-&gt;fetch_all } : undef;
+ 2953: 	return { error =&gt; Database::BI::Controller::Dashboard::_message_text('error_alerts_data'), status =&gt; 400 } unless ref $records eq 'ARRAY';
+ 2954: 
+ 2955: 	my @measures = Database::BI::Alert::measures_of($a);
+ 2956: 	my $results = Database::BI::Alert::measure_results(\@measures, $records);
+ 2957: 
+ 2958: 	my $dry      = $o{dry} ? 1 : 0;
+ 2959: 	my $now      = $o{now} // time;
+ 2960: 	my $suppress = Database::BI::Alert::parse_duration($of-&gt;{suppress}) // 0;
+ 2961: 	my $lock     = Database::BI::Controller::Dashboard::_store_lock($c, $state_path);
+ 2962: 	my ($state, $problem) = Database::BI::Alert::load_state($state_path);
+ 2963: 	$c-&gt;app-&gt;log-&gt;warn("Alerts: $problem") if defined $problem;
+ 2964: 
+ 2965: 	my $outcome = Database::BI::Alert::evaluate(
+ 2966: 		id =&gt; $id, results =&gt; $results, now =&gt; $now, state =&gt; $state,
+ 2967: 		checks =&gt; [ map { Database::BI::Alert::check_for($_) } @{ $of-&gt;{thresholds} } ],
+ 2968: 		suppress =&gt; $suppress, suppress_text =&gt; $of-&gt;{suppress}, recovery =&gt; $of-&gt;{recovery}, keep =&gt; 1,
+ 2969: 	);
+ 2970: 	my @crossings  = @{ $outcome-&gt;{crossings} };
+ 2971: 	my @recoveries = @{ $outcome-&gt;{recoveries} };
+ 2972: 
+ 2973: 	my @text = (
+ 2974: 		'Analysis: ' . ($a-&gt;{name} // ''),
+ 2975: 		'Rows:     ' . scalar(@$records),
+ 2976: 		'Measures:',
+ 2977: 		(map { '  ' . $_ . ' = ' . ($results-&gt;{$_} // '(null)') } sort keys %$results),
+ 2978: 		@{ $outcome-&gt;{lines} },
+ 2979: 	);
+ 2980: 	my %result = (lines =&gt; \@text, crossings =&gt; \@crossings, recoveries =&gt; \@recoveries,
+ 2981: 		delivered =&gt; undef, dry =&gt; $dry);
+ 2982: 
+ 2983: 	my @announced = (@crossings, @recoveries);
+ 2984: 	my $failed = 0;
+ 2985: 	my $command = $c-&gt;app-&gt;config('alert_notify_cmd');
+ 2986: 	if (!$dry &amp;&amp; @announced &amp;&amp; defined $command &amp;&amp; length $command) {
+ 2987: 		my @parts;
+ 2988: 		push @parts, sprintf('%d threshold crossing%s', scalar @crossings, @crossings == 1 ? '' : 's') if @crossings;
+ 2989: 		push @parts, sprintf('%d recover%s', scalar @recoveries, @recoveries == 1 ? 'y' : 'ies') if @recoveries;
+ 2990: 		my ($ok, $why) = Database::BI::Alert::deliver(
+ 2991: 			command =&gt; $command, event =&gt; (@crossings ? 'crossed' : 'recovery'),
+ 2992: 			subject =&gt; (@announced == 1 ? $announced[0] : join(', ', @parts)),
+ 2993: 			message =&gt; join("\n", @text) . "\n", timeout =&gt; 30,
+ 2994: 		);
+ 2995: 		$result{delivered} = $ok ? 1 : 0;
+ 2996: 		unless ($ok) {
+ 2997: 			$failed = 1;
+ 2998: 			$result{problem} = $why;
+ 2999: 			$c-&gt;app-&gt;log-&gt;warn("Alerts: $why; the alert is not recorded, so the next check announces it again");
+ 3000: 		}
+ 3001: 	}
+ 3002: 
+ 3003: 	# A failed delivery has told nobody, so the throttle must not remember it.
+ 3004: 	unless ($dry || $failed) {
+ 3005: 		if ($outcome-&gt;{changed}) {
+ 3006: 			my ($ok, $why) = Database::BI::Alert::save_state($state_path, $state);
+ 3007: 			$c-&gt;app-&gt;log-&gt;warn("Alerts: $why") unless $ok;
+ 3008: 		}
+ 3009: 		if (@announced) {
+ 3010: 			my ($ok, $why) = Database::BI::Alert::append_log($log_path, $now, $id, \@crossings, \@recoveries);
+ 3011: 			$c-&gt;app-&gt;log-&gt;warn("Alerts: $why") unless $ok;
+ 3012: 		}
+ 3013: 	}
+ 3014: 	return \%result;
+ 3015: }
+ 3016: 
+ 3017: # run_scheduled_alerts($app, %opt) -&gt; $count
+ 3018: #
+ 3019: # Purpose: The timer's work: check every canvas that has thresholds.  Called
+ 3020: #          every config alert_every seconds by every worker, so a stamp in
+ 3021: #          alerts-run.json, taken under a lock, lets one worker in a period do it.
+ 3022: # Entry:   every =&gt; seconds between checks; now =&gt; $epoch (tests).
+ 3023: # Exit:    How many canvases were checked (0 when another worker had, or none).
+ 3024: sub run_scheduled_alerts {
+ 3025: 	my ($app, %o) = @_;
+ 3026: 	# A controller of our own kind, as the scripts make one; it holds its
+ 3027: 	# transaction weakly, so this sub keeps it.
+ 3028: 	my $tx = Mojo::Transaction::HTTP-&gt;new;
+ 3029: 	my $c  = Database::BI::Controller::Dashboard-&gt;new(app =&gt; $app, tx =&gt; $tx);
+ 3030: 	my (undef, undef, $run_path) = _alert_files($c);
+ 3031: 	return 0 unless defined $run_path;
+ 3032: 	my $now = $o{now} // time;
+ 3033: 	my $every = $o{every} // 0;
+ 3034: 	{
+ 3035: 		my $lock = Database::BI::Controller::Dashboard::_store_lock($c, $run_path);
+ 3036: 		my ($run) = Database::BI::Alert::load_state($run_path);
+ 3037: 		return 0 if $run-&gt;{last_run} &amp;&amp; $now - $run-&gt;{last_run} &lt; $every * 0.9;
+ 3038: 		$run-&gt;{last_run} = $now;
+ 3039: 		Database::BI::Alert::save_state($run_path, $run);
+ 3040: 	}
+ 3041: 	my $count = 0;
+ 3042: 	my $all = $c-&gt;_read_analyses;
+ 3043: 	for my $id (sort keys %$all) {
+ 3044: 		next unless @{ _alerts_of($all-&gt;{$id})-&gt;{thresholds} };
+ 3045: 		my $r = eval { check_alerts($c, $id, now =&gt; $now) };
+ 3046: 		if (!$r || $r-&gt;{error}) {
+ 3047: 			$app-&gt;log-&gt;warn("Alerts: canvas $id not checked: " . ($r ? $r-&gt;{error} : Database::BI::Controller::Dashboard::_tidy_error($@)));
+ 3048: 			next;
+ 3049: 		}
+ 3050: 		$count++;
+ 3051: 	}
+ 3052: 	return $count;
+ 3053: }
+ 3054: 
+ 3055: # GET /share/:id?token=...
+ 3056: sub share_view ($self) {
+ 3057: 	my $id    = $self-&gt;stash('id') // '';
+ 3058: 	my $token = $self-&gt;param('token') // '';
+ 3059: 	return $self-&gt;render(text =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid'), status =&gt; 400)
+ 3060: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+ 3061: 	return $self-&gt;render(text =&gt; Database::BI::Controller::Dashboard::_message_text('error_token_missing'), status =&gt; 401)
+ 3062: 		unless length $token;
+ 3063: 	unless (_verify_share_token($self, $id, $token)) {
+ 3064: 		return $self-&gt;render(text =&gt; Database::BI::Controller::Dashboard::_message_text('error_token_invalid'), status =&gt; 403);
+ 3065: 	}
+ 3066: 
+ 3067: 	my $analyses = $self-&gt;_read_analyses;
+ 3068: 	return $self-&gt;render(text =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id), status =&gt; 404)
+ 3069: 		unless exists $analyses-&gt;{$id};
+ 3070: 	my $a = $analyses-&gt;{$id};
+ 3071: 
+ 3072: 	my @visuals = @{ $a-&gt;{visuals} // [] };
+ 3073: 	unless (@visuals) {
+ 3074: 		return $self-&gt;render(text =&gt; 'This shared analysis has no visuals', status =&gt; 404);
+ 3075: 	}
+ 3076: 
+ 3077: 	# Reuse canvas_render logic by temporarily setting id in stash and
+ 3078: 	# forwarding; set sharing_mode so the template hides admin controls.
+ 3079: 	$self-&gt;stash(sharing_mode =&gt; 1);
+ 3080: 	# Delegate to canvas_render which reads stash('id').
+ 3081: 	return $self-&gt;canvas_render;
+ 3082: }
+ 3083: 
+ 3084: # GET /embed/:id?token=...
+ 3085: sub embed_view ($self) {
+ 3086: 	my $id    = $self-&gt;stash('id') // '';
+ 3087: 	my $token = $self-&gt;param('token') // '';
+ 3088: 	return $self-&gt;render(text =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid'), status =&gt; 400)
+ 3089: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+ 3090: 	return $self-&gt;render(text =&gt; Database::BI::Controller::Dashboard::_message_text('error_token_missing'), status =&gt; 401)
+ 3091: 		unless length $token;
+ 3092: 	unless (_verify_share_token($self, $id, $token)) {
+ 3093: 		return $self-&gt;render(text =&gt; Database::BI::Controller::Dashboard::_message_text('error_token_invalid'), status =&gt; 403);
+ 3094: 	}
+ 3095: 
+ 3096: 	my $analyses = $self-&gt;_read_analyses;
+ 3097: 	return $self-&gt;render(text =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id), status =&gt; 404)
+ 3098: 		unless exists $analyses-&gt;{$id};
+ 3099: 	my $a = $analyses-&gt;{$id};
+ 3100: 
+ 3101: 	# Every HTML page gets this from the after_dispatch hook in Database::BI;
+ 3102: 	# the page made to be framed says it itself, so it never depends on that.
+ 3103: 	# The sites embed_frame_ancestors names are allowed by frame-ancestors,
+ 3104: 	# which the browsers that know it follow in place of this header; those
+ 3105: 	# that know only this header refuse them, which is the safe way to fail.
+ 3106: 	$self-&gt;res-&gt;headers-&gt;header('X-Frame-Options' =&gt; 'SAMEORIGIN');
+ 3107: 	my @framers = Database::BI::_embed_frame_ancestors($self-&gt;app-&gt;config);
+ 3108: 	$self-&gt;stash(csp_frame_ancestors =&gt; \@framers) if @framers;
+ 3109: 
+ 3110: 	my @visuals = @{ $a-&gt;{visuals} // [] };
+ 3111: 	unless (@visuals) {
+ 3112: 		return $self-&gt;render(text =&gt; 'This shared analysis has no visuals', status =&gt; 404);
+ 3113: 	}
+ 3114: 
+ 3115: 	# Drawn as on the canvas page, each card through its own failure: one card that
+ 3116: 	# cannot be drawn says so, and leaves the others.
+ 3117: 	my $ctx = _canvas_render_context($self, $a, $self-&gt;req-&gt;url-&gt;query-&gt;to_string);
+ 3118: 	return $self-&gt;render(text =&gt; $ctx-&gt;{error}, status =&gt; $ctx-&gt;{status})
+ 3119: 		if $ctx-&gt;{error};
+ 3120: 
+ 3121: 	my (@rendered, $head);
+ 3122: 	for my $i (0 .. $#visuals) {
+ 3123: 		my $vis  = $visuals[$i];
+ 3124: 		my $card = eval {
+ 3125: 			_render_visual_html($self, 
+ 3126: 				$vis, $ctx-&gt;{records}, $ctx-&gt;{columns}, $ctx-&gt;{src}, $i, $ctx-&gt;{spec_key}, 0, $ctx-&gt;{cross_row},
+ 3127: 			);
+ 3128: 		} // { error =&gt; Database::BI::Controller::Dashboard::_tidy_error($@) };
+ 3129: 		$head //= $card-&gt;{head} if length($card-&gt;{head} // '');
+ 3130: 		push @rendered, {
+ 3131: 			id    =&gt; $i,
+ 3132: 			title =&gt; ($vis-&gt;{title} // $card-&gt;{title} // ''),
+ 3133: 			html  =&gt; $card-&gt;{html},
+ 3134: 			error =&gt; $card-&gt;{error},
+ 3135: 			kind  =&gt; ($vis-&gt;{kind} // ''),
+ 3136: 			plain =&gt; _text_card_plain($vis),
+ 3137: 		};
+ 3138: 	}
+ 3139: 
+ 3140: 	$self-&gt;stash(embed_mode =&gt; 1, sharing_mode =&gt; 1);
+ 3141: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 3142: 	$self-&gt;render(
+ 3143: 		handler     =&gt; 'tt',
+ 3144: 		template    =&gt; "$platform/$language/embed",
+ 3145: 		format      =&gt; 'html',
+ 3146: 		title       =&gt; $a-&gt;{name},
+ 3147: 		canvas_id   =&gt; $id,
+ 3148: 		canvas_name =&gt; $a-&gt;{name},
+ 3149: 		visuals     =&gt; \@rendered,
+ 3150: 		card_head   =&gt; ($head // ''),
+ 3151: 		language    =&gt; $language,
+ 3152: 	);
+ 3153: }
+ 3154: 
+ 3155: # GET /a/:id/visual/:n/:format
+ 3156: sub visual_download ($self) {
+ 3157: 	my $id     = $self-&gt;stash('id')     // '';
+ 3158: 	my $n      = $self-&gt;stash('n')      // 0;
+ 3159: 	my $format = $self-&gt;stash('fmt') // '';
+ 3160: 
+ 3161: 	return $self-&gt;render(text =&gt; Database::BI::Controller::Dashboard::_message_text('error_analysis_id_invalid'), status =&gt; 400)
+ 3162: 		unless $id =~ /\A[A-Za-z0-9]+\z/;
+ 3163: 	return $self-&gt;render(text =&gt; 'Format must be csv or png', status =&gt; 400)
+ 3164: 		unless $format =~ /\A(?:csv|png)\z/;
+ 3165: 	return $self-&gt;render(text =&gt; 'Visual index must be a non-negative integer', status =&gt; 400)
+ 3166: 		unless $n =~ /\A\d+\z/;
+ 3167: 
+ 3168: 	my $analyses = $self-&gt;_read_analyses;
+ 3169: 	return $self-&gt;render(text =&gt; sprintf(Database::BI::Controller::Dashboard::_message_text('error_analysis_not_found'), $id), status =&gt; 404)
+ 3170: 		unless exists $analyses-&gt;{$id};
+ 3171: 	my $a = $analyses-&gt;{$id};
+ 3172: 
+ 3173: 	my @visuals = @{ $a-&gt;{visuals} // [] };
+ 3174: 	return $self-&gt;render(text =&gt; "Visual $n not found", status =&gt; 404)
+ 3175: 		unless $n &lt; scalar @visuals;
+ 3176: 	return $self-&gt;render(text =&gt; Database::BI::Controller::Dashboard::_message_text('error_text_card_no_data'), status =&gt; 404)
+ 3177: 		if ($visuals[$n]{kind} // '') eq 'text';
+ 3178: 
+ 3179: 	if ($format eq 'csv') {
+ 3180: 		$self-&gt;stash(buffer =&gt; 0);
+ 3181: 		# The canvas names its own source: l= on this URL is no way to reach another.
+ 3182: 		my $ctx = _canvas_render_context($self, $a, $self-&gt;req-&gt;url-&gt;query-&gt;to_string);
+ 3183: 		return $self-&gt;render(text =&gt; $ctx-&gt;{error}, status =&gt; $ctx-&gt;{status})
+ 3184: 			if $ctx-&gt;{error};
+ 3185: 		my $records = $ctx-&gt;{records};
+ 3186: 		for my $spec (@{ $visuals[$n]{filters} // [] }) {
+ 3187: 			$records = Database::BI::Controller::Dashboard::_apply_filter_spec($records, $spec);
+ 3188: 		}
+ 3189: 		$self-&gt;res-&gt;headers-&gt;content_disposition(
+ 3190: 			"attachment; filename=\"visual-$n.csv\""
+ 3191: 		);
+ 3192: 		return $self-&gt;render(data =&gt; Database::BI::Controller::Dashboard::_serialize_csv($records, $ctx-&gt;{columns}, 1), format =&gt; 'txt');
+ 3193: 	}
+ 3194: 
+ 3195: 	# PNG: not implemented in the server (canvas/SVG rendering is client-side).
+ 3196: 	# Return 501 with a descriptive message.
+ 3197: 	return $self-&gt;render(
+ 3198: 		text   =&gt; 'PNG download requires the browser SVG renderer; use the PNG button on the card',
+ 3199: 		status =&gt; 501,
+ 3200: 	);
+ 3201: }
+ 3202: 
+ 3203: 
+ 3204: 1;
+ 3205: 
+ 3206: __END__
+ 3207: 
+ 3208: =encoding utf8
+ 3209: 
+ 3210: =head1 NAME
+ 3211: 
+ 3212: Database::BI::Controller::Canvas - canvases
+ 3213: 
+ 3214: =head1 VERSION
+ 3215: 
+ 3216: 0.028.0
+ 3217: 
+ 3218: =head1 DESCRIPTION
+ 3219: 
+ 3220: Saved canvases: their storage routes, cards, rendering, sharing, alerts and recipes.
+ 3221: 
+ 3222: This class inherits L&lt;Database::BI::Controller::Dashboard&gt;, which holds the data pipeline and the
+ 3223: helpers every page shares.  The routes that reach its actions are in
+ 3224: L&lt;Database::BI&gt;.  What each action takes and returns is documented in
+ 3225: L&lt;Database::BI::Controller::Dashboard&gt;.
+ 3226: 
+ 3227: =head1 AUTHOR
+ 3228: 
+ 3229: Nigel Horne C&lt;&lt; &lt;njh@nigelhorne.com&gt; &gt;&gt;
+ 3230: 
+ 3231: =head1 LICENCE AND COPYRIGHT
+ 3232: 
+ 3233: Copyright 2026 Nigel Horne.
+ 3234: 
+ 3235: Usage is subject to the GPL2 licence terms.
+ 3236: If you use it,
+ 3237: please let me know.
+ 3238: 
+ 3239: =cut
+</pre>
+
+<script>
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+}
+
+(function() {
+    const saved = localStorage.getItem('theme');
+    if(saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+    }
+})();
+
+document.addEventListener("mousemove", function(e) {
+	document.querySelectorAll(".lcsaj-tip-text, .cpd-tip-text").forEach(function(tip) {
+		tip.style.left = (e.clientX + 12) + "px";
+		tip.style.top  = (e.clientY + 12) + "px";
+	});
+});
+</script>
+</body>
+</html>
+	

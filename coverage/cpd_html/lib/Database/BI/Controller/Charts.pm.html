@@ -1,0 +1,2774 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CPD: lib/Database/BI/Controller/Charts.pm</title>
+<style>
+
+/* --------------------------------------------------
+   CSS Variables (Light Mode Default)
+-------------------------------------------------- */
+
+:root {
+    --bg: #ffffff;
+    --text: #000000;
+    --table-header: #333;
+    --table-header-text: #ffffff;
+
+    --survived-1: #f8d7da;
+    --survived-2: #f5b7b1;
+    --survived-3: #ec7063;
+
+    --killed: #d4edda;
+    --border: #cccccc;
+}
+
+/* --------------------------------------------------
+   Dark Mode Overrides
+-------------------------------------------------- */
+
+html[data-theme='dark'] {
+    --bg: #1e1e1e;
+    --text: #dddddd;
+    --table-header: #222;
+    --table-header-text: #ffffff;
+
+    --survived-1: #5c2b2e;
+    --survived-2: #7b2c2f;
+    --survived-3: #a93226;
+
+    --killed: #1e4620;
+    --border: #555;
+}
+
+/* --------------------------------------------------
+   Global Styles
+-------------------------------------------------- */
+
+body {
+	font-family: sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    background: var(--table-header);
+    color: var(--table-header-text);
+}
+
+.survived-1 { background-color: var(--survived-1); }
+.survived-2 { background-color: var(--survived-2); }
+.survived-3 { background-color: var(--survived-3); }
+
+.killed { background-color: var(--killed); }
+
+.legend {
+    border: 1px solid #ccc;
+    background: #fafafa;
+    padding: 10px;
+    margin: 15px 0;
+    font-size: 0.9em;
+}
+
+.legend pre {
+    background: #f4f4f4;
+    padding: 5px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0 6px 0 20px;
+    vertical-align: middle;
+    border: 1px solid var(--border);
+}
+
+/* White box for non-mutated lines */
+.legend-box.none {
+	background-color: var(--bg);
+}
+
+/* --------------------------------------------------
+   Suggested Test Box Styling
+   Theme-aware and readable in light & dark modes
+-------------------------------------------------- */
+
+.suggested-test {
+    margin-top: 6px;
+    margin-bottom: 12px;
+
+    /* Use theme variables instead of hardcoded colors */
+    background: var(--bg);
+    color: var(--text);
+
+    padding: 8px;
+    border-radius: 4px;
+
+    /* Subtle border for visual separation */
+    border: 1px solid var(--border);
+}
+
+/* Label styling */
+.suggest-label {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+/* Ensure the test code block inherits readable colors */
+.suggested-test pre {
+    background: transparent;   /* Prevent nested dark blocks */
+    color: inherit;            /* Match theme text color */
+    margin: 0;
+    font-family: monospace;
+}
+
+pre { line-height: 1.4; }
+
+pre > details {
+    margin: 0.2em 0;
+}
+
+pre > details:first-child {
+    margin-top: 0;
+}
+
+pre > details:last-child {
+    margin-bottom: 0;
+}
+
+pre details,
+pre summary,
+pre ul,
+pre li {
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.nav { margin-bottom: 1em; }
+
+.toggle {
+    float: right;
+    cursor: pointer;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+/* Tooltip container */
+.tooltip {
+	position: relative;
+	cursor: help;
+}
+
+/* Tooltip bubble */
+.tooltip:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    background: var(--table-header);
+    color: var(--table-header-text);
+    padding: 6px 10px;
+    white-space: normal;
+    max-width: 300px;
+    min-width: 30ch;
+    font-size: 12px;
+    border-radius: 6px;
+    z-index: 1000;
+    margin-left: 10ch;   /* move tooltip ~10 characters to the right */
+}
+
+.mutant-details {
+	margin-left: 2em;
+	font-size: 0.9em;
+}
+
+/* Indent the list of mutations that displays when expanding by 8 characters */
+pre details.mutant-details ul {
+	padding-left: 8ch;
+	margin: 0.2em 0;
+}
+
+.mutant-details summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.lcsaj-dot {
+    color: #5555ff;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-dot-uncovered {
+    color: #cc4444;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-tip {
+	position: relative;
+	display: inline-block;
+}
+
+.lcsaj-tip .lcsaj-tip-text {
+	visibility: hidden;
+	background-color: #333;
+	color: #fff;
+	padding: 4px 8px;
+	border-radius: 4px;
+	font-size: 11px;
+	white-space: nowrap;
+	position: fixed;
+	z-index: 9999;
+	pointer-events: none;
+}
+
+.lcsaj-tip:hover .lcsaj-tip-text {
+	visibility: visible;
+}
+
+.cpd-dot {
+    color: #cc8800;
+    font-size: 10px;
+    margin-right: 3px;
+    cursor: help;
+    text-decoration: none;
+}
+a.cpd-dot { cursor: pointer; }
+a.cpd-dot:hover { color: #ff8800; }
+
+.cpd-tip {
+    position: relative;
+    display: inline-block;
+}
+
+.cpd-tip .cpd-tip-text {
+    visibility: hidden;
+    background-color: #333;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.cpd-tip:hover .cpd-tip-text {
+    visibility: visible;
+}
+
+/* CPD drill-down page styles */
+.dup-line { background-color: #fff3cd; display: block; }
+.dup-line:hover { background-color: #ffe082; }
+.intra-dot { color: #9944cc; margin-right: 4px; cursor: help; text-decoration: none; }
+a.intra-dot { cursor: pointer; }
+a.intra-dot:hover { color: #7700bb; }
+.cpd-legend {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    display: inline-block;
+    padding: 6px 10px;
+    margin-bottom: 1em;
+    font-size: 0.9em;
+}
+
+</style>
+</head>
+<body>
+<button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
+<div class="nav">&larr; <a href="Canvas.pm.html">lib/Database/BI/Controller/Canvas.pm</a> &nbsp; <a href="../../../../../index.html">&uarr; Dashboard</a> &nbsp; <a href="Geo.pm.html">lib/Database/BI/Controller/Geo.pm</a> &rarr; &nbsp; &nbsp;
+<a href="https://github.com/nigelhorne/Database-BI/blob/d2f0e8db4ba81efc238281c49f1793e9d5b279d8/lib/Database/BI/Controller/Charts.pm" target="_blank">View on GitHub &#128269;</a></div>
+<h1>lib/Database/BI/Controller/Charts.pm &mdash; Duplicate Code Regions</h1>
+<div class="legend cpd-legend">
+  <span class="cpd-dot">&#9670;</span> Amber lines duplicate code in another file &mdash; hover for location.<br>
+  <span class="intra-dot">&#9670;</span> Purple: duplicate of another region within this same file.
+</div>
+<pre>
+    1: package Database::BI::Controller::Charts;
+    2: 
+    3: use strict;
+    4: use warnings;
+    5: 
+    6: our $VERSION = '0.028.0';
+    7: 
+    8: use Mojo::Base 'Database::BI::Controller::Dashboard', -strict, -signatures;
+    9: 
+   10: use Carp		qw(croak carp);
+   11: use Cwd			qw(realpath);
+   12: use List::Util		qw(all min max sum);
+   13: use CGI::Info;
+   14: use CGI::Lingua;
+   15: use Database::BI::I18N ();
+   16: use Unicode::Normalize ();
+   17: use Database::BI::Tutorial;
+   18: use Database::BI::Util;
+   19: use Database::BI::Filter ();
+   20: use Mojo::File;
+   21: use Mojo::JSON		qw(encode_json decode_json from_json to_json);
+   22: use Mojo::Parameters;
+   23: use Mojo::URL;
+   24: use Encode ();
+   25: use Mojo::Transaction::HTTP ();
+   26: use Database::BI::Alert ();
+   27: use Mojo::Util		qw(url_escape encode xml_escape secure_compare);
+   28: use Digest::SHA		qw(hmac_sha256_hex);
+   29: use Scalar::Util ();
+   30: use Database::BI::Password ();
+   31: use File::Path		qw(remove_tree);
+   32: use File::Spec;
+   33: use Fcntl		qw(:flock);
+   34: use File::Temp		qw(tempfile tempdir);
+   35: use Time::HiRes		();
+   36: use Readonly;
+   37: use Sub::Protected;
+   38: 
+   39: # Shared with the base class by alias: one value, one definition.
+   40: our ($MAX_HISTOGRAM_BINS, @MEASURE_FNS, %SCATTER_SCHEMES);
+   41: BEGIN {
+   42: 	no warnings 'once';
+   43: 	*MAX_HISTOGRAM_BINS = \$Database::BI::Controller::Dashboard::MAX_HISTOGRAM_BINS;
+   44: 	*MEASURE_FNS = \@Database::BI::Controller::Dashboard::MEASURE_FNS;
+   45: 	*SCATTER_SCHEMES = \%Database::BI::Controller::Dashboard::SCATTER_SCHEMES;
+   46: }
+   47: 
+   48: # graph_view
+   49: #
+   50: # Purpose: Render a D3.js line chart from the current data pipeline.
+   51: # Entry:   Query params identical to /join (l=, j=, c=, f=, d=) plus:
+   52: #            x=&lt;column&gt;  -- X-axis column name
+   53: #            y=&lt;column&gt;  -- Y-axis column name (values must be numeric)
+   54: #            back=&lt;url&gt;  -- URL for the "Back to table" link (set by JS)
+   55: # Exit:    Emits a TT-rendered HTML page with a brush-to-zoom HTML::D3 snippet.
+   56: #          Each data point carries an "extra" hash of every column not used
+   57: #          as the X or Y axis; HTML::D3 displays these in the hover tooltip.
+   58: #          A "Reset zoom" button appears after the user brushes to zoom in.
+   59: #          Returns HTTP 400 for missing/invalid column names, 404 if the
+   60: #          data source cannot be opened, 200 with an error message when
+   61: #          no plottable rows exist.
+   62: sub graph_view ($self) {
+   63: 	my $x_col      = $self-&gt;param('x')      // '';
+   64: 	my $y_col      = $self-&gt;param('y')      // '';
+   65: 	my $series_col = $self-&gt;param('series') // '';
+   66: 	my $agg_fn     = lc($self-&gt;param('agg') // '');
+   67: 	my $back       = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+   68: 	my $back2      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+   69: 	my $back2_lbl  = $self-&gt;param('back2_label') // '';
+   70: 
+   71: 	return $self-&gt;render(text =&gt; 'Missing x or y column parameter', status =&gt; 400)
+   72: 		unless length($x_col) &amp;&amp; length($y_col);
+   73: 
+   74: 	# ?agg= is the measure vocabulary the pivot and the stats page already use,
+   75: 	# with no new names: a misspelt one is refused here rather than drawn as
+   76: 	# nothing.  Absent, this route behaves exactly as it always has.
+   77: 	if (length $agg_fn &amp;&amp; !Database::BI::Controller::Dashboard::_measure_fn_ok($agg_fn)) {
+   78: 		return $self-&gt;render(
+   79: 			text   =&gt; $self-&gt;_i18n('error_agg_fn', $agg_fn, join(' ', @MEASURE_FNS)),
+   80: 			status =&gt; 400,
+   81: 		);
+   82: 	}
+   83: 
+   84: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+   85: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404)
+   86: 		unless defined $records;
+   87: 
+   88: 	my $span = $self-&gt;_span_calc_spec($columns, 'x');
+   89: 	return $self-&gt;render(text =&gt; $span-&gt;{error}, status =&gt; 400) if $span &amp;&amp; $span-&gt;{error};
+   90: 
+   91: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns,
+   92: 		($span ? { calc =&gt; $span-&gt;{calc} } : undef)) };
+   93: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+   94: 
+   95: 	# Pre-filter before building pairs, same as _run_export_pipeline.
+   96: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+   97: 
+   98: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+   99: 	return $self-&gt;render(text =&gt; "Column not found: $x_col", status =&gt; 400)
+  100: 		unless $col_set{$x_col};
+  101: 	return $self-&gt;render(text =&gt; "Column not found: $y_col", status =&gt; 400)
+  102: 		unless $col_set{$y_col};
+  103: 	if (length $series_col) {
+  104: 		return $self-&gt;render(text =&gt; "Column not found: $series_col", status =&gt; 400)
+  105: 			unless $col_set{$series_col};
+  106: 	}
+  107: 
+  108: 	# The x axis is the dimension span= buckets.
+  109: 	$x_col = $span-&gt;{col} if $span;
+  110: 
+  111: 	# --- Aggregated path: ?agg= plots one point per group of the x axis rather
+  112: 	# than one per row, which is what turns a bucketed x into a timechart. ---
+  113: 	if (length $agg_fn) {
+  114: 		my $m = Database::BI::Controller::Dashboard::_visual_measure($agg_fn, $y_col);
+  115: 		return $self-&gt;render(text =&gt; $m-&gt;{error}, status =&gt; 400) if $m-&gt;{error};
+  116: 
+  117: 		my $agg_rows = $self-&gt;_grouped_totals(
+  118: 			{ source =&gt; $src, records =&gt; $records },
+  119: 			{
+  120: 				by  =&gt; [ length($series_col) ? ($x_col, $series_col) : ($x_col) ],
+  121: 				fn  =&gt; $m-&gt;{fn},
+  122: 				val =&gt; $m-&gt;{val},
+  123: 				as  =&gt; 'value',
+  124: 			},
+  125: 		);
+  126: 
+  127: 		my (%value_of, %series_seen, @series_order, %bucket_seen, @bucket_order);
+  128: 		for my $row (@$agg_rows) {
+  129: 			my $bucket = Database::BI::Controller::Dashboard::_decode_cell($row-&gt;{$x_col} // '');
+  130: 			next unless length $bucket;
+  131: 			push @bucket_order, $bucket unless $bucket_seen{$bucket}++;
+  132: 			my $name = length($series_col) ? Database::BI::Controller::Dashboard::_decode_cell($row-&gt;{$series_col} // '') : '';
+  133: 			next if length($series_col) &amp;&amp; !length $name;
+  134: 			push @series_order, $name unless $series_seen{$name}++;
+  135: 			$value_of{$bucket}{$name} = $row-&gt;{value};
+  136: 		}
+  137: 
+  138: 		# Buckets in label order: the ISO labels a time bucket produces sort
+  139: 		# chronologically as strings, which is why they are ISO.
+  140: 		my @buckets = sort @bucket_order;
+  141: 		my @series  = sort @series_order;
+  142: 		my $title   = "$m-&gt;{label} by $x_col" . (length($series_col) ? " and $series_col" : '');
+  143: 
+  144: 		require HTML::D3;
+  145: 		my ($chart_html, $point_count, @series_data);
+  146: 		if (length $series_col) {
+  147: 			@series_data = map {
+  148: 				my $name = $_;
+  149: 				my @points = map {
+  150: 					defined $value_of{$_}{$name}
+  151: 						? { label =&gt; $_, value =&gt; $value_of{$_}{$name} } : ()
+  152: 				} @buckets;
+  153: 				@points ? { name =&gt; $name, data =&gt; \@points } : ();
+  154: 			} @series;
+  155: 			return $self-&gt;render(
+  156: 				text   =&gt; 'No plottable data: no rows have valid numeric values in the Y column.',
+  157: 				status =&gt; 200,
+  158: 			) unless @series_data;
+  159: 			$point_count = scalar @series_data;
+  160: 			$chart_html = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 1100, height =&gt; 580)
+  161: 				-&gt;render_multi_series_line_chart_snippet(\@series_data, { animated =&gt; 1 })-&gt;{html};
+  162: 		} else {
+  163: 			my @pairs = map {
+  164: 				defined $value_of{$_}{''} ? [ $_, $value_of{$_}{''} ] : ()
+  165: 			} @buckets;
+  166: 			return $self-&gt;render(
+  167: 				text   =&gt; 'No plottable data: no rows have valid numeric values in the Y column.',
+  168: 				status =&gt; 200,
+  169: 			) unless @pairs;
+  170: 			$point_count = scalar @pairs;
+  171: 			$chart_html = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 1100, height =&gt; 580)
+  172: 				-&gt;render_zoomable_line_chart_snippet(\@pairs, { animated =&gt; 1 })-&gt;{html};
+  173: 		}
+  174: 		utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+  175: 
+  176: 		my %chart_spec = (
+  177: 			kind   =&gt; 'graph',
+  178: 			title  =&gt; $title,
+  179: 			encode =&gt; {
+  180: 				x =&gt; $x_col, y =&gt; $y_col,
+  181: 				(length($series_col) ? (series =&gt; $series_col) : ()),
+  182: 				agg =&gt; $m-&gt;{fn},
+  183: 			},
+  184: 		);
+  185: 		my ($platform, $language) = $self-&gt;_resolve_template;
+  186: 		my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+  187: 		return $self-&gt;render(
+  188: 			handler          =&gt; 'tt',
+  189: 			template         =&gt; "$platform/$language/graph",
+  190: 			format           =&gt; 'html',
+  191: 			title            =&gt; $title,
+  192: 			chart_html       =&gt; $chart_html,
+  193: 			chart            =&gt; \%chart_spec,
+  194: 			chart_json       =&gt; $self-&gt;_chart_json(\%chart_spec),
+  195: 			back_url         =&gt; ($back2 // $back),
+  196: 			back_label       =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+  197: 			($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+  198: 			point_count      =&gt; $point_count,
+  199: 			source_url       =&gt; $source_url,
+  200: 			source_accessed  =&gt; $source_accessed,
+  201: 			language         =&gt; $language,
+  202: 		);
+  203: 	}
+  204: 
+  205: 	# --- Multi-series path: ?series=&lt;col&gt; groups records into one line per value ---
+  206: 	if (length $series_col) {
+  207: 		my %by_series;
+  208: 		my @series_order;
+  209: 		for my $row (@{$records}) {
+  210: 			my $x   = $row-&gt;{$x_col}      // '';
+  211: 			my $y   = $row-&gt;{$y_col}      // '';
+  212: 			my $grp = $row-&gt;{$series_col} // '';
+  213: 			next unless length($x) &amp;&amp; length($y) &amp;&amp; length($grp);
+  214: 			my $yn  = Database::BI::Controller::Dashboard::_numeric_cell($y);
+  215: 			next unless defined $yn;
+  216: 			unless (exists $by_series{$grp}) {
+  217: 				push @series_order, $grp;
+  218: 				$by_series{$grp} = [];
+  219: 			}
+  220: 			push @{$by_series{$grp}}, { label =&gt; Database::BI::Controller::Dashboard::_decode_cell($x), value =&gt; $yn };
+  221: 		}
+  222: 
+  223: 		return $self-&gt;render(
+  224: 			text   =&gt; 'No plottable data: no rows have valid numeric values in the Y column.',
+  225: 			status =&gt; 200,
+  226: 		) unless @series_order;
+  227: 
+  228: 		my @series_data = map { { name =&gt; $_, data =&gt; $by_series{$_} } } @series_order;
+  229: 
+  230: 		my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+  231: 
+  232: 		require HTML::D3;
+  233: 		my $title   = "$y_col vs $x_col by $series_col";
+  234: 		my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 1100, height =&gt; 580)
+  235: 			-&gt;render_multi_series_line_chart_snippet(\@series_data, { animated =&gt; 1 });
+  236: 
+  237: 		my $chart_html = $snippet-&gt;{html};
+  238: 		utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+  239: 
+  240: 		my %chart_spec = (
+  241: 			kind   =&gt; 'graph',
+  242: 			title  =&gt; $title,
+  243: 			encode =&gt; { x =&gt; $x_col, y =&gt; $y_col, series =&gt; $series_col },
+  244: 		);
+  245: 		my ($platform, $language) = $self-&gt;_resolve_template;
+  246: 		return $self-&gt;render(
+  247: 			handler         =&gt; 'tt',
+  248: 			template        =&gt; "$platform/$language/graph",
+  249: 			format          =&gt; 'html',
+  250: 			title           =&gt; $title,
+  251: 			chart_html      =&gt; $chart_html,
+  252: 			chart           =&gt; \%chart_spec,
+  253: 			chart_json      =&gt; $self-&gt;_chart_json(\%chart_spec),
+  254: 			back_url        =&gt; ($back2 // $back),
+  255: 			back_label      =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+  256: 			($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+  257: 			point_count     =&gt; scalar @series_order,
+  258: 			source_url      =&gt; $source_url,
+  259: 			source_accessed =&gt; $source_accessed,
+  260: 			language        =&gt; $language,
+  261: 		);
+  262: 	}
+  263: 
+  264: 	# --- Single-series path (original behaviour when ?series= is absent) ---
+  265: 
+  266: 	# Extract [label, value] pairs; skip rows where Y is missing or non-numeric.
+  267: 	my @pairs;
+  268: 	for my $row (@{$records}) {
+  269: 		my $x  = $row-&gt;{$x_col} // '';
+  270: 		my $y  = $row-&gt;{$y_col} // '';
+  271: 		next unless length($x) &amp;&amp; length($y);
+  272: 		my $yn = Database::BI::Controller::Dashboard::_numeric_cell($y);
+  273: 		next unless defined $yn;
+  274: 		my %extra = map { $_ =&gt; Database::BI::Controller::Dashboard::_decode_cell($row-&gt;{$_}) } grep { $_ ne $x_col &amp;&amp; $_ ne $y_col } @{$columns};
+  275: 		push @pairs, [Database::BI::Controller::Dashboard::_decode_cell($x), $yn, \%extra];
+  276: 	}
+  277: 
+  278: 	return $self-&gt;render(
+  279: 		text   =&gt; 'No plottable data: no rows have valid numeric values in the Y column.',
+  280: 		status =&gt; 200,
+  281: 	) unless @pairs;
+  282: 
+  283: 	my @y_vals = map { $_-&gt;[1] } @pairs;
+  284: 	my ($min_y, $max_y, $avg_y);
+  285: 
+  286: 	# Try aggregate() push path for the global min/max/avg reference lines.
+  287: 	# Falls back to List::Util on the already-extracted @y_vals when push is
+  288: 	# not available (no source, filters active, or non-pushable column).
+  289: 	my @f_specs    = @{ Database::BI::Controller::Dashboard::_filters($self) };
+  290: 	my $has_filter = !!@f_specs;
+  291: 	if (!$ENV{BI_FORCE_PERL_AGG} &amp;&amp; $src &amp;&amp; !$has_filter &amp;&amp; !Database::BI::Controller::Dashboard::_dedup_requested($self)
+  292: 		&amp;&amp; Database::BI::Controller::Dashboard::_measure_pushable($src, 'avg', $y_col, $records)) {
+  293: 		my $ref = eval {
+  294: 			$src-&gt;aggregate(
+  295: 				by       =&gt; [],
+  296: 				measures =&gt; [
+  297: 					Database::BI::Controller::Dashboard::_measure('min', $y_col, 'lo'),
+  298: 					Database::BI::Controller::Dashboard::_measure('max', $y_col, 'hi'),
+  299: 					Database::BI::Controller::Dashboard::_measure('avg', $y_col, 'mean'),
+  300: 				],
+  301: 			)
+  302: 		};
+  303: 		if (!$@ &amp;&amp; $ref &amp;&amp; @$ref) {
+  304: 			$min_y = $ref-&gt;[0]{lo};
+  305: 			$max_y = $ref-&gt;[0]{hi};
+  306: 			$avg_y = $ref-&gt;[0]{mean};
+  307: 		}
+  308: 	}
+  309: 	# Perl fallback: compute from the already-stripped @y_vals.
+  310: 	unless (defined $min_y) {
+  311: 		require Statistics::Lite;
+  312: 		$min_y = Statistics::Lite::min(@y_vals);
+  313: 		$max_y = Statistics::Lite::max(@y_vals);
+  314: 		$avg_y = Statistics::Lite::mean(@y_vals);
+  315: 	}
+  316: 
+  317: 	# The trend line: a least-squares fit of Y against the point's place on the
+  318: 	# axis.  The axis is a d3.scalePoint, which spaces the points evenly whatever
+  319: 	# their labels say, so the place (0, 1, 2, ...) is what makes the fit a
+  320: 	# straight line on this chart.  The page refits the points in view after a
+  321: 	# zoom, the same way; this is the whole chart's.
+  322: 	my $trend = _trend_line(\@y_vals);
+  323: 
+  324: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+  325: 
+  326: 	require HTML::D3;
+  327: 	my $title   = "$y_col vs $x_col";
+  328: 	my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 1100, height =&gt; 580)
+  329: 		-&gt;render_zoomable_line_chart_snippet(\@pairs, { animated =&gt; 1 });
+  330: 
+  331: 	my $chart_html = $snippet-&gt;{html};
+  332: 	utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+  333: 
+  334: 	my %chart_spec = (
+  335: 		kind   =&gt; 'graph',
+  336: 		title  =&gt; $title,
+  337: 		encode =&gt; { x =&gt; $x_col, y =&gt; $y_col },
+  338: 	);
+  339: 	my ($platform, $language) = $self-&gt;_resolve_template;
+  340: 	$self-&gt;render(
+  341: 		handler          =&gt; 'tt',
+  342: 		template         =&gt; "$platform/$language/graph",
+  343: 		format           =&gt; 'html',
+  344: 		title            =&gt; $title,
+  345: 		chart_html       =&gt; $chart_html,
+  346: 		chart            =&gt; \%chart_spec,
+  347: 		chart_json       =&gt; $self-&gt;_chart_json(\%chart_spec),
+  348: 		back_url         =&gt; ($back2 // $back),
+  349: 		back_label       =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+  350: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+  351: 		point_count      =&gt; scalar @pairs,
+  352: 		ref_min_y        =&gt; $min_y,
+  353: 		ref_max_y        =&gt; $max_y,
+  354: 		ref_avg_y        =&gt; sprintf('%.4g', $avg_y),
+  355: 		($trend ? (
+  356: 			trend_slope     =&gt; sprintf('%.4g', $trend-&gt;{slope}),
+  357: 			trend_intercept =&gt; sprintf('%.6g', $trend-&gt;{intercept}),
+  358: 			trend_r2        =&gt; sprintf('%.2f', $trend-&gt;{r_squared}),
+  359: 		) : ()),
+  360: 		source_url       =&gt; $source_url,
+  361: 		source_accessed  =&gt; $source_accessed,
+  362: 		language         =&gt; $language,
+  363: 	);
+  364: }
+  365: 
+  366: # _trend_line(\@y) -&gt; { slope, intercept, r_squared } | undef
+  367: #
+  368: # The least-squares line through the values, each at its place 0, 1, 2, ...
+  369: # (Statistics::LineFit).  undef for fewer than two values, or when the fit
+  370: # fails.  A flat series has slope 0 and an R squared of 1 (LineFit's answer:
+  371: # the line passes through every point).
+  372: sub _trend_line {
+  373: 	my ($ys) = @_;
+  374: 	return undef unless ref $ys eq 'ARRAY' &amp;&amp; @$ys &gt;= 2;
+  375: 	require Statistics::LineFit;
+  376: 	my $fit = Statistics::LineFit-&gt;new;
+  377: 	return undef unless $fit-&gt;setData([ 0 .. $#$ys ], $ys);
+  378: 	my ($intercept, $slope) = $fit-&gt;coefficients;
+  379: 	return undef unless defined $slope &amp;&amp; defined $intercept;
+  380: 	my $r2 = $fit-&gt;rSquared;
+  381: 	return { slope =&gt; $slope, intercept =&gt; $intercept, r_squared =&gt; $r2 // 0 };
+  382: }
+  383: 
+  384: sub pie_view ($self) {
+  385: 	my $cat_col      = $self-&gt;param('cat') // '';
+  386: 	my $val_col      = $self-&gt;param('val') // '';
+  387: 	my $donut        = $self-&gt;param('donut') ? 1 : 0;
+  388: 	my $back         = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+  389: 	my $back2        = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+  390: 	my $back2_lbl    = $self-&gt;param('back2_label') // '';
+  391: 
+  392: 	return $self-&gt;render(text =&gt; 'Missing cat or val column parameter', status =&gt; 400)
+  393: 		unless length($cat_col) &amp;&amp; length($val_col);
+  394: 
+  395: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+  396: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404)
+  397: 		unless defined $records;
+  398: 
+  399: 	my $span = $self-&gt;_span_calc_spec($columns, 'cat');
+  400: 	return $self-&gt;render(text =&gt; $span-&gt;{error}, status =&gt; 400)
+  401: 		if $span &amp;&amp; $span-&gt;{error};
+  402: 
+  403: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns,
+  404: 		($span ? { calc =&gt; $span-&gt;{calc} } : undef)) };
+  405: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+  406: 
+  407: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+  408: 
+  409: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+  410: 	return $self-&gt;render(text =&gt; "Column not found: $cat_col", status =&gt; 400)
+  411: 		unless $col_set{$cat_col};
+  412: 
+  413: 	# '__count__' is the sentinel value sent when the user picks "Count (rows)".
+  414: 	my $count_mode = ($val_col eq '__count__');
+  415: 	return $self-&gt;render(text =&gt; "Column not found: $val_col", status =&gt; 400)
+  416: 		unless $count_mode || $col_set{$val_col};
+  417: 
+  418: 	$cat_col = $span-&gt;{col} if $span;
+  419: 
+  420: 	# Detect the currency symbol from the first non-empty source value.
+  421: 	# This is a display concern; derive from the pre-filtered source rows so the
+  422: 	# $/$GBP/EUR prefix on the legend is unchanged regardless of the push path.
+  423: 	my $currency_symbol = '';
+  424: 	if (!$count_mode) {
+  425: 		for my $row (@$records) {
+  426: 			my $v = $row-&gt;{$val_col} // '';
+  427: 			next unless length($v);
+  428: 			if ($v =~ /\A\s*\(?\s*([^\d\s.,\-\(])/) {
+  429: 				$currency_symbol = $1;
+  430: 				last;
+  431: 			}
+  432: 		}
+  433: 	}
+  434: 
+  435: 	# Aggregate via _grouped_totals (push path or Perl fold).
+  436: 	my $agg_rows = $self-&gt;_grouped_totals(
+  437: 		{ source =&gt; $src, records =&gt; $records },
+  438: 		{
+  439: 			by  =&gt; [$cat_col],
+  440: 			fn  =&gt; $count_mode ? 'count' : 'sum',
+  441: 			val =&gt; $count_mode ? undef   : $val_col,
+  442: 			as  =&gt; 'value',
+  443: 		},
+  444: 	);
+  445: 
+  446: 	# Top-N: keep the highest-N slices, aggregate the rest as "Other".
+  447: 	my $topn_n = Database::BI::Controller::Dashboard::_whole_number($self-&gt;param('topn')) // 0;
+  448: 	if ($topn_n &gt; 0 &amp;&amp; @$agg_rows &gt; $topn_n) {
+  449: 		my @sorted   = sort { ($b-&gt;{value} // 0) &lt;=&gt; ($a-&gt;{value} // 0) } @$agg_rows;
+  450: 		my @top_agg  = @sorted[0 .. $topn_n - 1];
+  451: 		my %top_cats = map { ($_-&gt;{$cat_col} // '') =&gt; 1 } @top_agg;
+  452: 		my $other_rec = [
+  453: 			grep { !$top_cats{$_-&gt;{$cat_col} // ''} } @$records
+  454: 		];
+  455: 		if (@$other_rec) {
+  456: 			my $other = $self-&gt;_grouped_totals(
+  457: 				{ source =&gt; undef, records =&gt; $other_rec },
+  458: 				{ by  =&gt; [], fn  =&gt; ($count_mode ? 'count' : 'sum'),
+  459: 				  val =&gt; ($count_mode ? undef : $val_col), as =&gt; 'value' },
+  460: 			);
+  461: 			push @top_agg, { $cat_col =&gt; 'Other', value =&gt; $other-&gt;[0]{value} }
+  462: 				if @$other &amp;&amp; defined $other-&gt;[0]{value};
+  463: 		}
+  464: 		$agg_rows = \@top_agg;
+  465: 	}
+  466: 
+  467: 	return $self-&gt;render(
+  468: 		text   =&gt; 'No plottable data: no rows have valid data in the selected columns.',
+  469: 		status =&gt; 200,
+  470: 	) unless @$agg_rows;
+  471: 
+  472: 	my @slices = map { [Database::BI::Controller::Dashboard::_decode_cell($_-&gt;{$cat_col}), $_-&gt;{value}] } @$agg_rows;
+  473: 
+  474: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+  475: 
+  476: 	require HTML::D3;
+  477: 	my $scheme  = Database::BI::Controller::Dashboard::_categorical_scheme($self-&gt;param('scheme'));
+  478: 	my $title   = $count_mode ? "Count by $cat_col" : "$val_col by $cat_col";
+  479: 	my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 600, height =&gt; 500)
+  480: 		-&gt;render_pie_chart_snippet(\@slices, {
+  481: 			animated     =&gt; 1,
+  482: 			donut        =&gt; $donut,
+  483: 			sort_slices  =&gt; 'value',
+  484: 			max_slices   =&gt; 12,
+  485: 			legend       =&gt; 1,
+  486: 			color_scheme =&gt; $scheme,
+  487: 		});
+  488: 
+  489: 	my $chart_html = $snippet-&gt;{html};
+  490: 	utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+  491: 
+  492: 	my %chart_spec = (
+  493: 		kind    =&gt; 'pie',
+  494: 		title   =&gt; $title,
+  495: 		encode  =&gt; { cat =&gt; $cat_col, value =&gt; $val_col },
+  496: 		options =&gt; { scheme =&gt; $scheme, donut =&gt; $donut },
+  497: 	);
+  498: 	my ($platform, $language) = $self-&gt;_resolve_template;
+  499: 	$self-&gt;render(
+  500: 		handler          =&gt; 'tt',
+  501: 		template         =&gt; "$platform/$language/pie",
+  502: 		format           =&gt; 'html',
+  503: 		title            =&gt; $title,
+  504: 		chart_html       =&gt; $chart_html,
+  505: 		chart            =&gt; \%chart_spec,
+  506: 		chart_json       =&gt; $self-&gt;_chart_json(\%chart_spec),
+  507: 		back_url         =&gt; ($back2 // $back),
+  508: 		back_label       =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+  509: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+  510: 		drill_back_url   =&gt; $back,
+  511: 		slice_count      =&gt; scalar @slices,
+  512: 		cat_col          =&gt; $cat_col,
+  513: 		val_col          =&gt; $val_col,
+  514: 		currency_symbol  =&gt; $currency_symbol,
+  515: 		source_url       =&gt; $source_url,
+  516: 		source_accessed  =&gt; $source_accessed,
+  517: 		language         =&gt; $language,
+  518: 	);
+  519: }
+  520: 
+  521: =encoding utf8
+  522: 
+  523: =head1 ACTIONS
+  524: 
+  525: =head2 heatmap_view
+  526: 
+  527: C&lt;GET /heatmap&gt; -- Render a D3.js grid heatmap for two categorical axes.
+  528: 
+  529: Accepts the same C&lt;l=&gt;, C&lt;j=&gt;, C&lt;f=&gt; pipeline params as C&lt;/join&gt;, plus:
+  530: 
+  531:   x=&lt;col&gt;      X-axis (horizontal) categorical column (required)
+  532:   y=&lt;col&gt;      Y-axis (vertical) categorical column (required)
+  533:   val=&lt;col&gt;    Cell value column (optional; when absent, cells show row count)
+  534:   scheme=&lt;name&gt; D3 sequential colour scheme name (default: YlOrRd)
+  535:   show_val=1   Overlay the numeric value inside each cell
+  536:   back=&lt;url&gt;   URL for the "Back to table" breadcrumb link
+  537: 
+  538: An axis whose labels are all numbers, or all dates, is in order, with
+  539: C&lt;(unparseable)&gt; after them.  Any other axis (names, month names) is in the
+  540: order the rows first name its labels.  Canvas heatmap cards do the same.
+  541: 
+  542: =head3 API SPECIFICATION
+  543: 
+  544: =head4 INPUT
+  545: 
+  546:   l       spec     Required.  Left table spec (table:name or path:/abs/path).
+  547:   x       string   Required.  Name of the X-axis categorical column.
+  548:   y       string   Required.  Name of the Y-axis categorical column.
+  549:   val     string   Optional.  Name of the value column; omit for count mode.
+  550:   scheme  string   Optional.  D3 sequential colour scheme name.
+  551:   show_val flag    Optional.  Set to 1 to render values inside cells.
+  552:   back    url      Optional.  Safe back-link URL (sanitised by _safe_back_url).
+  553: 
+  554: =head4 OUTPUT
+  555: 
+  556:   200 text/html           Rendered heatmap page.
+  557:   200 text/plain          "No plottable data: ..." when grid is empty.
+  558:   400 text/plain          Missing x= or y= parameter.
+  559:   400 text/plain          Column not found: &lt;col&gt;.
+  560:   404 text/plain          "Could not open data source" when l= is absent/invalid.
+  561: 
+  562: =head3 MESSAGES
+  563: 
+  564:   error_heatmap_no_data -- no (x,y) pair has a non-empty value.
+  565: 
+  566: =head3 FORMAL SPECIFICATION
+  567: 
+  568:   heatmap_view == lambda self .
+  569:     pre length(x_col) &gt; 0 /\ length(y_col) &gt; 0
+  570:         /\ x_col in columns /\ y_col in columns
+  571:     let triples = { (row[x_col], row[y_col], row[val_col]) | row in records,
+  572:                     all three fields non-empty } in
+  573:     post render(heatmap, triples)
+  574: 
+  575: =head3 EXAMPLE
+  576: 
+  577:   GET /heatmap?l=table:sales&amp;x=region&amp;y=product&amp;val=amount
+  578:     -&gt; 200 HTML page containing D3 heatmap SVG
+  579: 
+  580: =cut
+  581: 
+  582: sub heatmap_view ($self) {
+  583: 	my $x_col     = $self-&gt;param('x')        // '';
+  584: 	my $y_col     = $self-&gt;param('y')        // '';
+  585: 	my $val_col   = $self-&gt;param('val')      // '';
+  586: 	my $scheme    = Database::BI::Controller::Dashboard::_sequential_scheme($self-&gt;param('scheme'));
+  587: 	my $show_v    = $self-&gt;param('show_val') ? 1 : 0;
+  588: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+  589: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+  590: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+  591: 
+  592: 	return $self-&gt;render(text =&gt; 'Missing x or y column parameter', status =&gt; 400)
+  593: 		unless length($x_col) &amp;&amp; length($y_col);
+  594: 
+  595: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+  596: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404)
+  597: 		unless defined $records;
+  598: 
+  599: 	my $span = $self-&gt;_span_calc_spec($columns, 'x');
+  600: 	return $self-&gt;render(text =&gt; $span-&gt;{error}, status =&gt; 400)
+  601: 		if $span &amp;&amp; $span-&gt;{error};
+  602: 
+  603: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns,
+  604: 		($span ? { calc =&gt; $span-&gt;{calc} } : undef)) };
+  605: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+  606: 
+  607: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+  608: 
+  609: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+  610: 	return $self-&gt;render(text =&gt; "Column not found: $x_col", status =&gt; 400)
+  611: 		unless $col_set{$x_col};
+  612: 	return $self-&gt;render(text =&gt; "Column not found: $y_col", status =&gt; 400)
+  613: 		unless $col_set{$y_col};
+  614: 	return $self-&gt;render(text =&gt; "Column not found: $val_col", status =&gt; 400)
+  615: 		if length($val_col) &amp;&amp; !$col_set{$val_col};
+  616: 
+  617: 	# A heatmap's time dimension is its x axis, which is the one span= buckets.
+  618: 	$x_col = $span-&gt;{col} if $span;
+  619: 
+  620: 	# The aggregate returns groups ordered by (x,y) as text, so the axes come
+  621: 	# from the filtered rows: the same order whatever the backend.
+  622: 	my ($x_labels, $y_labels) = Database::BI::Controller::Dashboard::_heatmap_axes($records, $x_col, $y_col);
+  623: 
+  624: 	# Aggregate with _grouped_totals (push or Perl fold).
+  625: 	my $agg_rows = $self-&gt;_grouped_totals(
+  626: 		{ source =&gt; $src, records =&gt; $records },
+  627: 		{
+  628: 			by  =&gt; [$x_col, $y_col],
+  629: 			fn  =&gt; length($val_col) ? 'sum' : 'count',
+  630: 			val =&gt; length($val_col) ? $val_col : undef,
+  631: 			as  =&gt; 'value',
+  632: 		},
+  633: 	);
+  634: 
+  635: 	my $triples = Database::BI::Controller::Dashboard::_heatmap_triples($agg_rows, $x_col, $y_col, $x_labels, $y_labels);
+  636: 
+  637: 	return $self-&gt;render(
+  638: 		text   =&gt; 'No plottable data: check that x and y columns contain values.',
+  639: 		status =&gt; 200,
+  640: 	) unless @{$triples};
+  641: 
+  642: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+  643: 
+  644: 	require HTML::D3;
+  645: 	my $title   = length($val_col) ? "$val_col by $x_col and $y_col"
+  646: 	                                : "Count by $x_col and $y_col";
+  647: 	my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 900, height =&gt; 500)
+  648: 		-&gt;render_heatmap_snippet($triples, {
+  649: 			x_label      =&gt; $x_col,
+  650: 			y_label      =&gt; $y_col,
+  651: 			val_label    =&gt; (length($val_col) ? $val_col : 'Count'),
+  652: 			color_scheme =&gt; $scheme,
+  653: 			show_values  =&gt; $show_v,
+  654: 			animated     =&gt; 1,
+  655: 		});
+  656: 
+  657: 	my $chart_html = $snippet-&gt;{html};
+  658: 	utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+  659: 
+  660: 	my %chart_spec = (
+  661: 		kind    =&gt; 'heatmap',
+  662: 		title   =&gt; $title,
+  663: 		encode  =&gt; { x =&gt; $x_col, y =&gt; $y_col, value =&gt; $val_col },
+  664: 		options =&gt; { scheme =&gt; $scheme, show_values =&gt; $show_v },
+  665: 	);
+  666: 	my ($platform, $language) = $self-&gt;_resolve_template;
+  667: 	$self-&gt;render(
+  668: 		handler          =&gt; 'tt',
+  669: 		template         =&gt; "$platform/$language/heatmap",
+  670: 		format           =&gt; 'html',
+  671: 		title            =&gt; $title,
+  672: 		chart_html       =&gt; $chart_html,
+  673: 		chart            =&gt; \%chart_spec,
+  674: 		chart_json       =&gt; $self-&gt;_chart_json(\%chart_spec),
+  675: 		cell_count       =&gt; scalar @{$triples},
+  676: 		back_url         =&gt; ($back2 // $back),
+  677: 		back_label       =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+  678: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+  679: 		source_url       =&gt; $source_url,
+  680: 		source_accessed  =&gt; $source_accessed,
+  681: 		language         =&gt; $language,
+  682: 	);
+  683: }
+  684: 
+  685: =head2 bar_view
+  686: 
+  687: C&lt;GET /bar&gt; -- Render a D3.js bar chart grouped by a categorical column.
+  688: 
+  689: Accepts the same C&lt;l=&gt;, C&lt;j=&gt;, C&lt;f=&gt; pipeline params as C&lt;/join&gt;, plus:
+  690: 
+  691:   cat=&lt;col&gt;    Category (X-axis) column (required)
+  692:   val=&lt;col&gt;    Value column to sum per category; omit or use C&lt;__count__&gt;
+  693:                to count rows instead of summing (optional)
+  694:   orient=h     Horizontal bars (default: vertical)
+  695:   sort=value|label  Sort bars by descending value or ascending label
+  696:   max=N        Collapse bars beyond the top-N into an "Other" bar
+  697:   back=&lt;url&gt;   URL for the "Back to table" breadcrumb link
+  698: 
+  699: =head3 API SPECIFICATION
+  700: 
+  701: =head4 INPUT
+  702: 
+  703:   l       spec     Required.  Left table spec (table:name or path:/abs/path).
+  704:   cat     string   Required.  Name of the category column.
+  705:   val     string   Optional.  Name of the value column; use __count__ or
+  706:                    omit entirely to count rows per category.
+  707:   orient  string   Optional.  "h" for horizontal bars; default vertical.
+  708:   sort    string   Optional.  "value" or "label"; default file order.
+  709:   max     integer  Optional.  Collapse beyond top-N categories into "Other".
+  710:   back    url      Optional.  Safe back-link URL (sanitised by _safe_back_url).
+  711: 
+  712: =head4 OUTPUT
+  713: 
+  714:   200 text/html           Rendered bar chart page (SVG element id="bar_chart").
+  715:   200 text/plain          "No plottable data: ..." when no categories exist.
+  716:   400 text/plain          Missing cat= parameter.
+  717:   400 text/plain          Column not found: &lt;col&gt;.
+  718:   404 text/plain          "Could not open data source" when l= is absent/invalid.
+  719: 
+  720: =head3 MESSAGES
+  721: 
+  722:   error_bar_no_data -- no row has a non-empty category value.
+  723: 
+  724: =head3 FORMAL SPECIFICATION
+  725: 
+  726:   bar_view == lambda self .
+  727:     pre length(cat_col) &gt; 0 /\ cat_col in columns
+  728:     let bars = { (cat, sum(val)) | row in records, row[cat_col] = cat,
+  729:                  val /= undef } in
+  730:     post render(bar, bars, orientation, sort, max_bars)
+  731: 
+  732: =head3 EXAMPLE
+  733: 
+  734:   GET /bar?l=table:sales&amp;cat=region&amp;val=amount&amp;sort=value
+  735:     -&gt; 200 HTML page with id="bar_chart" SVG element
+  736: 
+  737: =cut
+  738: 
+  739: sub bar_view ($self) {
+  740: 	my $cat_col   = $self-&gt;param('cat')    // '';
+  741: 	my $val_col   = $self-&gt;param('val')    // '';
+  742: 	my $orient    = $self-&gt;param('orient') // 'vertical';
+  743: 	my $sort      = $self-&gt;param('sort')   // 'none';
+  744: 	my $max_bars  = int($self-&gt;param('max') || 0);
+  745: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+  746: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+  747: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+  748: 
+  749: 	return $self-&gt;render(text =&gt; 'Missing cat column parameter', status =&gt; 400)
+  750: 		unless length($cat_col);
+  751: 
+  752: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+  753: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404)
+  754: 		unless defined $records;
+  755: 
+  756: 	# span= buckets the category column by expanding into the calculated field a
+  757: 	# reader could have typed, so the buckets come from the same arithmetic a
+  758: 	# ?c= definition would use.  See _span_calc_spec.
+  759: 	my $span = $self-&gt;_span_calc_spec($columns, 'cat');
+  760: 	return $self-&gt;render(text =&gt; $span-&gt;{error}, status =&gt; 400)
+  761: 		if $span &amp;&amp; $span-&gt;{error};
+  762: 
+  763: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns,
+  764: 		($span ? { calc =&gt; $span-&gt;{calc} } : undef)) };
+  765: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+  766: 
+  767: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+  768: 
+  769: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+  770: 	return $self-&gt;render(text =&gt; "Column not found: $cat_col", status =&gt; 400)
+  771: 		unless $col_set{$cat_col};
+  772: 
+  773: 	# '__count__' sentinel: count rows per category instead of summing a column.
+  774: 	my $count_mode = ($val_col eq '__count__' || !length($val_col));
+  775: 	return $self-&gt;render(text =&gt; "Column not found: $val_col", status =&gt; 400)
+  776: 		unless $count_mode || $col_set{$val_col};
+  777: 
+  778: 	# The chart groups by the bucket column the request asked for, if it did.
+  779: 	$cat_col = $span-&gt;{col} if $span;
+  780: 
+  781: 	# Aggregate via _grouped_totals (push path or Perl fold).
+  782: 	my $agg_rows = $self-&gt;_grouped_totals(
+  783: 		{ source =&gt; $src, records =&gt; $records },
+  784: 		{
+  785: 			by  =&gt; [$cat_col],
+  786: 			fn  =&gt; $count_mode ? 'count' : 'sum',
+  787: 			val =&gt; $count_mode ? undef   : $val_col,
+  788: 			as  =&gt; 'value',
+  789: 		},
+  790: 	);
+  791: 
+  792: 	# Top-N: keep the highest-N categories, aggregate the rest as "Other".
+  793: 	my $topn_n = Database::BI::Controller::Dashboard::_whole_number($self-&gt;param('topn')) // 0;
+  794: 	if ($topn_n &gt; 0 &amp;&amp; @$agg_rows &gt; $topn_n) {
+  795: 		my @sorted   = sort { ($b-&gt;{value} // 0) &lt;=&gt; ($a-&gt;{value} // 0) } @$agg_rows;
+  796: 		my @top_agg  = @sorted[0 .. $topn_n - 1];
+  797: 		my %top_cats = map { ($_-&gt;{$cat_col} // '') =&gt; 1 } @top_agg;
+  798: 		my $other_rec = [
+  799: 			grep { !$top_cats{$_-&gt;{$cat_col} // ''} } @$records
+  800: 		];
+  801: 		if (@$other_rec) {
+  802: 			my $other = $self-&gt;_grouped_totals(
+  803: 				{ source =&gt; undef, records =&gt; $other_rec },
+  804: 				{ by  =&gt; [], fn  =&gt; ($count_mode ? 'count' : 'sum'),
+  805: 				  val =&gt; ($count_mode ? undef : $val_col), as =&gt; 'value' },
+  806: 			);
+  807: 			push @top_agg, { $cat_col =&gt; 'Other', value =&gt; $other-&gt;[0]{value} }
+  808: 				if @$other &amp;&amp; defined $other-&gt;[0]{value};
+  809: 		}
+  810: 		$agg_rows = \@top_agg;
+  811: 	}
+  812: 
+  813: 	return $self-&gt;render(
+  814: 		text   =&gt; 'No plottable data: no rows have valid data in the selected columns.',
+  815: 		status =&gt; 200,
+  816: 	) unless @$agg_rows;
+  817: 
+  818: 	my @bars = map { [Database::BI::Controller::Dashboard::_decode_cell($_-&gt;{$cat_col}), $_-&gt;{value}] } @$agg_rows;
+  819: 
+  820: 	my $orientation = ($orient eq 'h') ? 'horizontal' : 'vertical';
+  821: 	my $sort_bars   = ($sort eq 'value' || $sort eq 'label') ? $sort : 'none';
+  822: 
+  823: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+  824: 
+  825: 	require HTML::D3;
+  826: 	my $title   = $count_mode ? "Count by $cat_col"
+  827: 	                          : "$val_col by $cat_col";
+  828: 	my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 800, height =&gt; 480)
+  829: 		-&gt;render_bar_chart_snippet(\@bars, {
+  830: 			animated     =&gt; 1,
+  831: 			orientation  =&gt; $orientation,
+  832: 			sort_bars    =&gt; $sort_bars,
+  833: 			color        =&gt; 'categorical',
+  834: 			show_values  =&gt; 0,
+  835: 			value_label  =&gt; ($count_mode ? 'Count' : $val_col),
+  836: 			x_label      =&gt; $cat_col,
+  837: 			($max_bars &gt; 0 ? (max_bars =&gt; $max_bars) : ()),
+  838: 		});
+  839: 
+  840: 	my $chart_html = $snippet-&gt;{html};
+  841: 	utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+  842: 
+  843: 	my %chart_spec = (
+  844: 		kind    =&gt; 'bar',
+  845: 		title   =&gt; $title,
+  846: 		encode  =&gt; { cat =&gt; $cat_col, value =&gt; $val_col },
+  847: 		options =&gt; { orientation =&gt; ($orient // 'v'), max_items =&gt; $max_bars },
+  848: 	);
+  849: 	my ($platform, $language) = $self-&gt;_resolve_template;
+  850: 	$self-&gt;render(
+  851: 		handler         =&gt; 'tt',
+  852: 		template        =&gt; "$platform/$language/bar",
+  853: 		format          =&gt; 'html',
+  854: 		title           =&gt; $title,
+  855: 		chart_html      =&gt; $chart_html,
+  856: 		chart           =&gt; \%chart_spec,
+  857: 		chart_json      =&gt; $self-&gt;_chart_json(\%chart_spec),
+  858: 		bar_count       =&gt; scalar @bars,
+  859: 		cat_col         =&gt; $cat_col,
+  860: 		back_url        =&gt; ($back2 // $back),
+  861: 		back_label      =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+  862: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+  863: 		source_url      =&gt; $source_url,
+  864: 		source_accessed =&gt; $source_accessed,
+  865: 		language        =&gt; $language,
+  866: 	);
+  867: }
+  868: 
+  869: =head2 pivot_view
+  870: 
+  871: C&lt;GET /pivot&gt; -- Crosstab / pivot table view.
+  872: 
+  873: Accepts the same C&lt;l=&gt;, C&lt;j=&gt;, C&lt;f=&gt; pipeline params as C&lt;/join&gt;, plus:
+  874: 
+  875:   rows=&lt;col&gt;[,&lt;col&gt;...]  Row dimensions (required, comma-separated column names)
+  876:   cols=&lt;col&gt;[,&lt;col&gt;...]  Column dimensions (optional)
+  877:   m=&lt;col&gt;:&lt;fn&gt;:&lt;as&gt;      Measure spec, repeatable (required); col may be empty for count
+  878:   h=&lt;as&gt;:&lt;op&gt;:&lt;val&gt;      Post-aggregation HAVING filter (repeatable, optional)
+  879:   totals=1               Include row subtotals, column subtotals, and grand total
+  880:   scheme=&lt;name&gt;          Colour scheme for cell shading (optional)
+  881:   max_cols=&lt;n&gt;           Collapse column headers beyond top-N into "Other"
+  882:   page= / per_page=      Pagination over row groups
+  883:   format=csv|sqlite|json Export the pivot grid
+  884: 
+  885: =head3 API SPECIFICATION
+  886: 
+  887: =head4 INPUT
+  888: 
+  889: The query parameters above, with C&lt;l=&gt; required as well.
+  890: 
+  891: =head4 OUTPUT
+  892: 
+  893:   200 text/html (or the export format)   The grid.
+  894:   400 text/plain   'Missing l= parameter', error_pivot_rows_required,
+  895:                    error_pivot_measure_req, error_pivot_measure_invalid,
+  896:                    error_measure_column, error_pivot_dim_not_found or error_topn_col.
+  897:   404 text/plain   The source cannot be opened.
+  898: 
+  899: =head3 FORMAL SPECIFICATION
+  900: 
+  901:   pivot_view
+  902:     l?, rows?, m? : seq Char
+  903:     response! : HTTP
+  904:     ──────────
+  905:     l? = ⟨⟩ ∨ rows? = ⟨⟩ ∨ m? = ⟨⟩ ⇒ response!.status = 400
+  906:     l? ≠ ⟨⟩ ∧ ¬ opens(l?) ⇒ response!.status = 404
+  907: 
+  908: =cut
+  909: 
+  910: sub pivot_view ($self) {
+  911: 	my $left_spec = $self-&gt;param('l') // '';
+  912: 	return $self-&gt;render(text =&gt; 'Missing l= parameter', status =&gt; 400)
+  913: 		unless length $left_spec;
+  914: 
+  915: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+  916: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+  917: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+  918: 
+  919: 	my $rows_str = $self-&gt;param('rows') // '';
+  920: 	return $self-&gt;render(text =&gt; $self-&gt;_i18n('error_pivot_rows_required'), status =&gt; 400)
+  921: 		unless length $rows_str;
+  922: 
+  923: 	my @measure_strs = @{ $self-&gt;every_param('m') // [] };
+  924: 	return $self-&gt;render(text =&gt; $self-&gt;_i18n('error_pivot_measure_req'), status =&gt; 400)
+  925: 		unless @measure_strs;
+  926: 
+  927: 	# Split dimensions on comma.  A dimension name containing a comma
+  928: 	# would produce an ambiguous split; that must be rejected.
+  929: 	my @rows = split /,/, $rows_str, -1;
+  930: 	my @cols = split /,/, ($self-&gt;param('cols') // ''), -1;
+  931: 	@cols = grep { length $_ } @cols;
+  932: 
+  933: 	my @measures;
+  934: 	for my $ms (@measure_strs) {
+  935: 		my $m = Database::BI::Controller::Dashboard::_parse_measure_param($ms);
+  936: 		return $self-&gt;render(
+  937: 			text   =&gt; $self-&gt;_i18n('error_pivot_measure_invalid', $ms, join(' ', @MEASURE_FNS)),
+  938: 			status =&gt; 400,
+  939: 		) unless $m;
+  940: 		push @measures, $m;
+  941: 	}
+  942: 
+  943: 	my $show_totals = ($self-&gt;param('totals') // '') ? 1 : 0;
+  944: 	my $scheme      = $self-&gt;param('scheme') // '';
+  945: 	my $max_cols_n  = int($self-&gt;param('max_cols') || 0);
+  946: 	my $format      = lc($self-&gt;param('format') // '');
+  947: 
+  948: 	# Build the data pipeline.
+  949: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+  950: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404)
+  951: 		unless defined $records;
+  952: 
+  953: 	# span= buckets one dimension, which for a pivot is one of the rows= columns;
+  954: 	# the dimension itself may be any of them, so with more than one it is tcol=
+  955: 	# that says which.  See _span_calc_spec.
+  956: 	my $span = $self-&gt;_span_calc_spec($columns, 'rows');
+  957: 	return $self-&gt;render(text =&gt; $span-&gt;{error}, status =&gt; 400) if $span &amp;&amp; $span-&gt;{error};
+  958: 
+  959: 	# Calculated fields (?c=name:expr) -- evaluated before aggregation so calc
+  960: 	# columns are available as row/col dimensions and measure columns.
+  961: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns,
+  962: 		($span ? { calc =&gt; $span-&gt;{calc} } : undef)) };
+  963: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+  964: 
+  965: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+  966: 
+  967: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+  968: 
+  969: 	for my $dim (@rows, @cols) {
+  970: 		return $self-&gt;render(
+  971: 			text   =&gt; $self-&gt;_i18n('error_pivot_dim_not_found', $dim),
+  972: 			status =&gt; 400,
+  973: 		) unless $col_set{$dim};
+  974: 	}
+  975: 
+  976: 	if ($span) {
+  977: 		@rows = map { $_ eq $span-&gt;{src} ? $span-&gt;{col} : $_ } @rows;
+  978: 		@cols = map { $_ eq $span-&gt;{src} ? $span-&gt;{col} : $_ } @cols;
+  979: 	}
+  980: 
+  981: 	for my $m (@measures) {
+  982: 		next unless defined $m-&gt;{col} &amp;&amp; length $m-&gt;{col};
+  983: 		return $self-&gt;render(
+  984: 			text   =&gt; $self-&gt;_i18n('error_measure_column', $m-&gt;{col}),
+  985: 			status =&gt; 400,
+  986: 		) unless $col_set{$m-&gt;{col}};
+  987: 	}
+  988: 
+  989: 	my $pipeline = { source =&gt; $src, records =&gt; $records };
+  990: 
+  991: 	# -----------------------------------------------------------------------
+  992: 	# Aggregate: one _grouped_totals call per measure, grouped by all
+  993: 	# row AND column dimensions together.
+  994: 	# -----------------------------------------------------------------------
+  995: 	my (%cells, %row_combos, %col_combos);
+  996: 	my (@row_key_order, @col_key_order);
+  997: 	my (%row_seen, %col_seen);
+  998: 
+  999: 	for my $m (@measures) {
+ 1000: 		my $cv  = (defined $m-&gt;{col} &amp;&amp; length $m-&gt;{col}) ? $m-&gt;{col} : undef;
+ 1001: 		my $agg = $self-&gt;_grouped_totals($pipeline, {
+ 1002: 			by  =&gt; [@rows, @cols],
+ 1003: 			fn  =&gt; $m-&gt;{fn},
+ 1004: 			val =&gt; $cv,
+ 1005: 			as  =&gt; $m-&gt;{as},
+ 1006: 		});
+ 1007: 		for my $row (@$agg) {
+ 1008: 			my $rkey = join("\x00", map { $row-&gt;{$_} // '' } @rows);
+ 1009: 			my $ckey = join("\x00", map { $row-&gt;{$_} // '' } @cols);
+ 1010: 			unless ($row_seen{$rkey}++) {
+ 1011: 				push @row_key_order, $rkey;
+ 1012: 				$row_combos{$rkey} = { map { $_ =&gt; ($row-&gt;{$_} // '') } @rows };
+ 1013: 			}
+ 1014: 			unless ($col_seen{$ckey}++) {
+ 1015: 				push @col_key_order, $ckey;
+ 1016: 				$col_combos{$ckey} = { map { $_ =&gt; ($row-&gt;{$_} // '') } @cols };
+ 1017: 			}
+ 1018: 			$cells{$rkey}{$ckey}{$m-&gt;{as}} = $row-&gt;{$m-&gt;{as}};
+ 1019: 		}
+ 1020: 	}
+ 1021: 
+ 1022: 	# -----------------------------------------------------------------------
+ 1023: 	# Post-aggregation HAVING filters (h=&lt;as&gt;:&lt;op&gt;:&lt;val&gt;) applied row-by-row.
+ 1024: 	# Each filter operates on a virtual row whose keys are the measure aliases.
+ 1025: 	# -----------------------------------------------------------------------
+ 1026: 	my @h_specs = Database::BI::Filter-&gt;parse_all(@{ $self-&gt;every_param('h') // [] });
+ 1027: 	if (@h_specs) {
+ 1028: 		my @keep;
+ 1029: 		for my $rkey (@row_key_order) {
+ 1030: 			# Build a virtual row containing each measure's cell value
+ 1031: 			# (using first col-combo as representative, or grand-total style).
+ 1032: 			# For HAVING, we filter on the *row subtotal* value, not a single cell.
+ 1033: 			# We'll compute a temp subtotal row for each row key.
+ 1034: 			my %vrow;
+ 1035: 			for my $m (@measures) {
+ 1036: 				# Sum across cols for this row as representative value.
+ 1037: 				my $v = 0;
+ 1038: 				for my $ck (@col_key_order) {
+ 1039: 					my $cv = $cells{$rkey}{$ck}{$m-&gt;{as}};
+ 1040: 					$v += $cv if defined $cv;
+ 1041: 				}
+ 1042: 				$vrow{$m-&gt;{as}} = $v;
+ 1043: 			}
+ 1044: 			my $ok = 1;
+ 1045: 			for my $hs (@h_specs) {
+ 1046: 				$ok = 0 unless $hs-&gt;matches(\%vrow);
+ 1047: 			}
+ 1048: 			push @keep, $rkey if $ok;
+ 1049: 		}
+ 1050: 		@row_key_order = @keep;
+ 1051: 	}
+ 1052: 
+ 1053: 	# -----------------------------------------------------------------------
+ 1054: 	# Top-N rows: keep only the top-N row groups (ranked by measure sum
+ 1055: 	# across all col combos); aggregate the remaining rows as an "Other" row.
+ 1056: 	# -----------------------------------------------------------------------
+ 1057: 	{
+ 1058: 		my $topn_n   = Database::BI::Controller::Dashboard::_whole_number($self-&gt;param('topn')) // 0;
+ 1059: 		my $topn_col = $self-&gt;param('topn_col') // '';
+ 1060: 
+ 1061: 		if ($topn_n &gt; 0 &amp;&amp; @row_key_order &gt; $topn_n) {
+ 1062: 			my %m_aliases = map { $_-&gt;{as} =&gt; 1 } @measures;
+ 1063: 			if (length $topn_col &amp;&amp; !$m_aliases{$topn_col}) {
+ 1064: 				return $self-&gt;render(
+ 1065: 					text   =&gt; $self-&gt;_i18n('error_topn_col', $topn_col),
+ 1066: 					status =&gt; 400,
+ 1067: 				);
+ 1068: 			}
+ 1069: 			my $sort_as = length($topn_col) ? $topn_col : $measures[0]{as};
+ 1070: 
+ 1071: 			# Sort rows by descending sum of sort_as across all column combos.
+ 1072: 			my @sorted_rkeys = sort {
+ 1073: 				(do { my $s = 0; $s += ($cells{$b}{$_}{$sort_as} // 0) for @col_key_order; $s })
+ 1074: 				&lt;=&gt;
+ 1075: 				(do { my $s = 0; $s += ($cells{$a}{$_}{$sort_as} // 0) for @col_key_order; $s })
+ 1076: 			} @row_key_order;
+ 1077: 
+ 1078: 			my @top_rkeys  = @sorted_rkeys[0 .. $topn_n - 1];
+ 1079: 			my @rest_rkeys = @sorted_rkeys[$topn_n .. $#sorted_rkeys];
+ 1080: 
+ 1081: 			if (@rest_rkeys) {
+ 1082: 				my %top_rkey_set = map { $_ =&gt; 1 } @top_rkeys;
+ 1083: 				my $other_rec = [
+ 1084: 					grep {
+ 1085: 						my $r = $_;
+ 1086: 						!$top_rkey_set{ join("\x00", map { $r-&gt;{$_} // '' } @rows) }
+ 1087: 					} @$records
+ 1088: 				];
+ 1089: 				if (@$other_rec) {
+ 1090: 					my $ork = '__topn_other__';
+ 1091: 					$row_combos{$ork} = { map { $_ =&gt; 'Other' } @rows };
+ 1092: 					for my $m (@measures) {
+ 1093: 						my $cv = (defined $m-&gt;{col} &amp;&amp; length $m-&gt;{col}) ? $m-&gt;{col} : undef;
+ 1094: 						my $oa = $self-&gt;_grouped_totals(
+ 1095: 							{ source =&gt; undef, records =&gt; $other_rec },
+ 1096: 							{ by =&gt; [@cols], fn =&gt; $m-&gt;{fn}, val =&gt; $cv, as =&gt; $m-&gt;{as} },
+ 1097: 						);
+ 1098: 						for my $row (@$oa) {
+ 1099: 							my $ck = join("\x00", map { $row-&gt;{$_} // '' } @cols);
+ 1100: 							$cells{$ork}{$ck}{$m-&gt;{as}} = $row-&gt;{$m-&gt;{as}};
+ 1101: 						}
+ 1102: 					}
+ 1103: 					@row_key_order = (@top_rkeys, $ork);
+ 1104: 				} else {
+ 1105: 					@row_key_order = @top_rkeys;
+ 1106: 				}
+ 1107: 			} else {
+ 1108: 				@row_key_order = @top_rkeys;
+ 1109: 			}
+ 1110: 		}
+ 1111: 	}
+ 1112: 
+ 1113: 	# -----------------------------------------------------------------------
+ 1114: 	# Subtotals and grand total (three additional _grouped_totals calls
+ 1115: 	# per measure when totals=1).
+ 1116: 	# -----------------------------------------------------------------------
+ 1117: 	my (%row_subtotals, %col_subtotals, %grand_total);
+ 1118: 
+ 1119: 	if ($show_totals) {
+ 1120: 		for my $m (@measures) {
+ 1121: 			my $cv = (defined $m-&gt;{col} &amp;&amp; length $m-&gt;{col}) ? $m-&gt;{col} : undef;
+ 1122: 
+ 1123: 			# Row subtotals: group by @rows only.
+ 1124: 			my $rsub = $self-&gt;_grouped_totals($pipeline, {
+ 1125: 				by  =&gt; [@rows],
+ 1126: 				fn  =&gt; $m-&gt;{fn},
+ 1127: 				val =&gt; $cv,
+ 1128: 				as  =&gt; $m-&gt;{as},
+ 1129: 			});
+ 1130: 			for my $r (@$rsub) {
+ 1131: 				my $rk = join("\x00", map { $r-&gt;{$_} // '' } @rows);
+ 1132: 				$row_subtotals{$rk}{$m-&gt;{as}} = $r-&gt;{$m-&gt;{as}};
+ 1133: 			}
+ 1134: 
+ 1135: 			# Column subtotals: group by @cols only.
+ 1136: 			if (@cols) {
+ 1137: 				my $csub = $self-&gt;_grouped_totals($pipeline, {
+ 1138: 					by  =&gt; [@cols],
+ 1139: 					fn  =&gt; $m-&gt;{fn},
+ 1140: 					val =&gt; $cv,
+ 1141: 					as  =&gt; $m-&gt;{as},
+ 1142: 				});
+ 1143: 				for my $c (@$csub) {
+ 1144: 					my $ck = join("\x00", map { $c-&gt;{$_} // '' } @cols);
+ 1145: 					$col_subtotals{$ck}{$m-&gt;{as}} = $c-&gt;{$m-&gt;{as}};
+ 1146: 				}
+ 1147: 			}
+ 1148: 
+ 1149: 			# Grand total: group by nothing (all rows -&gt; one result row).
+ 1150: 			my $gtot = $self-&gt;_grouped_totals($pipeline, {
+ 1151: 				by  =&gt; [],
+ 1152: 				fn  =&gt; $m-&gt;{fn},
+ 1153: 				val =&gt; $cv,
+ 1154: 				as  =&gt; $m-&gt;{as},
+ 1155: 			});
+ 1156: 			$grand_total{$m-&gt;{as}} = $gtot-&gt;[0]{$m-&gt;{as}} if @$gtot;
+ 1157: 		}
+ 1158: 	}
+ 1159: 
+ 1160: 	# -----------------------------------------------------------------------
+ 1161: 	# max_cols: collapse the tail of column combos beyond top-N into "Other".
+ 1162: 	# The top-N are ranked by the first measure's column subtotal (or cell sum).
+ 1163: 	# -----------------------------------------------------------------------
+ 1164: 	if ($max_cols_n &gt; 0 &amp;&amp; @col_key_order &gt; $max_cols_n) {
+ 1165: 		my $first_as = $measures[0]{as};
+ 1166: 		my @sorted_ckeys = sort {
+ 1167: 			(  $show_totals
+ 1168: 			   ? ($col_subtotals{$b}{$first_as} // 0)
+ 1169: 			   : (do { my $s = 0; $s += ($cells{$_}{$b}{$first_as} // 0) for @row_key_order; $s })
+ 1170: 			)
+ 1171: 			&lt;=&gt;
+ 1172: 			(  $show_totals
+ 1173: 			   ? ($col_subtotals{$a}{$first_as} // 0)
+ 1174: 			   : (do { my $s = 0; $s += ($cells{$_}{$a}{$first_as} // 0) for @row_key_order; $s })
+ 1175: 			)
+ 1176: 		} @col_key_order;
+ 1177: 		my @top_ckeys  = @sorted_ckeys[0 .. $max_cols_n - 1];
+ 1178: 		my @rest_ckeys = @sorted_ckeys[$max_cols_n .. $#sorted_ckeys];
+ 1179: 		if (@rest_ckeys) {
+ 1180: 			my $other_key = '__other__';
+ 1181: 			$col_combos{$other_key} = { map { $_ =&gt; 'Other' } @cols };
+ 1182: 			for my $rk (@row_key_order) {
+ 1183: 				for my $m (@measures) {
+ 1184: 					my ($v, $have) = (0, 0);
+ 1185: 					for my $ck (@rest_ckeys) {
+ 1186: 						my $cv = $cells{$rk}{$ck}{$m-&gt;{as}};
+ 1187: 						if (defined $cv) { $v += $cv; $have = 1 }
+ 1188: 					}
+ 1189: 					$cells{$rk}{$other_key}{$m-&gt;{as}} = $have ? $v : undef;
+ 1190: 				}
+ 1191: 			}
+ 1192: 			@col_key_order = (@top_ckeys, $other_key);
+ 1193: 		} else {
+ 1194: 			@col_key_order = @top_ckeys;
+ 1195: 		}
+ 1196: 	}
+ 1197: 
+ 1198: 	# -----------------------------------------------------------------------
+ 1199: 	# Export path: build flat records from the grid.
+ 1200: 	# -----------------------------------------------------------------------
+ 1201: 	if ($format &amp;&amp; $format =~ /\A(?:csv|sqlite|sql|json|xlsx)\z/) {
+ 1202: 		my @grid_records;
+ 1203: 		for my $rk (@row_key_order) {
+ 1204: 			for my $ck (@col_key_order) {
+ 1205: 				my %rec;
+ 1206: 				$rec{$_} = $row_combos{$rk}{$_} // '' for @rows;
+ 1207: 				$rec{$_} = $col_combos{$ck}{$_} // '' for @cols;
+ 1208: 				$rec{$_-&gt;{as}} = $cells{$rk}{$ck}{$_-&gt;{as}} // '' for @measures;
+ 1209: 				push @grid_records, \%rec;
+ 1210: 			}
+ 1211: 		}
+ 1212: 		my @export_cols = (@rows, @cols, map { $_-&gt;{as} } @measures);
+ 1213: 		return $self-&gt;_render_csv(\@grid_records, \@export_cols, 'pivot')
+ 1214: 			if $format eq 'csv';
+ 1215: 		return $self-&gt;_render_sqlite(\@grid_records, \@export_cols, 'pivot')
+ 1216: 			if $format eq 'sqlite' || $format eq 'sql';
+ 1217: 		return $self-&gt;_render_json(\@grid_records, \@export_cols, 'pivot')
+ 1218: 			if $format eq 'json';
+ 1219: 		if ($format eq 'xlsx') {
+ 1220: 			$self-&gt;stash(buffer =&gt; 0);
+ 1221: 			require Excel::Writer::XLSX;
+ 1222: 			my $out = '';
+ 1223: 			open my $fh, '&gt;', \$out
+ 1224: 				or return $self-&gt;render(text =&gt; 'Cannot open XLSX buffer', status =&gt; 500);
+ 1225: 			my $wb = Excel::Writer::XLSX-&gt;new($fh);
+ 1226: 			my $ws = $wb-&gt;add_worksheet('pivot');
+ 1227: 			$ws-&gt;write_row(0, 0, \@export_cols);
+ 1228: 			my $row_idx = 1;
+ 1229: 			for my $rec (@grid_records) {
+ 1230: 				$ws-&gt;write_row($row_idx++, 0, [ map { $rec-&gt;{$_} // '' } @export_cols ]);
+ 1231: 			}
+ 1232: 			$wb-&gt;close;
+ 1233: 			$self-&gt;res-&gt;headers-&gt;content_type(
+ 1234: 				'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+ 1235: 			);
+ 1236: 			$self-&gt;res-&gt;headers-&gt;content_disposition(
+ 1237: 				'attachment; filename="pivot.xlsx"'
+ 1238: 			);
+ 1239: 			return $self-&gt;render(data =&gt; $out);
+ 1240: 		}
+ 1241: 	}
+ 1242: 
+ 1243: 	# -----------------------------------------------------------------------
+ 1244: 	# Pagination: slice @row_key_order using the N+1 trick.
+ 1245: 	# Must come after the export early-return above (exports use the full set)
+ 1246: 	# and after subtotals/grand total (computed from $pipeline, not @row_key_order).
+ 1247: 	# -----------------------------------------------------------------------
+ 1248: 	my ($page, $per_page, $offset) = $self-&gt;_pagination;
+ 1249: 	my $total_row_groups = scalar @row_key_order;
+ 1250: 	my $piv_has_next = ($total_row_groups &gt; $offset + $per_page) ? 1 : 0;
+ 1251: 	@row_key_order = $offset &lt; $total_row_groups
+ 1252: 		? @row_key_order[$offset .. ($piv_has_next ? $offset + $per_page - 1 : $#row_key_order)]
+ 1253: 		: ();
+ 1254: 
+ 1255: 	my $piv_page_url = $self-&gt;req-&gt;url-&gt;clone;
+ 1256: 	$piv_page_url-&gt;query-&gt;remove('page')-&gt;remove('per_page');
+ 1257: 
+ 1258: 	# -----------------------------------------------------------------------
+ 1259: 	# Build the template-ready data structure.
+ 1260: 	# -----------------------------------------------------------------------
+ 1261: 	my @col_combo_list = map {
+ 1262: 		my $ck = $_;
+ 1263: 		{
+ 1264: 			key      =&gt; $ck,
+ 1265: 			dim_vals =&gt; $col_combos{$ck},
+ 1266: 			label    =&gt; join(' / ', map { $col_combos{$ck}{$_} // '' } @cols),
+ 1267: 		}
+ 1268: 	} @col_key_order;
+ 1269: 
+ 1270: 	my @grid_rows;
+ 1271: 	for my $rk (@row_key_order) {
+ 1272: 		my %row_cells;
+ 1273: 		for my $ck (@col_key_order) {
+ 1274: 			$row_cells{$ck} = $cells{$rk}{$ck} // {};
+ 1275: 		}
+ 1276: 		push @grid_rows, {
+ 1277: 			row_vals  =&gt; $row_combos{$rk},
+ 1278: 			cells     =&gt; \%row_cells,
+ 1279: 			subtotals =&gt; $show_totals ? ($row_subtotals{$rk} // {}) : {},
+ 1280: 		};
+ 1281: 	}
+ 1282: 
+ 1283: 	(my $left_label = $left_spec) =~ s/\A(?:table:|path:|url:)//;
+ 1284: 
+ 1285: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 1286: 	$self-&gt;render(
+ 1287: 		handler       =&gt; 'tt',
+ 1288: 		template      =&gt; "$platform/$language/pivot",
+ 1289: 		format        =&gt; 'html',
+ 1290: 		title         =&gt; 'Pivot: ' . join(', ', @rows),
+ 1291: 		rows_dims     =&gt; \@rows,
+ 1292: 		cols_dims     =&gt; \@cols,
+ 1293: 		measures      =&gt; \@measures,
+ 1294: 		col_combos    =&gt; \@col_combo_list,
+ 1295: 		grid_rows     =&gt; \@grid_rows,
+ 1296: 		show_totals   =&gt; $show_totals,
+ 1297: 		col_subtotals =&gt; \%col_subtotals,
+ 1298: 		grand_total   =&gt; \%grand_total,
+ 1299: 		scheme            =&gt; $scheme,
+ 1300: 		left_spec         =&gt; $left_spec,
+ 1301: 		left_label        =&gt; $left_label,
+ 1302: 		back_url          =&gt; ($back2 // $back),
+ 1303: 		back_label        =&gt; ($back2 ? ($back2_lbl || 'Back') : ($self-&gt;param('back_label') // 'Back to table')),
+ 1304: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; ($self-&gt;param('back_label') // 'Back to table')) : ()),
+ 1305: 		page              =&gt; $page,
+ 1306: 		per_page          =&gt; $per_page,
+ 1307: 		has_next          =&gt; $piv_has_next,
+ 1308: 		page_count        =&gt; Database::BI::Controller::Dashboard::_page_count($total_row_groups, $per_page),
+ 1309: 		page_base_url     =&gt; $piv_page_url-&gt;to_string,
+ 1310: 		total_row_groups  =&gt; $total_row_groups,
+ 1311: 		language      =&gt; $language,
+ 1312: 	);
+ 1313: }
+ 1314: 
+ 1315: =head2 stats_view
+ 1316: 
+ 1317: C&lt;GET /stats&gt; -- Column statistics panel.
+ 1318: 
+ 1319: Accepts the same C&lt;l=&gt;, C&lt;j=&gt;, C&lt;f=&gt; pipeline params as C&lt;/join&gt;, plus C&lt;p=N&gt;
+ 1320: to choose the percentile column (1 to 100, default 95), and C&lt;range=name&gt; with
+ 1321: C&lt;rcol=column&gt; for a relative window of rows.  Displays per-column statistics:
+ 1322: row_count, null_count, distinct_count, and for numeric columns min, max, range,
+ 1323: mean, median, the chosen percentile and sample standard deviation; first and
+ 1324: last are shown for every column, being the first and last value the column
+ 1325: holds.
+ 1326: 
+ 1327: C&lt;distinct_count&gt; is computed through C&lt;_grouped_totals&gt;, so it agrees with the
+ 1328: pivot view.  The numeric statistics are computed in Perl by sorting the column's
+ 1329: values, through the same C&lt;_percentile_of&gt;, C&lt;_median_of&gt;, C&lt;_stdev_of&gt; and
+ 1330: C&lt;_range_of&gt; arithmetic the pivot's C&lt;median&gt;, C&lt;pN&gt;, C&lt;stdev&gt; and C&lt;range&gt;
+ 1331: measures use -- so a median here and a median measure there are the same number.
+ 1332: 
+ 1333: =head3 API SPECIFICATION
+ 1334: 
+ 1335: =head4 INPUT
+ 1336: 
+ 1337: The query parameters above, with C&lt;l=&gt; required.
+ 1338: 
+ 1339: =head4 OUTPUT
+ 1340: 
+ 1341:   200 text/html    The statistics.
+ 1342:   400 text/plain   'Missing l= parameter', or error_stats_percentile when p= is
+ 1343:                    not a whole number from 1 to 100.
+ 1344:   404 text/plain   The source cannot be opened.
+ 1345: 
+ 1346: =head3 FORMAL SPECIFICATION
+ 1347: 
+ 1348:   stats_view
+ 1349:     l?, p? : seq Char
+ 1350:     response! : HTTP
+ 1351:     ──────────
+ 1352:     l? = ⟨⟩ ⇒ response!.status = 400
+ 1353:     p? ≠ ⟨⟩ ∧ p? ∉ { "1" .. "100" } ⇒ response!.status = 400
+ 1354: 
+ 1355: =cut
+ 1356: 
+ 1357: sub stats_view ($self) {
+ 1358: 	my $left_spec = $self-&gt;param('l') // '';
+ 1359: 	return $self-&gt;render(text =&gt; 'Missing l= parameter', status =&gt; 400)
+ 1360: 		unless length $left_spec;
+ 1361: 
+ 1362: 	# The percentile column is the reader's to choose; an unreadable one is a
+ 1363: 	# 400 rather than a silent 95, so the page never claims a level it did not
+ 1364: 	# apply.
+ 1365: 	my $pct_arg    = $self-&gt;param('p');
+ 1366: 	my $percentile = 95;
+ 1367: 	if (defined $pct_arg &amp;&amp; length $pct_arg) {
+ 1368: 		return $self-&gt;render(
+ 1369: 			text   =&gt; $self-&gt;_i18n('error_stats_percentile', $pct_arg),
+ 1370: 			status =&gt; 400,
+ 1371: 		) unless $pct_arg =~ /\A\d{1,3}\z/ &amp;&amp; $pct_arg &gt;= 1 &amp;&amp; $pct_arg &lt;= 100;
+ 1372: 		$percentile = $pct_arg + 0;
+ 1373: 	}
+ 1374: 
+ 1375: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+ 1376: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+ 1377: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+ 1378: 
+ 1379: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+ 1380: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404)
+ 1381: 		unless defined $records;
+ 1382: 
+ 1383: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns) };
+ 1384: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+ 1385: 
+ 1386: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+ 1387: 
+ 1388: 	my $row_count = scalar @$records;
+ 1389: 	my $pipeline  = { source =&gt; $src, records =&gt; $records };
+ 1390: 
+ 1391: 	my @stats;
+ 1392: 	for my $col (@{$columns}) {
+ 1393: 		# null_count = rows where cell is undef or '' (phase 2 definition).
+ 1394: 		my @nonnull    = grep { defined $_-&gt;{$col} &amp;&amp; length($_-&gt;{$col}) } @$records;
+ 1395: 		my $null_count = $row_count - scalar @nonnull;
+ 1396: 
+ 1397: 		# distinct_count via _grouped_totals (count groups by the column).
+ 1398: 		my $dist_rows      = $self-&gt;_grouped_totals($pipeline, {
+ 1399: 			by =&gt; [$col],
+ 1400: 			fn =&gt; 'count',
+ 1401: 			as =&gt; 'cnt',
+ 1402: 		});
+ 1403: 		my $distinct_count = scalar @$dist_rows;
+ 1404: 
+ 1405: 		# first/last: the value the column holds in the first and the last row
+ 1406: 		# that has one.  $nonnull is in row order, so no second pass is needed
+ 1407: 		# and the two agree with the pivot's first() and last() measures.
+ 1408: 		my $first_val = $nonnull[0]  ? $nonnull[0]{$col}  : undef;
+ 1409: 		my $last_val  = $nonnull[-1] ? $nonnull[-1]{$col} : undef;
+ 1410: 
+ 1411: 		# Numeric statistics, through the same arithmetic the pivot measures use.
+ 1412: 		my @nums = grep { defined $_ } map { Database::BI::Controller::Dashboard::_numeric_cell($_-&gt;{$col}) } @nonnull;
+ 1413: 		my ($min_val, $max_val, $avg_val, $median_val, $range_val, $pct_val, $stdev_val);
+ 1414: 		if (@nums) {
+ 1415: 			my @sorted = sort { $a &lt;=&gt; $b } @nums;
+ 1416: 			$min_val = $sorted[0];
+ 1417: 			$max_val = $sorted[-1];
+ 1418: 			my $sum  = 0;
+ 1419: 			$sum += $_ for @nums;
+ 1420: 			$avg_val = $sum / @nums;
+ 1421: 			# _median_of is _percentile_of at 50; a stdev of one value is undef,
+ 1422: 			# which the template shows as a dash rather than as a spread of 0.
+ 1423: 			$median_val = Database::BI::Controller::Dashboard::_median_of(\@sorted);
+ 1424: 			$range_val  = Database::BI::Controller::Dashboard::_range_of(\@sorted);
+ 1425: 			$pct_val    = Database::BI::Controller::Dashboard::_percentile_of(\@sorted, $percentile);
+ 1426: 			$stdev_val  = Database::BI::Controller::Dashboard::_stdev_of(\@sorted);
+ 1427: 		}
+ 1428: 
+ 1429: 		push @stats, {
+ 1430: 			col            =&gt; $col,
+ 1431: 			row_count      =&gt; $row_count,
+ 1432: 			null_count     =&gt; $null_count,
+ 1433: 			distinct_count =&gt; $distinct_count,
+ 1434: 			first          =&gt; $first_val,
+ 1435: 			last           =&gt; $last_val,
+ 1436: 			(defined $min_val ? (
+ 1437: 				min     =&gt; $min_val,
+ 1438: 				max     =&gt; $max_val,
+ 1439: 				range   =&gt; sprintf('%.4g', $range_val),
+ 1440: 				avg     =&gt; sprintf('%.4g', $avg_val),
+ 1441: 				median  =&gt; sprintf('%.4g', $median_val),
+ 1442: 				pct     =&gt; sprintf('%.4g', $pct_val),
+ 1443: 				stdev   =&gt; (defined $stdev_val ? sprintf('%.4g', $stdev_val) : undef),
+ 1444: 			) : ()),
+ 1445: 		};
+ 1446: 	}
+ 1447: 
+ 1448: 	(my $left_label = $left_spec) =~ s/\A(?:table:|path:|url:)//;
+ 1449: 
+ 1450: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 1451: 	$self-&gt;render(
+ 1452: 		handler    =&gt; 'tt',
+ 1453: 		template   =&gt; "$platform/$language/stats",
+ 1454: 		format     =&gt; 'html',
+ 1455: 		title          =&gt; 'Column statistics',
+ 1456: 		stats          =&gt; \@stats,
+ 1457: 		stats_percentile =&gt; $percentile,
+ 1458: 		row_count      =&gt; $row_count,
+ 1459: 		left_spec      =&gt; $left_spec,
+ 1460: 		left_label     =&gt; $left_label,
+ 1461: 		drill_back_url =&gt; $back,
+ 1462: 		drill_sep      =&gt; (CORE::index($back, '?') &gt;= 0 ? '&amp;' : '?'),
+ 1463: 		stats_url      =&gt; $self-&gt;req-&gt;url-&gt;path_query,
+ 1464: 		back_url       =&gt; ($back2 // $back),
+ 1465: 		back_label     =&gt; ($back2 ? ($back2_lbl || 'Back') : ($self-&gt;param('back_label') // 'Back to table')),
+ 1466: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; ($self-&gt;param('back_label') // 'Back to table')) : ()),
+ 1467: 		language   =&gt; $language,
+ 1468: 	);
+ 1469: }
+ 1470: 
+ 1471: # ---------------------------------------------------------------------------
+ 1472: # Calculated-field CRUD  (POST /calc/save, POST /calc/delete, GET /calc/list)
+ 1473: # ---------------------------------------------------------------------------
+ 1474: 
+ 1475: sub scatter_view ($self) {
+ 1476: 	my $x_col      = $self-&gt;param('x')      // '';
+ 1477: 	my $y_col      = $self-&gt;param('y')      // '';
+ 1478: 	my $series_col = $self-&gt;param('series') // '';
+ 1479: 	my $size_col   = $self-&gt;param('size')   // '';
+ 1480: 	my $scheme     = $self-&gt;param('scheme') // 'tableau10';
+ 1481: 	my ($min_r, $max_r) = Database::BI::Controller::Dashboard::_scatter_radii($self-&gt;param('min_r'), $self-&gt;param('max_r'));
+ 1482: 	my $back       = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+ 1483: 	my $back2      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+ 1484: 	my $back2_lbl  = $self-&gt;param('back2_label') // '';
+ 1485: 
+ 1486: 	return $self-&gt;render(text =&gt; 'Missing x= parameter', status =&gt; 400) unless length $x_col;
+ 1487: 	return $self-&gt;render(text =&gt; 'Missing y= parameter', status =&gt; 400) unless length $y_col;
+ 1488: 
+ 1489: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+ 1490: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404) unless defined $records;
+ 1491: 
+ 1492: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns) };
+ 1493: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+ 1494: 
+ 1495: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+ 1496: 
+ 1497: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+ 1498: 	return $self-&gt;render(text =&gt; "Column not found: $x_col",      status =&gt; 400) unless $col_set{$x_col};
+ 1499: 	return $self-&gt;render(text =&gt; "Column not found: $y_col",      status =&gt; 400) unless $col_set{$y_col};
+ 1500: 	return $self-&gt;render(text =&gt; "Column not found: $series_col", status =&gt; 400)
+ 1501: 		if length $series_col &amp;&amp; !$col_set{$series_col};
+ 1502: 	return $self-&gt;render(text =&gt; "Column not found: $size_col",   status =&gt; 400)
+ 1503: 		if length $size_col &amp;&amp; !$col_set{$size_col};
+ 1504: 
+ 1505: 	if (length $series_col &amp;&amp; !$SCATTER_SCHEMES{$scheme}) {
+ 1506: 		return $self-&gt;render(text =&gt; "Unknown colour scheme: $scheme", status =&gt; 400);
+ 1507: 	}
+ 1508: 
+ 1509: 	my @points;
+ 1510: 	for my $row (@$records) {
+ 1511: 		my $xv = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$x_col} // '');
+ 1512: 		my $yv = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$y_col} // '');
+ 1513: 		next unless defined $xv &amp;&amp; defined $yv;
+ 1514: 		my %extra = map { $_ =&gt; Database::BI::Controller::Dashboard::_decode_cell($row-&gt;{$_} // '') }
+ 1515: 		            grep { $_ ne $x_col &amp;&amp; $_ ne $y_col } @$columns;
+ 1516: 		my %pt_meta;
+ 1517: 		$pt_meta{series} = Database::BI::Controller::Dashboard::_decode_cell($row-&gt;{$series_col}) if length $series_col;
+ 1518: 		if (length $size_col) {
+ 1519: 			my $sv = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$size_col} // '');
+ 1520: 			$pt_meta{size} = $sv if defined $sv;
+ 1521: 		}
+ 1522: 		push @points, [$xv, $yv, \%extra, (%pt_meta ? \%pt_meta : ())];
+ 1523: 	}
+ 1524: 
+ 1525: 	return $self-&gt;render(
+ 1526: 		text   =&gt; 'No plottable data: no rows have valid numeric values in both selected columns.',
+ 1527: 		status =&gt; 200,
+ 1528: 	) unless @points;
+ 1529: 
+ 1530: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+ 1531: 
+ 1532: 	require HTML::D3;
+ 1533: 	my $title   = "$y_col vs $x_col";
+ 1534: 	my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 800, height =&gt; 480)
+ 1535: 		-&gt;render_scatter_chart_snippet(\@points, {
+ 1536: 			animated           =&gt; 1,
+ 1537: 			x_label            =&gt; $x_col,
+ 1538: 			y_label            =&gt; $y_col,
+ 1539: 			(length $series_col ? (colour_by_series =&gt; 1, series_col =&gt; $series_col, scheme =&gt; $scheme) : ()),
+ 1540: 			(length $size_col   ? (size_col =&gt; $size_col, radius_range =&gt; [$min_r, $max_r])            : ()),
+ 1541: 		});
+ 1542: 
+ 1543: 	my $chart_html = $snippet-&gt;{html};
+ 1544: 	utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+ 1545: 
+ 1546: 	my %chart_spec = (
+ 1547: 		kind    =&gt; 'scatter',
+ 1548: 		title   =&gt; $title,
+ 1549: 		encode  =&gt; { x =&gt; $x_col, y =&gt; $y_col,
+ 1550: 			(length $series_col ? (series =&gt; $series_col) : ()),
+ 1551: 			(length $size_col   ? (size   =&gt; $size_col)   : ()),
+ 1552: 		},
+ 1553: 		# scheme= means nothing without series=, and is unchecked then, so it
+ 1554: 		# is not saved: a canvas copy would otherwise carry ?scheme=Blues.  The
+ 1555: 		# radii likewise only with size=.
+ 1556: 		options =&gt; {
+ 1557: 			(length $series_col ? (scheme =&gt; $scheme) : ()),
+ 1558: 			(length $size_col   ? (min_r =&gt; $min_r, max_r =&gt; $max_r) : ()),
+ 1559: 		},
+ 1560: 	);
+ 1561: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 1562: 	$self-&gt;render(
+ 1563: 		handler         =&gt; 'tt',
+ 1564: 		template        =&gt; "$platform/$language/scatter",
+ 1565: 		format          =&gt; 'html',
+ 1566: 		title           =&gt; $title,
+ 1567: 		chart_html      =&gt; $chart_html,
+ 1568: 		chart           =&gt; \%chart_spec,
+ 1569: 		chart_json      =&gt; $self-&gt;_chart_json(\%chart_spec),
+ 1570: 		point_count     =&gt; scalar @points,
+ 1571: 		x_col           =&gt; $x_col,
+ 1572: 		y_col           =&gt; $y_col,
+ 1573: 		back_url        =&gt; ($back2 // $back),
+ 1574: 		back_label      =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+ 1575: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+ 1576: 		source_url      =&gt; $source_url,
+ 1577: 		source_accessed =&gt; $source_accessed,
+ 1578: 		language        =&gt; $language,
+ 1579: 	);
+ 1580: }
+ 1581: 
+ 1582: # ---------------------------------------------------------------------------
+ 1583: # Stacked bar chart  (GET /stacked)
+ 1584: # ---------------------------------------------------------------------------
+ 1585: 
+ 1586: sub stacked_view ($self) {
+ 1587: 	my $cat_col   = $self-&gt;param('cat')    // '';
+ 1588: 	# ?series= is the canonical spec name; ?seg= is the legacy alias (keep both).
+ 1589: 	my $seg_col   = $self-&gt;param('series') // $self-&gt;param('seg') // '';
+ 1590: 	my $val_col   = $self-&gt;param('val')    // '';
+ 1591: 	my $orient    = $self-&gt;param('orient') // 'v';
+ 1592: 	my $scheme    = Database::BI::Controller::Dashboard::_categorical_scheme($self-&gt;param('scheme'));
+ 1593: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+ 1594: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+ 1595: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+ 1596: 
+ 1597: 	return $self-&gt;render(text =&gt; 'Missing cat= parameter',    status =&gt; 400) unless length $cat_col;
+ 1598: 	return $self-&gt;render(text =&gt; 'Missing series= parameter', status =&gt; 400) unless length $seg_col;
+ 1599: 
+ 1600: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+ 1601: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404) unless defined $records;
+ 1602: 
+ 1603: 	my $span = $self-&gt;_span_calc_spec($columns, 'cat');
+ 1604: 	return $self-&gt;render(text =&gt; $span-&gt;{error}, status =&gt; 400) if $span &amp;&amp; $span-&gt;{error};
+ 1605: 
+ 1606: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns,
+ 1607: 		($span ? { calc =&gt; $span-&gt;{calc} } : undef)) };
+ 1608: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+ 1609: 
+ 1610: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+ 1611: 
+ 1612: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+ 1613: 	return $self-&gt;render(text =&gt; "Column not found: $cat_col", status =&gt; 400) unless $col_set{$cat_col};
+ 1614: 	return $self-&gt;render(text =&gt; "Column not found: $seg_col", status =&gt; 400) unless $col_set{$seg_col};
+ 1615: 
+ 1616: 	my $count_mode = (!length $val_col || $val_col eq '__count__');
+ 1617: 	return $self-&gt;render(text =&gt; "Column not found: $val_col", status =&gt; 400)
+ 1618: 		unless $count_mode || $col_set{$val_col};
+ 1619: 
+ 1620: 	$cat_col = $span-&gt;{col} if $span;
+ 1621: 
+ 1622: 	# Aggregate by [cat, seg] via _grouped_totals to respect the governing
+ 1623: 	# invariant (all numbers from a single path) and to get ascending key order.
+ 1624: 	my $agg_rows = $self-&gt;_grouped_totals(
+ 1625: 		{ source =&gt; $src, records =&gt; $records },
+ 1626: 		{
+ 1627: 			by  =&gt; [$cat_col, $seg_col],
+ 1628: 			fn  =&gt; $count_mode ? 'count' : 'sum',
+ 1629: 			val =&gt; $count_mode ? undef   : $val_col,
+ 1630: 			as  =&gt; 'value',
+ 1631: 		},
+ 1632: 	);
+ 1633: 
+ 1634: 	# render_stacked_bar_snippet accepts flat [{cat_col=&gt;,seg_col=&gt;,val_col=&gt;}] rows
+ 1635: 	# and handles the stacking itself; only include pairs actually returned (no phantom
+ 1636: 	# zero cells for missing intersections).
+ 1637: 	my @data = map {
+ 1638: 		my $cat = Database::BI::Controller::Dashboard::_decode_cell($_-&gt;{$cat_col} // '');
+ 1639: 		my $seg = Database::BI::Controller::Dashboard::_decode_cell($_-&gt;{$seg_col} // '');
+ 1640: 		(length $cat &amp;&amp; length $seg)
+ 1641: 			? { cat =&gt; $cat, seg =&gt; $seg, val =&gt; $_-&gt;{value} }
+ 1642: 			: ()
+ 1643: 	} @$agg_rows;
+ 1644: 
+ 1645: 	return $self-&gt;render(
+ 1646: 		text   =&gt; 'No plottable data: no rows have valid data in the selected columns.',
+ 1647: 		status =&gt; 200,
+ 1648: 	) unless @data;
+ 1649: 
+ 1650: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+ 1651: 
+ 1652: 	require HTML::D3;
+ 1653: 	my $title   = $count_mode ? "Count by $cat_col and $seg_col"
+ 1654: 	                          : "$val_col by $cat_col and $seg_col";
+ 1655: 	my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 900, height =&gt; 500)
+ 1656: 		-&gt;render_stacked_bar_snippet(\@data, {
+ 1657: 			orient  =&gt; ($orient eq 'h') ? 'h' : 'v',
+ 1658: 			x_label =&gt; $cat_col,
+ 1659: 			scheme  =&gt; $scheme,
+ 1660: 		});
+ 1661: 
+ 1662: 	my $chart_html = $snippet-&gt;{html};
+ 1663: 	utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+ 1664: 
+ 1665: 	my %chart_spec = (
+ 1666: 		kind    =&gt; 'stacked',
+ 1667: 		title   =&gt; $title,
+ 1668: 		encode  =&gt; { cat =&gt; $cat_col, series =&gt; $seg_col, value =&gt; $val_col },
+ 1669: 		options =&gt; { orientation =&gt; $orient, scheme =&gt; $scheme },
+ 1670: 	);
+ 1671: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 1672: 	$self-&gt;render(
+ 1673: 		handler         =&gt; 'tt',
+ 1674: 		template        =&gt; "$platform/$language/stacked",
+ 1675: 		format          =&gt; 'html',
+ 1676: 		title           =&gt; $title,
+ 1677: 		chart_html      =&gt; $chart_html,
+ 1678: 		chart           =&gt; \%chart_spec,
+ 1679: 		chart_json      =&gt; $self-&gt;_chart_json(\%chart_spec),
+ 1680: 		bar_count       =&gt; scalar(grep { defined $_-&gt;{cat} } @data),
+ 1681: 		back_url        =&gt; ($back2 // $back),
+ 1682: 		back_label      =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+ 1683: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+ 1684: 		source_url      =&gt; $source_url,
+ 1685: 		source_accessed =&gt; $source_accessed,
+ 1686: 		language        =&gt; $language,
+ 1687: 	);
+ 1688: }
+ 1689: 
+ 1690: # ---------------------------------------------------------------------------
+ 1691: # Combo bar+line chart  (GET /combo)
+ 1692: # ---------------------------------------------------------------------------
+ 1693: 
+ 1694: sub combo_view ($self) {
+ 1695: 	# ?cat= is the canonical spec name; ?x= is the legacy alias (keep both).
+ 1696: 	my $x_col      = $self-&gt;param('cat') // $self-&gt;param('x') // '';
+ 1697: 	# ?bar_val= is the canonical spec name; ?bar= is the legacy alias (keep both).
+ 1698: 	my $bar_col    = $self-&gt;param('bar_val')  // $self-&gt;param('bar')  // '';
+ 1699: 	# ?line_val= is the canonical spec name; ?line= is the legacy alias (keep both).
+ 1700: 	my $line_col   = $self-&gt;param('line_val') // $self-&gt;param('line') // '';
+ 1701: 	my $bar_label  = $self-&gt;param('bar_label')   // '';
+ 1702: 	my $line_label = $self-&gt;param('line_label')  // '';
+ 1703: 	my $scheme     = Database::BI::Controller::Dashboard::_optional_scheme($self-&gt;param('scheme'));
+ 1704: 	my $back       = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+ 1705: 	my $back2      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+ 1706: 	my $back2_lbl  = $self-&gt;param('back2_label') // '';
+ 1707: 
+ 1708: 	return $self-&gt;render(text =&gt; 'Missing cat= parameter',      status =&gt; 400) unless length $x_col;
+ 1709: 	return $self-&gt;render(text =&gt; 'Missing bar_val= parameter',  status =&gt; 400) unless length $bar_col;
+ 1710: 	return $self-&gt;render(text =&gt; 'Missing line_val= parameter', status =&gt; 400) unless length $line_col;
+ 1711: 
+ 1712: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+ 1713: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404) unless defined $records;
+ 1714: 
+ 1715: 	my $span = $self-&gt;_span_calc_spec($columns, 'cat', 'x');
+ 1716: 	return $self-&gt;render(text =&gt; $span-&gt;{error}, status =&gt; 400) if $span &amp;&amp; $span-&gt;{error};
+ 1717: 
+ 1718: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns,
+ 1719: 		($span ? { calc =&gt; $span-&gt;{calc} } : undef)) };
+ 1720: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+ 1721: 
+ 1722: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+ 1723: 
+ 1724: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+ 1725: 	return $self-&gt;render(text =&gt; "Column not found: $x_col",    status =&gt; 400) unless $col_set{$x_col};
+ 1726: 	return $self-&gt;render(text =&gt; "Column not found: $bar_col",  status =&gt; 400) unless $col_set{$bar_col};
+ 1727: 	return $self-&gt;render(text =&gt; "Column not found: $line_col", status =&gt; 400) unless $col_set{$line_col};
+ 1728: 
+ 1729: 	$x_col = $span-&gt;{col} if $span;
+ 1730: 
+ 1731: 	# Aggregate bar and line measures separately via _grouped_totals so both
+ 1732: 	# use the same path (push or fold) and produce ascending x-axis order.
+ 1733: 	# A category missing from one result set renders as a gap (undef), not zero.
+ 1734: 	my $bar_rows = $self-&gt;_grouped_totals(
+ 1735: 		{ source =&gt; $src, records =&gt; $records },
+ 1736: 		{ by =&gt; [$x_col], fn =&gt; 'sum', val =&gt; $bar_col,  as =&gt; 'bar_val' },
+ 1737: 	);
+ 1738: 	my $line_rows = $self-&gt;_grouped_totals(
+ 1739: 		{ source =&gt; $src, records =&gt; $records },
+ 1740: 		{ by =&gt; [$x_col], fn =&gt; 'sum', val =&gt; $line_col, as =&gt; 'line_val' },
+ 1741: 	);
+ 1742: 
+ 1743: 	# Merge: build a lookup from both result sets and walk the union of categories.
+<span class="dup-line"> 1744: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>	my (%bar_map, %line_map, @x_order, %x_seen);</span><span class="dup-line"> 1745: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>	for my $r (@$bar_rows) {</span><span class="dup-line"> 1746: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>		my $xv = Database::BI::Controller::Dashboard::_decode_cell($r-&gt;{$x_col} // '');</span><span class="dup-line"> 1747: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>		next unless length $xv;</span><span class="dup-line"> 1748: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>		push @x_order, $xv unless $x_seen{$xv}++;</span><span class="dup-line"> 1749: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>		$bar_map{$xv} = $r-&gt;{bar_val};</span><span class="dup-line"> 1750: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>	}</span><span class="dup-line"> 1751: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>	for my $r (@$line_rows) {</span><span class="dup-line"> 1752: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>		my $xv = Database::BI::Controller::Dashboard::_decode_cell($r-&gt;{$x_col} // '');</span><span class="dup-line"> 1753: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>		next unless length $xv;</span><span class="dup-line"> 1754: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>		push @x_order, $xv unless $x_seen{$xv}++;</span><span class="dup-line"> 1755: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>		$line_map{$xv} = $r-&gt;{line_val};</span><span class="dup-line"> 1756: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1568" target="_blank">&#9670;</a>	}</span> 1757: 
+ 1758: 	my @data = map { {
+ 1759: 		x        =&gt; $_,
+ 1760: 		bar_val  =&gt; $bar_map{$_},   # undef = gap in bar series
+ 1761: 		line_val =&gt; $line_map{$_},  # undef = gap in line series
+ 1762: 	} } @x_order;
+ 1763: 
+ 1764: 	return $self-&gt;render(
+ 1765: 		text   =&gt; 'No plottable data: no rows have valid data in the selected columns.',
+ 1766: 		status =&gt; 200,
+ 1767: 	) unless @data;
+ 1768: 
+ 1769: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+ 1770: 
+ 1771: 	require HTML::D3;
+ 1772: 	my $eff_bar_lbl  = $bar_label  || $bar_col;
+ 1773: 	my $eff_line_lbl = $line_label || $line_col;
+ 1774: 	my $title        = "$eff_bar_lbl and $eff_line_lbl by $x_col";
+ 1775: 	my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 900, height =&gt; 500)
+ 1776: 		-&gt;render_combo_snippet(\@data, {
+ 1777: 			bar_label  =&gt; $eff_bar_lbl,
+ 1778: 			line_label =&gt; $eff_line_lbl,
+ 1779: 			($scheme ? (scheme =&gt; $scheme) : ()),
+ 1780: 		});
+ 1781: 
+ 1782: 	my $chart_html = $snippet-&gt;{html};
+ 1783: 	utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+ 1784: 
+ 1785: 	my %chart_spec = (
+ 1786: 		kind   =&gt; 'combo',
+ 1787: 		title  =&gt; $title,
+ 1788: 		encode =&gt; { x =&gt; $x_col, bar =&gt; $bar_col, line =&gt; $line_col },
+ 1789: 		($scheme ? (options =&gt; { scheme =&gt; $scheme }) : ()),
+ 1790: 	);
+ 1791: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 1792: 	$self-&gt;render(
+ 1793: 		handler         =&gt; 'tt',
+ 1794: 		template        =&gt; "$platform/$language/combo",
+ 1795: 		format          =&gt; 'html',
+ 1796: 		title           =&gt; $title,
+ 1797: 		chart_html      =&gt; $chart_html,
+ 1798: 		chart           =&gt; \%chart_spec,
+ 1799: 		chart_json      =&gt; $self-&gt;_chart_json(\%chart_spec),
+ 1800: 		point_count     =&gt; scalar @data,
+ 1801: 		back_url        =&gt; ($back2 // $back),
+ 1802: 		back_label      =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+ 1803: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+ 1804: 		source_url      =&gt; $source_url,
+ 1805: 		source_accessed =&gt; $source_accessed,
+ 1806: 		language        =&gt; $language,
+ 1807: 	);
+ 1808: }
+ 1809: 
+ 1810: # ---------------------------------------------------------------------------
+ 1811: # Treemap  (GET /treemap)
+ 1812: # ---------------------------------------------------------------------------
+ 1813: 
+ 1814: # _tile_colour_measure($self, $fn, $col) -&gt; \%measure | { error =&gt; $text }
+ 1815: #
+ 1816: # The measure a treemap's tiles are coloured by: $fn (color_agg=, or a card's
+ 1817: # options.color_agg) of $col, average when $fn is absent or empty, since a
+ 1818: # margin or a rating is read as an average rather than a total.  A name that
+ 1819: # is not an aggregate function comes back as { error }, worded as the
+ 1820: # function check elsewhere words it.  /treemap and a canvas treemap card both
+ 1821: # ask here, so they accept and refuse the same names.
+ 1822: sub _tile_colour_measure ($self, $fn, $col) {
+ 1823: 	$fn = (defined $fn &amp;&amp; !ref $fn) ? lc $fn : '';
+ 1824: 	$fn = 'avg' unless length $fn;
+ 1825: 	return { error =&gt; $self-&gt;_i18n('error_agg_fn', $fn, join(' ', @MEASURE_FNS)) }
+ 1826: 		unless Database::BI::Controller::Dashboard::_measure_fn_ok($fn);
+ 1827: 	return Database::BI::Controller::Dashboard::_visual_measure($fn, $col);
+ 1828: }
+ 1829: 
+ 1830: # _tile_colours($self, $source, \@records, $cat_col, \%measure) -&gt; \%colour_of
+ 1831: #
+ 1832: # The number each treemap tile is coloured by: the measure (from
+ 1833: # _visual_measure) folded per value of $cat_col, keyed by the raw value.  With
+ 1834: # $cat_col undef it is one total over every row, under the key ''.  A group
+ 1835: # whose result is not a finite number has no entry, and its tile is drawn
+ 1836: # grey.  /treemap and a canvas treemap card both fold here, so a card saved
+ 1837: # from the page is coloured by the same numbers.
+ 1838: sub _tile_colours ($self, $source, $records, $cat_col, $m) {
+ 1839: 	my $rows = $self-&gt;_grouped_totals(
+ 1840: 		{ source =&gt; $source, records =&gt; $records },
+ 1841: 		{ by  =&gt; [ defined $cat_col ? ($cat_col) : () ],
+ 1842: 		  fn  =&gt; $m-&gt;{fn}, val =&gt; $m-&gt;{val}, as =&gt; 'colour' },
+ 1843: 	);
+ 1844: 	my %colour_of;
+ 1845: 	for my $r (@$rows) {
+ 1846: 		my $v = $r-&gt;{colour};
+ 1847: 		next unless defined $v &amp;&amp; Scalar::Util::looks_like_number($v) &amp;&amp; $v !~ /\A\s*[-+]?(?:nan|inf)/i;
+ 1848: 		$colour_of{ defined $cat_col ? ($r-&gt;{$cat_col} // '') : '' } = $v + 0;
+ 1849: 	}
+ 1850: 	return \%colour_of;
+ 1851: }
+ 1852: 
+ 1853: sub treemap_view ($self) {
+ 1854: 	# ?group= is the canonical spec name; ?cat= is the legacy alias (keep both).
+ 1855: 	my $cat_col   = $self-&gt;param('group') // $self-&gt;param('cat') // '';
+ 1856: 	# ?size= is the canonical spec name; ?val= is the legacy alias (keep both).
+ 1857: 	my $val_col   = $self-&gt;param('size')  // $self-&gt;param('val') // '';
+ 1858: 	my $scheme    = Database::BI::Controller::Dashboard::_categorical_scheme($self-&gt;param('scheme'));
+ 1859: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+ 1860: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+ 1861: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+ 1862: 
+ 1863: 	# ?color= shades each tile by a second column, folded per tile with
+ 1864: 	# ?color_agg= (default avg: a margin or a rating is read as an average, not
+ 1865: 	# a total) on the sequential ?color_scheme=, as the heatmap's cells are.
+ 1866: 	my $color_col    = $self-&gt;param('color') // '';
+ 1867: 	my $color_m      = length $color_col
+ 1868: 		? _tile_colour_measure($self, $self-&gt;param('color_agg'), $color_col)
+ 1869: 		: undef;
+ 1870: 	my $color_scheme = Database::BI::Controller::Dashboard::_sequential_scheme($self-&gt;param('color_scheme'));
+ 1871: 
+ 1872: 	return $self-&gt;render(text =&gt; 'Missing group= parameter', status =&gt; 400) unless length $cat_col;
+ 1873: 	return $self-&gt;render(text =&gt; $color_m-&gt;{error}, status =&gt; 400) if $color_m &amp;&amp; $color_m-&gt;{error};
+ 1874: 
+ 1875: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+ 1876: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404) unless defined $records;
+ 1877: 
+ 1878: 	my $span = $self-&gt;_span_calc_spec($columns, 'group', 'cat');
+ 1879: 	return $self-&gt;render(text =&gt; $span-&gt;{error}, status =&gt; 400) if $span &amp;&amp; $span-&gt;{error};
+ 1880: 
+ 1881: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns,
+ 1882: 		($span ? { calc =&gt; $span-&gt;{calc} } : undef)) };
+ 1883: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+ 1884: 
+ 1885: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+ 1886: 
+ 1887: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+ 1888: 	return $self-&gt;render(text =&gt; "Column not found: $cat_col", status =&gt; 400) unless $col_set{$cat_col};
+ 1889: 
+ 1890: 	my $count_mode = (!length $val_col || $val_col eq '__count__');
+ 1891: 	return $self-&gt;render(text =&gt; "Column not found: $val_col", status =&gt; 400)
+ 1892: 		unless $count_mode || $col_set{$val_col};
+ 1893: 	return $self-&gt;render(text =&gt; "Column not found: $color_col", status =&gt; 400)
+ 1894: 		if length $color_col &amp;&amp; !$col_set{$color_col};
+ 1895: 
+ 1896: 	$cat_col = $span-&gt;{col} if $span;
+ 1897: 
+ 1898: 	my $agg_rows = $self-&gt;_grouped_totals(
+ 1899: 		{ source =&gt; $src, records =&gt; $records },
+ 1900: 		{
+ 1901: 			by  =&gt; [$cat_col],
+ 1902: 			fn  =&gt; $count_mode ? 'count' : 'sum',
+ 1903: 			val =&gt; $count_mode ? undef   : $val_col,
+ 1904: 			as  =&gt; 'value',
+ 1905: 		},
+ 1906: 	);
+ 1907: 
+ 1908: 	my $colour_of = $color_m
+ 1909: 		? _tile_colours($self, $src, $records, $cat_col, $color_m)
+ 1910: 		: {};
+ 1911: 
+ 1912: 	# Top-N: keep the highest-N tiles, aggregate the rest as "Other".
+ 1913: 	my $topn_n = Database::BI::Controller::Dashboard::_whole_number($self-&gt;param('topn')) // 0;
+ 1914: 	if ($topn_n &gt; 0 &amp;&amp; @$agg_rows &gt; $topn_n) {
+ 1915: 		my @sorted   = sort { ($b-&gt;{value} // 0) &lt;=&gt; ($a-&gt;{value} // 0) } @$agg_rows;
+ 1916: 		my @top_agg  = @sorted[0 .. $topn_n - 1];
+ 1917: 		my %top_cats = map { ($_-&gt;{$cat_col} // '') =&gt; 1 } @top_agg;
+ 1918: 		my $other_rec = [
+ 1919: 			grep { !$top_cats{$_-&gt;{$cat_col} // ''} } @$records
+ 1920: 		];
+ 1921: 		if (@$other_rec) {
+ 1922: 			my $other = $self-&gt;_grouped_totals(
+ 1923: 				{ source =&gt; undef, records =&gt; $other_rec },
+ 1924: 				{ by  =&gt; [], fn  =&gt; ($count_mode ? 'count' : 'sum'),
+ 1925: 				  val =&gt; ($count_mode ? undef : $val_col), as =&gt; 'value' },
+ 1926: 			);
+ 1927: 			if (@$other &amp;&amp; defined $other-&gt;[0]{value}) {
+ 1928: 				push @top_agg, { $cat_col =&gt; 'Other', value =&gt; $other-&gt;[0]{value} };
+ 1929: 				# Other's colour is its own rows', not an average of averages.
+ 1930: 				# The key is the tile, so a category itself named Other is
+ 1931: 				# drawn with this one, as its area already is.
+ 1932: 				$colour_of-&gt;{Other} = _tile_colours($self, undef, $other_rec, undef, $color_m)-&gt;{''}
+ 1933: 					if $color_m;
+ 1934: 			}
+ 1935: 		}
+ 1936: 		$agg_rows = \@top_agg;
+ 1937: 	}
+ 1938: 
+ 1939: 	return $self-&gt;render(
+ 1940: 		text   =&gt; 'No plottable data: no rows have valid data in the selected column.',
+ 1941: 		status =&gt; 200,
+ 1942: 	) unless @$agg_rows;
+ 1943: 
+ 1944: 	my @data = map {
+ 1945: 		my $cv = $colour_of-&gt;{ $_-&gt;{$cat_col} // '' };
+ 1946: 		+{ path =&gt; 'Root/' . Database::BI::Controller::Dashboard::_decode_cell($_-&gt;{$cat_col}), value =&gt; $_-&gt;{value},
+ 1947: 		   (defined $cv ? (color_value =&gt; $cv) : ()) }
+ 1948: 	} @$agg_rows;
+ 1949: 
+ 1950: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+ 1951: 
+ 1952: 	require HTML::D3;
+ 1953: 	my $title   = $count_mode ? "Treemap of $cat_col by count" : "Treemap of $cat_col by $val_col";
+ 1954: 	$title     .= " coloured by $color_m-&gt;{label}" if $color_m;
+ 1955: 	my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 800, height =&gt; 500)
+ 1956: 		-&gt;render_treemap_snippet(\@data, {
+ 1957: 			scheme =&gt; $scheme,
+ 1958: 			($color_m ? (color_scheme =&gt; $color_scheme, color_label =&gt; $color_m-&gt;{label}) : ()),
+ 1959: 		});
+ 1960: 
+ 1961: 	my $chart_html = $snippet-&gt;{html};
+ 1962: 	utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+ 1963: 
+ 1964: 	my %chart_spec = (
+ 1965: 		kind    =&gt; 'treemap',
+ 1966: 		title   =&gt; $title,
+ 1967: 		encode  =&gt; { cat =&gt; $cat_col, value =&gt; $val_col,
+ 1968: 			($color_m ? (color =&gt; $color_col) : ()) },
+ 1969: 		options =&gt; { scheme =&gt; $scheme,
+ 1970: 			($color_m ? (color_agg =&gt; $color_m-&gt;{fn}, color_scheme =&gt; $color_scheme) : ()) },
+ 1971: 	);
+ 1972: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 1973: 	$self-&gt;render(
+ 1974: 		handler         =&gt; 'tt',
+ 1975: 		template        =&gt; "$platform/$language/treemap",
+ 1976: 		format          =&gt; 'html',
+ 1977: 		title           =&gt; $title,
+ 1978: 		chart_html      =&gt; $chart_html,
+ 1979: 		chart           =&gt; \%chart_spec,
+ 1980: 		chart_json      =&gt; $self-&gt;_chart_json(\%chart_spec),
+ 1981: 		tile_count      =&gt; scalar @data,
+ 1982: 		cat_col         =&gt; $cat_col,
+ 1983: 		drill_back_url  =&gt; $back,
+ 1984: 		back_url        =&gt; ($back2 // $back),
+ 1985: 		back_label      =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+ 1986: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+ 1987: 		source_url      =&gt; $source_url,
+ 1988: 		source_accessed =&gt; $source_accessed,
+ 1989: 		language        =&gt; $language,
+ 1990: 	);
+ 1991: }
+ 1992: 
+ 1993: # ---------------------------------------------------------------------------
+ 1994: # Histogram  (GET /histogram)
+ 1995: # ---------------------------------------------------------------------------
+ 1996: 
+ 1997: sub histogram_view ($self) {
+ 1998: 	my $col       = $self-&gt;param('col')   // '';
+ 1999: 	my $_bins_raw = $self-&gt;param('bins');
+ 2000: 	my $bins      = (defined $_bins_raw &amp;&amp; length $_bins_raw) ? $_bins_raw : 10;
+ 2001: 	my $scheme    = Database::BI::Controller::Dashboard::_optional_scheme($self-&gt;param('scheme'));
+ 2002: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+ 2003: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+ 2004: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+ 2005: 
+ 2006: 	return $self-&gt;render(text =&gt; 'Missing col= parameter', status =&gt; 400) unless length $col;
+ 2007: 
+ 2008: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+ 2009: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404) unless defined $records;
+ 2010: 
+ 2011: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns) };
+ 2012: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+ 2013: 
+ 2014: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+ 2015: 
+ 2016: 	my %col_set = map { $_ =&gt; 1 } @{$columns};
+ 2017: 	return $self-&gt;render(text =&gt; "Column not found: $col", status =&gt; 400) unless $col_set{$col};
+ 2018: 
+ 2019: 	my @values;
+ 2020: 	for my $row (@$records) {
+ 2021: 		my $v = Database::BI::Controller::Dashboard::_numeric_cell($row-&gt;{$col} // '');
+ 2022: 		push @values, $v if defined $v;
+ 2023: 	}
+ 2024: 
+ 2025: 	return $self-&gt;render(
+ 2026: 		text   =&gt; 'No plottable data: no rows have valid numeric values in the selected column.',
+ 2027: 		status =&gt; 200,
+ 2028: 	) unless @values;
+ 2029: 
+ 2030: 	$bins = Database::BI::Controller::Dashboard::_whole_number($bins) // ($bins =~ /\A\d+\z/ ? $MAX_HISTOGRAM_BINS : 1);	# more digits than a number holds is a lot of bins
+ 2031: 	$bins = 1   if $bins &lt; 1;
+ 2032: 	$bins = $MAX_HISTOGRAM_BINS if $bins &gt; $MAX_HISTOGRAM_BINS;
+ 2033: 
+ 2034: 	# Server-side binning: compute equal-width bins over the data range.
+ 2035: 	# Values equal to $max land in the highest bin (no overflow bar).
+ 2036: 	# Uses the same bin-boundary logic as Calc.pm bin() to stay consistent with
+ 2037: 	# ?c=band:bin(col,width) computed columns on the same data.
+ 2038: 	use POSIX qw(floor);
+<span class="dup-line"> 2039: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>	my $min_v = min(@values);</span><span class="dup-line"> 2040: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>	my $max_v = max(@values);</span><span class="dup-line"> 2041: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>	my @bin_data;</span><span class="dup-line"> 2042: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>	if ($min_v == $max_v) {</span><span class="dup-line"> 2043: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		# All values identical: one bin.</span><span class="dup-line"> 2044: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		push @bin_data, { label =&gt; "$min_v", count =&gt; scalar @values, lo =&gt; $min_v, hi =&gt; $min_v };</span><span class="dup-line"> 2045: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>	} else {</span><span class="dup-line"> 2046: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		my $raw_w = ($max_v - $min_v) / $bins;</span><span class="dup-line"> 2047: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		# Round up to a "nice" width using 10 significant digits (same guard as Calc bin()).</span><span class="dup-line"> 2048: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		my $width = sprintf('%.10g', $raw_w) + 0;</span><span class="dup-line"> 2049: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		$width = $raw_w if $width &lt;= 0;  # safety: never produce zero width</span><span class="dup-line"> 2050: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		my $fmt = ($width == int($width)) ? '%d' : '%g';</span><span class="dup-line"> 2051: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a></span><span class="dup-line"> 2052: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		# Build bin boundaries.</span><span class="dup-line"> 2053: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		my @bin_counts;</span><span class="dup-line"> 2054: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		my @bin_los;</span><span class="dup-line"> 2055: <a href="Canvas.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Canvas.pm line 1681" target="_blank">&#9670;</a>		for my $i (0 .. $bins - 1) {</span> 2056: 			push @bin_los, $min_v + $i * $width;
+ 2057: 			push @bin_counts, 0;
+ 2058: 		}
+ 2059: 
+ 2060: 		# Assign each value to a bin.
+ 2061: 		for my $v (@values) {
+ 2062: 			my $idx = floor(sprintf('%.10g', ($v - $min_v) / $width) + 0);
+ 2063: 			$idx = $bins - 1 if $idx &gt;= $bins;  # max value -&gt; last bin
+ 2064: 			$idx = 0         if $idx &lt; 0;
+ 2065: 			$bin_counts[$idx]++;
+ 2066: 		}
+ 2067: 
+ 2068: 		for my $i (0 .. $bins - 1) {
+ 2069: 			next unless $bin_counts[$i];
+ 2070: 			my $lo  = $bin_los[$i];
+ 2071: 			my $hi  = $lo + $width;
+ 2072: 			my $lbl = sprintf("[${fmt},${fmt})", $lo, $hi);
+ 2073: 			push @bin_data, { label =&gt; $lbl, count =&gt; $bin_counts[$i], lo =&gt; $lo, hi =&gt; $hi };
+ 2074: 		}
+ 2075: 	}
+ 2076: 
+ 2077: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+ 2078: 
+ 2079: 	require HTML::D3;
+ 2080: 	my $title   = "Distribution of $col";
+ 2081: 	my $snippet = HTML::D3-&gt;new(nonce =&gt; $self-&gt;csp_nonce, title =&gt; $title, width =&gt; 800, height =&gt; 480)
+ 2082: 		-&gt;render_histogram_snippet(\@bin_data, {
+ 2083: 			binned  =&gt; 1,
+ 2084: 			x_label =&gt; $col,
+ 2085: 			($scheme ? (scheme =&gt; $scheme) : ()),
+ 2086: 		});
+ 2087: 
+ 2088: 	my $chart_html = $snippet-&gt;{html};
+ 2089: 	utf8::decode($chart_html) unless utf8::is_utf8($chart_html);
+ 2090: 
+ 2091: 	my %chart_spec = (
+ 2092: 		kind    =&gt; 'histogram',
+ 2093: 		title   =&gt; $title,
+ 2094: 		encode  =&gt; { value =&gt; $col },
+ 2095: 		options =&gt; { bins =&gt; $bins, ($scheme ? (scheme =&gt; $scheme) : ()) },
+ 2096: 	);
+ 2097: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 2098: 	$self-&gt;render(
+ 2099: 		handler          =&gt; 'tt',
+ 2100: 		template         =&gt; "$platform/$language/histogram",
+ 2101: 		format           =&gt; 'html',
+ 2102: 		title            =&gt; $title,
+ 2103: 		chart_html       =&gt; $chart_html,
+ 2104: 		chart            =&gt; \%chart_spec,
+ 2105: 		chart_json       =&gt; $self-&gt;_chart_json(\%chart_spec),
+ 2106: 		value_count      =&gt; scalar @values,
+ 2107: 		bins             =&gt; $bins,
+ 2108: 		back_url         =&gt; ($back2 // $back),
+ 2109: 		back_label       =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+ 2110: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+ 2111: 		source_url       =&gt; $source_url,
+ 2112: 		source_accessed  =&gt; $source_accessed,
+ 2113: 		language         =&gt; $language,
+ 2114: 	);
+ 2115: }
+ 2116: 
+ 2117: # ---------------------------------------------------------------------------
+ 2118: # Word cloud  (GET /wordcloud)
+ 2119: # ---------------------------------------------------------------------------
+ 2120: 
+ 2121: # The words that say nothing about the data: without them a cloud of a notes
+ 2122: # column is all "the" and "and".  English, like the only page language the
+ 2123: # templates have.  ?stop= adds to this list for one request rather than
+ 2124: # replacing it, so adding a word never silently brings back the ones this list
+ 2125: # already removes.
+ 2126: my %STOP_WORD = map { $_ =&gt; 1 } qw(
+ 2127: 	a about above after again against all also am an and any are as at be
+ 2128: 	because been before being below between both but by can could did do does
+ 2129: 	doing down during each few for from further had has have having he her here
+ 2130: 	hers herself him himself his how i if in into is it its itself just me more
+ 2131: 	most my myself no nor not now of off on once only or other our ours ourselves
+ 2132: 	out over own same she should so some such than that the their theirs them
+ 2133: 	themselves then there these they this those through to too under until up
+ 2134: 	very was we were what when where which while who whom why will with would
+ 2135: 	you your yours yourself yourselves
+ 2136: );
+ 2137: 
+ 2138: # _percent_encode($text) -&gt; $url_component
+ 2139: #
+ 2140: # Purpose: Percent-encode one value for a query string.
+ 2141: # Notes:   url_escape() works on bytes, so a decoded (character) string is
+ 2142: #          encoded to UTF-8 first; otherwise "caf\x{e9}" would become "caf%E9" and a
+ 2143: #          browser would read that back as Latin-1.
+ 2144: sub _percent_encode {
+ 2145: 	my ($text) = @_;
+ 2146: 	my $bytes = defined $text ? "$text" : '';
+ 2147: 	utf8::encode($bytes) if utf8::is_utf8($bytes);
+ 2148: 	return url_escape($bytes);
+ 2149: }
+ 2150: 
+ 2151: # _word_tokens($text, $minlen) -&gt; @words
+ 2152: #
+ 2153: # Purpose: The words in one cell, lower-cased and split on everything that is
+ 2154: #          neither a letter, a digit nor an apostrophe.
+ 2155: # Entry:   $text is a cell (may be undef); $minlen is the shortest word kept.
+ 2156: # Exit:    The words at least $minlen characters long that contain a letter.
+ 2157: #          A run of digits alone is kept -- a year or a model number can be the
+ 2158: #          point of a column -- while a run of punctuation is not a word at all.
+ 2159: # Notes:   A CSV cell arrives as bytes, so it is decoded first (the same
+ 2160: #          _decode_cell() every page uses): without that, \p{L} would see the
+ 2161: #          bytes of "caf\x{e9}" and split the word in two.  The apostrophe stays
+ 2162: #          inside a word, so O'Brien is one word rather than "o" and "brien".
+ 2163: sub _word_tokens {
+ 2164: 	my ($text, $minlen) = @_;
+ 2165: 	return () unless defined $text &amp;&amp; length $text;
+ 2166: 
+ 2167: 	my @words = split /[^\p{L}\p{N}']+/, lc Database::BI::Controller::Dashboard::_decode_cell($text);
+ 2168: 	for my $word (@words) {
+ 2169: 		$word =~ s/\A'+//;
+ 2170: 		$word =~ s/'+\z//;
+ 2171: 	}
+ 2172: 
+ 2173: 	return grep { length($_) &gt;= $minlen &amp;&amp; /\p{L}/ } @words;
+ 2174: }
+ 2175: 
+ 2176: # _wordcloud_option($raw, $default, $min, $max) -&gt; $n
+ 2177: #
+ 2178: # Purpose: One of the two counts a cloud takes -- how many words to show, how
+ 2179: #          short a word may be.
+ 2180: # Notes:   A value that is absent or unreadable is the default, not the minimum:
+ 2181: #          ?topn= with nothing after it must not silently show a single word.
+ 2182: sub _wordcloud_option {
+ 2183: 	my ($raw, $default, $min, $max) = @_;
+ 2184: 
+ 2185: 	my $n = (defined $raw &amp;&amp; !ref $raw &amp;&amp; $raw =~ /\A\d+\z/) ? int $raw : $default;
+ 2186: 	$n = $min if $n &lt; $min;
+ 2187: 	$n = $max if $n &gt; $max;
+ 2188: 	return $n;
+ 2189: }
+ 2190: 
+ 2191: # _wordcloud_counts($records, $col, $topn, $minlen, $extra_stop) -&gt; \%cloud
+ 2192: #
+ 2193: # Purpose: The words a text column repeats and how often each appears, ranked,
+ 2194: #          which is what both the /wordcloud page and a canvas's word-cloud card
+ 2195: #          draw.  One function, so the page and the card cannot count differently.
+ 2196: # Entry:   $records is a list of rows; $col names the text column; $topn is how
+ 2197: #          many words to return; $minlen is the shortest word kept; $extra_stop
+ 2198: #          is the reader's own stoplist ("apple,pear"), added to the built-in
+ 2199: #          one rather than replacing it.
+ 2200: # Exit:    { words =&gt; [ { word, count }, ... ] } in cloud order -- count
+ 2201: #          descending, then alphabetically -- with distinct (every different word
+ 2202: #          seen, before truncation), total (words counted) and rows (rows read).
+ 2203: # Notes:   A word counts once per row that contains it, so a long note does not
+ 2204: #          outweigh ten short rows that say the same thing.
+ 2205: sub _wordcloud_counts {
+ 2206: 	my ($records, $col, $topn, $minlen, $extra_stop) = @_;
+ 2207: 
+ 2208: 	my %stop = %STOP_WORD;
+ 2209: 	for my $extra (split /[\s,]+/, $extra_stop // '') {
+ 2210: 		$stop{ lc $extra } = 1 if length $extra;
+ 2211: 	}
+ 2212: 
+ 2213: 	my (%count, $row_count);
+ 2214: 	for my $row (@$records) {
+ 2215: 		$row_count++;
+ 2216: 		my %seen;
+ 2217: 		$count{$_}++ for grep { !$seen{$_}++ &amp;&amp; !$stop{$_} }
+ 2218: 			_word_tokens($row-&gt;{$col}, $minlen);
+ 2219: 	}
+ 2220: 
+ 2221: 	my $total = sum(values %count) // 0;
+ 2222: 	my @words = sort { $count{$b} &lt;=&gt; $count{$a} || $a cmp $b } keys %count;
+ 2223: 	my $distinct = scalar @words;
+ 2224: 	@words = @words[0 .. $topn - 1] if @words &gt; $topn;
+ 2225: 
+ 2226: 	return {
+ 2227: 		words    =&gt; [ map { { word =&gt; $_, count =&gt; $count{$_} } } @words ],
+ 2228: 		distinct =&gt; $distinct,
+ 2229: 		total    =&gt; $total,
+ 2230: 		rows     =&gt; $row_count,
+ 2231: 	};
+ 2232: }
+ 2233: 
+ 2234: # _wordcloud_link($back, $col, $word, $cloud_url) -&gt; $url
+ 2235: #
+ 2236: # Purpose: The view URL that shows the rows containing one word, with the cloud
+ 2237: #          as that page's breadcrumb, so a click on a word is a drill-down.
+ 2238: # Note:    The URL is returned unescaped; the caller escapes it once for the
+ 2239: #          href it goes into, because HTML::TagCloud writes its input verbatim.
+ 2240: sub _wordcloud_link {
+ 2241: 	my ($back, $col, $word, $cloud_url) = @_;
+ 2242: 	my $sep = $back =~ /\?/ ? '&amp;' : '?';
+ 2243: 
+ 2244: 	return $back . $sep . 'f=' . _percent_encode("$col:contains:$word")
+ 2245: 		. '&amp;back2=' . _percent_encode($cloud_url)
+ 2246: 		. '&amp;back2_label=' . _percent_encode('Back to word cloud');
+ 2247: }
+ 2248: 
+ 2249: sub wordcloud_view ($self) {
+ 2250: 	my $col       = $self-&gt;param('col') // '';
+ 2251: 	my $_topn     = $self-&gt;param('topn');
+ 2252: 	my $_minlen   = $self-&gt;param('minlen');
+ 2253: 	my $back_raw  = $self-&gt;param('back');
+ 2254: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($back_raw) // '/';
+ 2255: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+ 2256: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+ 2257: 
+ 2258: 	# A count that is absent or unreadable is the default, not a clamp of zero:
+ 2259: 	# ?topn= with nothing after it must not silently show a single word.
+ 2260: 	my $topn   = _wordcloud_option($_topn,   50, 1, 500);
+ 2261: 	my $minlen = _wordcloud_option($_minlen,  3, 1, 64);
+ 2262: 
+ 2263: 	return $self-&gt;render(text =&gt; 'Missing col= parameter', status =&gt; 400) unless length $col;
+ 2264: 
+ 2265: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+ 2266: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404) unless defined $records;
+ 2267: 
+ 2268: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns) };
+ 2269: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+ 2270: 
+ 2271: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+ 2272: 
+ 2273: 	my %col_set = map { $_ =&gt; 1 } @$columns;
+ 2274: 	return $self-&gt;render(text =&gt; "Column not found: $col", status =&gt; 400) unless $col_set{$col};
+ 2275: 
+ 2276: 	# One pass over the rows, shared with a canvas's word-cloud card so the page
+ 2277: 	# and the card count the same way.
+ 2278: 	my $cloud = _wordcloud_counts(
+ 2279: 		$records, $col, $topn, $minlen, $self-&gt;param('stop'),
+ 2280: 	);
+ 2281: 	my @words      = map { $_-&gt;{word} } @{ $cloud-&gt;{words} };
+ 2282: 	my %count      = map { $_-&gt;{word} =&gt; $_-&gt;{count} } @{ $cloud-&gt;{words} };
+ 2283: 	my $distinct   = $cloud-&gt;{distinct};
+ 2284: 	my $word_total = $cloud-&gt;{total};
+ 2285: 	my $row_count  = $cloud-&gt;{rows};
+ 2286: 
+ 2287: 	# A word links back to the rows that contain it, so the cloud is a way into
+ 2288: 	# the data rather than a picture of it.  Only when the request names the page
+ 2289: 	# it came from: a bare /wordcloud URL has no table to filter, and sending a
+ 2290: 	# click to "/?f=..." would be a dead end.
+ 2291: 	my $drill = (defined $back_raw &amp;&amp; length $back_raw) ? 1 : 0;
+ 2292: 
+ 2293: 	my $cloud_url = $self-&gt;req-&gt;url-&gt;path-&gt;to_string;
+ 2294: 	my $qs        = $self-&gt;req-&gt;url-&gt;query-&gt;to_string;
+ 2295: 	$cloud_url .= "?$qs" if length $qs;
+ 2296: 
+ 2297: 	my @tags = map {
+ 2298: 		{
+ 2299: 			word  =&gt; Database::BI::Controller::Dashboard::_decode_cell($_),
+ 2300: 			count =&gt; $count{$_},
+ 2301: 			($drill ? (href =&gt; _wordcloud_link($back, $col, $_, $cloud_url)) : ()),
+ 2302: 		}
+ 2303: 	} @words;
+ 2304: 
+ 2305: 	# The font size is the module's own logarithm of the count, so a word that
+ 2306: 	# appears twice as often is one step bigger rather than twice as wide.
+ 2307: 	require HTML::TagCloud;
+ 2308: 	my $ranked = HTML::TagCloud-&gt;new(levels =&gt; 18);
+ 2309: 	for my $tag (@tags) {
+ 2310: 		my $name = xml_escape($tag-&gt;{word});
+ 2311: 		if (defined $tag-&gt;{href}) {
+ 2312: 			$ranked-&gt;add($name, xml_escape($tag-&gt;{href}), $tag-&gt;{count});
+ 2313: 		}
+ 2314: 		else {
+ 2315: 			$ranked-&gt;add_static($name, $tag-&gt;{count});
+ 2316: 		}
+ 2317: 	}
+ 2318: 
+ 2319: 	my $cloud_html = @tags ? $ranked-&gt;html_and_css(scalar @tags) : '';
+ 2320: 
+ 2321: 	my ($source_url, $source_accessed) = $self-&gt;_url_attribution;
+ 2322: 	my $title = "Words in $col";
+ 2323: 
+ 2324: 	# The spec a canvas word-cloud card reads (_render_visual_html), so the
+ 2325: 	# layout's New canvas / Add to existing canvas buttons save this cloud as
+ 2326: 	# it is drawn, as they do for every other chart page.
+ 2327: 	my $stop = $self-&gt;param('stop');
+ 2328: 	my %chart_spec = (
+ 2329: 		kind    =&gt; 'wordcloud',
+ 2330: 		title   =&gt; $title,
+ 2331: 		encode  =&gt; { col =&gt; $col },
+ 2332: 		options =&gt; {
+ 2333: 			topn   =&gt; $topn,
+ 2334: 			minlen =&gt; $minlen,
+ 2335: 			((defined $stop &amp;&amp; length $stop) ? (stop =&gt; $stop) : ()),
+ 2336: 		},
+ 2337: 	);
+ 2338: 
+ 2339: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 2340: 	$self-&gt;render(
+ 2341: 		handler         =&gt; 'tt',
+ 2342: 		template        =&gt; "$platform/$language/wordcloud",
+ 2343: 		format          =&gt; 'html',
+ 2344: 		title           =&gt; $title,
+ 2345: 		chart           =&gt; \%chart_spec,
+ 2346: 		chart_json      =&gt; $self-&gt;_chart_json(\%chart_spec),
+ 2347: 		cloud_html      =&gt; $cloud_html,
+ 2348: 		words           =&gt; \@tags,
+ 2349: 		col             =&gt; $col,
+ 2350: 		topn            =&gt; $topn,
+ 2351: 		minlen          =&gt; $minlen,
+ 2352: 		drill           =&gt; $drill,
+ 2353: 		distinct_words  =&gt; $distinct,
+ 2354: 		word_total      =&gt; $word_total,
+ 2355: 		row_count       =&gt; $row_count,
+ 2356: 		back_url        =&gt; ($back2 // $back),
+ 2357: 		back_label      =&gt; ($back2 ? ($back2_lbl || 'Back') : 'Back to table'),
+ 2358: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; 'Back to table') : ()),
+ 2359: 		source_url      =&gt; $source_url,
+ 2360: 		source_accessed =&gt; $source_accessed,
+ 2361: 		language        =&gt; $language,
+ 2362: 	);
+ 2363: }
+ 2364: 
+ 2365: # ---------------------------------------------------------------------------
+ 2366: # Map  (GET /map)
+ 2367: #
+ 2368: # one route, one template, two ways for a row to get a
+ 2369: # position.  With lat= and lon= the columns already hold coordinates; with
+ 2370: # loc=&lt;column&gt; every distinct value of that column is geocoded once, by
+ 2371: # Database::BI::Model::Geocode.  Answers are remembered in one shared cache in
+ 2372: # the model store, keyed by the place rather than by the file or column that
+ 2373: # named it, so a second visit asks nothing and a second dataset naming the same
+ 2374: # place asks nothing either.  Everything before that - the pipeline, calculated
+ 2375: # fields and f= filters - is the same as every other visual, so a map shows the
+ 2376: # filtered, calculated view and not the raw table.
+ 2377: # ---------------------------------------------------------------------------
+ 2378: 
+ 2379: # insights_view($self)
+ 2380: #
+ 2381: # Accepts the same l=, j=, f=, c= pipeline as /stats.  Runs the standard
+ 2382: # pipeline (date normalisation, calc fields, filters), then delegates to
+ 2383: # Database::BI::Insights::compute() for pure-arithmetic insight detection.
+ 2384: #
+ 2385: # No LLM or external service is invoked.  Every returned insight carries a
+ 2386: # view_url linking to the chart or stats page that shows the underlying data.
+ 2387: #
+ 2388: # Stash keys:
+ 2389: #   insights   -- arrayref of insight hashrefs (kind/headline/detail/view_url/method)
+ 2390: #   left_spec  -- the l= value
+ 2391: #   left_label -- human-readable data-source label
+ 2392: #   row_count  -- number of rows analysed
+ 2393: #   base_url   -- current request URL (passed to Insights for fallback URLs)
+ 2394: sub insights_view ($self) {
+ 2395: 	my $left_spec = $self-&gt;param('l') // '';
+ 2396: 	return $self-&gt;render(text =&gt; 'Missing l= parameter', status =&gt; 400)
+ 2397: 		unless length $left_spec;
+ 2398: 
+ 2399: 	my $back      = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back')) // '/';
+ 2400: 	my $back2     = Database::BI::Controller::Dashboard::_safe_back_url($self-&gt;param('back2'));
+ 2401: 	my $back2_lbl = $self-&gt;param('back2_label') // '';
+ 2402: 
+ 2403: 	my ($src, $records, $columns) = $self-&gt;_run_pipeline_source;
+ 2404: 	return $self-&gt;render(text =&gt; 'Could not open data source', status =&gt; 404)
+ 2405: 		unless defined $records;
+ 2406: 
+ 2407: 	eval { ($records, $columns) = $self-&gt;_apply_calc_fields($records, $columns) };
+ 2408: 	if ($@) { (my $e = $@) =~ s/ at \S+ line \d+\.?\n?$//; return $self-&gt;render(text =&gt; $e, status =&gt; 400) }
+ 2409: 
+ 2410: 	return unless $self-&gt;_reduce_or_render(\$records, \$columns);
+ 2411: 
+ 2412: 	my $row_count = scalar @$records;
+ 2413: 	(my $left_label = $left_spec) =~ s/\A(?:table:|path:|url:|mariadb:|redis:[^|]+\|)//;
+ 2414: 
+ 2415: 	require Database::BI::Insights;
+ 2416: 	my $insights = Database::BI::Insights::compute(
+ 2417: 		records  =&gt; $records,
+ 2418: 		columns  =&gt; $columns,
+ 2419: 		spec_key =&gt; $left_spec,
+ 2420: 		base_url =&gt; $self-&gt;req-&gt;url-&gt;path_query,
+ 2421: 	);
+ 2422: 
+ 2423: 	my ($platform, $language) = $self-&gt;_resolve_template;
+ 2424: 	$self-&gt;render(
+ 2425: 		handler      =&gt; 'tt',
+ 2426: 		template     =&gt; "$platform/$language/insights",
+ 2427: 		format       =&gt; 'html',
+ 2428: 		title        =&gt; 'Automatic insights',
+ 2429: 		insights     =&gt; $insights,
+ 2430: 		left_spec    =&gt; $left_spec,
+ 2431: 		left_label   =&gt; $left_label,
+ 2432: 		row_count    =&gt; $row_count,
+ 2433: 		ai_available =&gt; (length($self-&gt;app-&gt;config('ai_api_key') // '') ? 1 : 0),
+ 2434: 		back_url     =&gt; ($back2 // $back),
+ 2435: 		back_label   =&gt; ($back2 ? ($back2_lbl || 'Back') : ($self-&gt;param('back_label') // 'Back to table')),
+ 2436: 		($back2 ? (back2_url =&gt; $back, back2_label =&gt; ($self-&gt;param('back_label') // 'Back to table')) : ()),
+ 2437: 		language     =&gt; $language,
+ 2438: 	);
+ 2439: }
+ 2440: 
+ 2441: 
+ 2442: 1;
+ 2443: 
+ 2444: __END__
+ 2445: 
+ 2446: =encoding utf8
+ 2447: 
+ 2448: =head1 NAME
+ 2449: 
+ 2450: Database::BI::Controller::Charts - chart pages
+ 2451: 
+ 2452: =head1 VERSION
+ 2453: 
+ 2454: 0.028.0
+ 2455: 
+ 2456: =head1 DESCRIPTION
+ 2457: 
+ 2458: The chart pages: the line graph, pie, heat map, bar, scatter, stacked, combo, tree map, histogram and word cloud.
+ 2459: 
+ 2460: This class inherits L&lt;Database::BI::Controller::Dashboard&gt;, which holds the data pipeline and the
+ 2461: helpers every page shares.  The routes that reach its actions are in
+ 2462: L&lt;Database::BI&gt;.  What each action takes and returns is documented in
+ 2463: L&lt;Database::BI::Controller::Dashboard&gt;.
+ 2464: 
+ 2465: =head1 AUTHOR
+ 2466: 
+ 2467: Nigel Horne C&lt;&lt; &lt;njh@nigelhorne.com&gt; &gt;&gt;
+ 2468: 
+ 2469: =head1 LICENCE AND COPYRIGHT
+ 2470: 
+ 2471: Copyright 2026 Nigel Horne.
+ 2472: 
+ 2473: Usage is subject to the GPL2 licence terms.
+ 2474: If you use it,
+ 2475: please let me know.
+ 2476: 
+ 2477: =cut
+</pre>
+
+<script>
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+}
+
+(function() {
+    const saved = localStorage.getItem('theme');
+    if(saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+    }
+})();
+
+document.addEventListener("mousemove", function(e) {
+	document.querySelectorAll(".lcsaj-tip-text, .cpd-tip-text").forEach(function(tip) {
+		tip.style.left = (e.clientX + 12) + "px";
+		tip.style.top  = (e.clientY + 12) + "px";
+	});
+});
+</script>
+</body>
+</html>
+	

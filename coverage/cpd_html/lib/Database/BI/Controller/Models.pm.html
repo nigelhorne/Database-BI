@@ -1,0 +1,930 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CPD: lib/Database/BI/Controller/Models.pm</title>
+<style>
+
+/* --------------------------------------------------
+   CSS Variables (Light Mode Default)
+-------------------------------------------------- */
+
+:root {
+    --bg: #ffffff;
+    --text: #000000;
+    --table-header: #333;
+    --table-header-text: #ffffff;
+
+    --survived-1: #f8d7da;
+    --survived-2: #f5b7b1;
+    --survived-3: #ec7063;
+
+    --killed: #d4edda;
+    --border: #cccccc;
+}
+
+/* --------------------------------------------------
+   Dark Mode Overrides
+-------------------------------------------------- */
+
+html[data-theme='dark'] {
+    --bg: #1e1e1e;
+    --text: #dddddd;
+    --table-header: #222;
+    --table-header-text: #ffffff;
+
+    --survived-1: #5c2b2e;
+    --survived-2: #7b2c2f;
+    --survived-3: #a93226;
+
+    --killed: #1e4620;
+    --border: #555;
+}
+
+/* --------------------------------------------------
+   Global Styles
+-------------------------------------------------- */
+
+body {
+	font-family: sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    background: var(--table-header);
+    color: var(--table-header-text);
+}
+
+.survived-1 { background-color: var(--survived-1); }
+.survived-2 { background-color: var(--survived-2); }
+.survived-3 { background-color: var(--survived-3); }
+
+.killed { background-color: var(--killed); }
+
+.legend {
+    border: 1px solid #ccc;
+    background: #fafafa;
+    padding: 10px;
+    margin: 15px 0;
+    font-size: 0.9em;
+}
+
+.legend pre {
+    background: #f4f4f4;
+    padding: 5px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0 6px 0 20px;
+    vertical-align: middle;
+    border: 1px solid var(--border);
+}
+
+/* White box for non-mutated lines */
+.legend-box.none {
+	background-color: var(--bg);
+}
+
+/* --------------------------------------------------
+   Suggested Test Box Styling
+   Theme-aware and readable in light & dark modes
+-------------------------------------------------- */
+
+.suggested-test {
+    margin-top: 6px;
+    margin-bottom: 12px;
+
+    /* Use theme variables instead of hardcoded colors */
+    background: var(--bg);
+    color: var(--text);
+
+    padding: 8px;
+    border-radius: 4px;
+
+    /* Subtle border for visual separation */
+    border: 1px solid var(--border);
+}
+
+/* Label styling */
+.suggest-label {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+/* Ensure the test code block inherits readable colors */
+.suggested-test pre {
+    background: transparent;   /* Prevent nested dark blocks */
+    color: inherit;            /* Match theme text color */
+    margin: 0;
+    font-family: monospace;
+}
+
+pre { line-height: 1.4; }
+
+pre > details {
+    margin: 0.2em 0;
+}
+
+pre > details:first-child {
+    margin-top: 0;
+}
+
+pre > details:last-child {
+    margin-bottom: 0;
+}
+
+pre details,
+pre summary,
+pre ul,
+pre li {
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.nav { margin-bottom: 1em; }
+
+.toggle {
+    float: right;
+    cursor: pointer;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+/* Tooltip container */
+.tooltip {
+	position: relative;
+	cursor: help;
+}
+
+/* Tooltip bubble */
+.tooltip:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    background: var(--table-header);
+    color: var(--table-header-text);
+    padding: 6px 10px;
+    white-space: normal;
+    max-width: 300px;
+    min-width: 30ch;
+    font-size: 12px;
+    border-radius: 6px;
+    z-index: 1000;
+    margin-left: 10ch;   /* move tooltip ~10 characters to the right */
+}
+
+.mutant-details {
+	margin-left: 2em;
+	font-size: 0.9em;
+}
+
+/* Indent the list of mutations that displays when expanding by 8 characters */
+pre details.mutant-details ul {
+	padding-left: 8ch;
+	margin: 0.2em 0;
+}
+
+.mutant-details summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.lcsaj-dot {
+    color: #5555ff;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-dot-uncovered {
+    color: #cc4444;
+    font-size: 10px;
+    margin-right: 3px;
+}
+
+.lcsaj-tip {
+	position: relative;
+	display: inline-block;
+}
+
+.lcsaj-tip .lcsaj-tip-text {
+	visibility: hidden;
+	background-color: #333;
+	color: #fff;
+	padding: 4px 8px;
+	border-radius: 4px;
+	font-size: 11px;
+	white-space: nowrap;
+	position: fixed;
+	z-index: 9999;
+	pointer-events: none;
+}
+
+.lcsaj-tip:hover .lcsaj-tip-text {
+	visibility: visible;
+}
+
+.cpd-dot {
+    color: #cc8800;
+    font-size: 10px;
+    margin-right: 3px;
+    cursor: help;
+    text-decoration: none;
+}
+a.cpd-dot { cursor: pointer; }
+a.cpd-dot:hover { color: #ff8800; }
+
+.cpd-tip {
+    position: relative;
+    display: inline-block;
+}
+
+.cpd-tip .cpd-tip-text {
+    visibility: hidden;
+    background-color: #333;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.cpd-tip:hover .cpd-tip-text {
+    visibility: visible;
+}
+
+/* CPD drill-down page styles */
+.dup-line { background-color: #fff3cd; display: block; }
+.dup-line:hover { background-color: #ffe082; }
+.intra-dot { color: #9944cc; margin-right: 4px; cursor: help; text-decoration: none; }
+a.intra-dot { cursor: pointer; }
+a.intra-dot:hover { color: #7700bb; }
+.cpd-legend {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    display: inline-block;
+    padding: 6px 10px;
+    margin-bottom: 1em;
+    font-size: 0.9em;
+}
+
+</style>
+</head>
+<body>
+<button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
+<div class="nav">&larr; <a href="Geo.pm.html">lib/Database/BI/Controller/Geo.pm</a> &nbsp; <a href="../../../../../index.html">&uarr; Dashboard</a> &nbsp; &nbsp;
+<a href="https://github.com/nigelhorne/Database-BI/blob/d2f0e8db4ba81efc238281c49f1793e9d5b279d8/lib/Database/BI/Controller/Models.pm" target="_blank">View on GitHub &#128269;</a></div>
+<h1>lib/Database/BI/Controller/Models.pm &mdash; Duplicate Code Regions</h1>
+<div class="legend cpd-legend">
+  <span class="cpd-dot">&#9670;</span> Amber lines duplicate code in another file &mdash; hover for location.<br>
+  <span class="intra-dot">&#9670;</span> Purple: duplicate of another region within this same file.
+</div>
+<pre>
+    1: package Database::BI::Controller::Models;
+    2: 
+    3: use strict;
+    4: use warnings;
+    5: 
+    6: our $VERSION = '0.028.0';
+    7: 
+    8: use Mojo::Base 'Database::BI::Controller::Dashboard', -strict, -signatures;
+    9: 
+   10: use Carp		qw(croak carp);
+   11: use Cwd			qw(realpath);
+   12: use List::Util		qw(all min max sum);
+   13: use CGI::Info;
+   14: use CGI::Lingua;
+   15: use Database::BI::I18N ();
+   16: use Unicode::Normalize ();
+   17: use Database::BI::Tutorial;
+   18: use Database::BI::Util;
+   19: use Mojo::File;
+   20: use Mojo::JSON		qw(encode_json decode_json from_json to_json);
+   21: use Mojo::Parameters;
+   22: use Mojo::URL;
+   23: use Encode ();
+   24: use Mojo::Transaction::HTTP ();
+   25: use Database::BI::Alert ();
+   26: use Mojo::Util		qw(url_escape encode xml_escape secure_compare);
+   27: use Digest::SHA		qw(hmac_sha256_hex);
+   28: use Scalar::Util ();
+   29: use Database::BI::Password ();
+   30: use File::Path		qw(remove_tree);
+   31: use File::Spec;
+   32: use Fcntl		qw(:flock);
+   33: use File::Temp		qw(tempfile tempdir);
+   34: use Time::HiRes		();
+   35: use Readonly;
+   36: use Sub::Protected;
+   37: 
+   38: # Shared with the base class by alias: one value, one definition.
+   39: our ($LOOKUP_NAME_RE);
+   40: BEGIN {
+   41: 	no warnings 'once';
+   42: 	*LOOKUP_NAME_RE = \$Database::BI::Controller::Dashboard::LOOKUP_NAME_RE;
+   43: }
+   44: 
+   45: # Allowed strptime-style date format patterns for the /dates/save endpoint, and
+   46: # the two time patterns that may be given beside one of them for a column that
+   47: # holds a clock time as well as a date.
+   48: Readonly my %ALLOWED_DATE_PATTERNS =&gt; map { $_ =&gt; 1 }
+   49: 	qw(%m/%d/%Y %d/%m/%Y %d-%b-%Y);
+   50: 
+   51: Readonly my %ALLOWED_TIME_PATTERNS =&gt; map { $_ =&gt; 1 }
+   52: 	qw(%H:%M %H:%M:%S);
+   53: 
+   54: # _calc_syntax_problem($expr) -&gt; $message | undef
+   55: #
+   56: # Whether the formula can be read at all.  Save has no table to check column
+   57: # names against (a name may come from a lookup, an extraction or a cross-row
+   58: # column), so an "Unknown column" answer is taken as a column that will exist
+   59: # and compiling goes on; any other error is a mistake in the formula itself.
+   60: # The loop is bounded, so a formula naming many columns cannot spin.
+   61: sub _calc_syntax_problem {
+   62: 	my ($expr) = @_;
+   63: 	require Database::BI::Calc;
+   64: 	my %cols;
+   65: 	for (1 .. 200) {
+   66: 		my $calc = Database::BI::Calc-&gt;new(expr =&gt; $expr, columns =&gt; [ sort keys %cols ]);
+   67: 		return undef unless $calc-&gt;has_error;
+   68: 		my $err = $calc-&gt;error;
+   69: 		if ($err =~ /\AUnknown column '([^']+)'/ &amp;&amp; !$cols{$1}) {
+   70: 			$cols{$1} = 1;
+   71: 			next;
+   72: 		}
+   73: 		return $err =~ /\S/ ? $err : 'the formula cannot be read';
+   74: 	}
+   75: 	return undef;
+   76: }
+   77: 
+   78: sub calc_save ($self) {
+   79: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+   80: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l') // '');
+   81: 	my $name = $self-&gt;param('name') // '';
+   82: 	my $expr = $self-&gt;param('expr') // '';
+   83: 
+   84: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+   85: 		unless length $spec;
+   86: 	return $self-&gt;render(
+   87: 		json   =&gt; { error =&gt; $self-&gt;_i18n('error_calc_name', $name) },
+   88: 		status =&gt; 400,
+   89: 	) unless $name =~ /\A[A-Za-z_][A-Za-z0-9_]*\z/;
+   90: 	return $self-&gt;render(json =&gt; { error =&gt; 'expr= required' }, status =&gt; 400)
+   91: 		unless length $expr;
+   92: 
+   93: 	# A formula that cannot be read is refused now, in words, rather than saved
+   94: 	# and found out each time the table is drawn.
+   95: 	if (defined(my $problem = _calc_syntax_problem($expr))) {
+   96: 		return $self-&gt;render(
+   97: 			json   =&gt; { error =&gt; $self-&gt;_i18n('error_calc_compile', $name, $problem) },
+   98: 			status =&gt; 400,
+   99: 		);
+  100: 	}
+  101: 
+  102: 	my $models = $self-&gt;_read_models;
+  103: 	$models-&gt;{fields}{$spec}{$name} = $expr;
+  104: 	$self-&gt;_write_models($models);
+  105: 	$self-&gt;render(json =&gt; { ok =&gt; 1 });
+  106: }
+  107: 
+  108: sub calc_delete ($self) {
+  109: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+  110: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l') // '');
+  111: 	my $name = $self-&gt;param('name') // '';
+  112: 
+  113: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  114: 		unless length $spec;
+  115: 
+  116: 	my $models = $self-&gt;_read_models;
+  117: 	delete $models-&gt;{fields}{$spec}{$name};
+  118: 	$self-&gt;_write_models($models);
+  119: 	$self-&gt;render(json =&gt; { ok =&gt; 1 });
+  120: }
+  121: 
+  122: sub calc_list ($self) {
+  123: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l') // '');
+  124: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  125: 		unless length $spec;
+  126: 
+  127: 	my $models = $self-&gt;_read_models;
+  128: 	$self-&gt;render(json =&gt; { fields =&gt; $models-&gt;{fields}{$spec} // {} });
+  129: }
+  130: 
+  131: # ---------------------------------------------------------------------------
+  132: # Named-group CRUD  (POST /groups/save, POST /groups/delete, GET /groups/list)
+  133: # ---------------------------------------------------------------------------
+  134: 
+  135: sub groups_save ($self) {
+  136: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+  137: 	my $spec       = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')     // '');
+  138: 	my $col        = $self-&gt;param('col')   // '';
+  139: 	my $group_name = $self-&gt;param('group') // '';
+  140: 
+  141: 	# The panel sends one values= holding a line for each value; a script may just
+  142: 	# as well repeat the parameter.
+  143: 	my @values = map { split /\r?\n/ } @{ $self-&gt;every_param('values') // [] };
+  144: 
+  145: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  146: 		unless length $spec;
+  147: 	return $self-&gt;render(json =&gt; { error =&gt; 'col= required' }, status =&gt; 400)
+  148: 		unless length $col;
+  149: 	return $self-&gt;render(json =&gt; { error =&gt; 'group= required' }, status =&gt; 400)
+  150: 		unless length $group_name;
+  151: 	# A group with no values would match no row and show as (other) for all of
+  152: 	# them, so a blank box is a mistake to report, not a group to keep.
+  153: 	return $self-&gt;render(json =&gt; { error =&gt; 'values= required: one value on each line' }, status =&gt; 400)
+  154: 		unless grep { /\S/ } @values;
+  155: 
+  156: 	my $models = $self-&gt;_read_models;
+  157: 	$models-&gt;{groups}{$spec}{$col}{$group_name} = \@values;
+  158: 	$self-&gt;_write_models($models);
+  159: 	$self-&gt;render(json =&gt; { ok =&gt; 1 });
+  160: }
+  161: 
+  162: sub groups_delete ($self) {
+  163: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+  164: 	my $spec       = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')     // '');
+  165: 	my $col        = $self-&gt;param('col')   // '';
+  166: 	my $group_name = $self-&gt;param('group') // '';
+  167: 
+  168: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  169: 		unless length $spec;
+  170: 
+  171: 	my $models = $self-&gt;_read_models;
+  172: 	if (length $col &amp;&amp; length $group_name) {
+  173: 		delete $models-&gt;{groups}{$spec}{$col}{$group_name};
+  174: 	} elsif (length $col) {
+  175: 		delete $models-&gt;{groups}{$spec}{$col};
+  176: 	} else {
+  177: 		delete $models-&gt;{groups}{$spec};
+  178: 	}
+  179: 	$self-&gt;_write_models($models);
+  180: 	$self-&gt;render(json =&gt; { ok =&gt; 1 });
+  181: }
+  182: 
+  183: sub groups_list ($self) {
+  184: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l') // '');
+  185: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  186: 		unless length $spec;
+  187: 
+  188: 	my $models = $self-&gt;_read_models;
+  189: 	$self-&gt;render(json =&gt; { groups =&gt; $models-&gt;{groups}{$spec} // {} });
+  190: }
+  191: 
+  192: # ---------------------------------------------------------------------------
+  193: # Date-pattern CRUD  (POST /dates/save, POST /dates/delete, GET /dates/list)
+  194: # ---------------------------------------------------------------------------
+  195: 
+  196: # dates_save: POST /dates/save?l=&lt;spec&gt;&amp;col=&lt;col&gt;&amp;pattern=&lt;fmt&gt;[&amp;time=&lt;fmt&gt;][&amp;as=timestamp]
+  197: # Stores a strptime-style date normalisation pattern for $col in models.json.
+  198: # Only the three patterns in %ALLOWED_DATE_PATTERNS are accepted, and only the
+  199: # two in %ALLOWED_TIME_PATTERNS beside one of them.
+  200: #
+  201: # A pattern on its own is stored as the string it has always been, so an
+  202: # existing entry keeps its meaning.  A time, or as=timestamp, stores the hash
+  203: # shape { date =&gt;, time =&gt;, as =&gt; } that Calc::date_normalise reads, and which
+  204: # normalises the column to 'YYYY-MM-DDTHH:MM:SS' -- the shape the date
+  205: # comparisons already read to the second, so a last_24_hours window filters on
+  206: # a column that has a pattern of this kind.
+  207: sub dates_save ($self) {
+  208: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+  209: 	my $spec    = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')       // '');
+  210: 	my $col     = $self-&gt;param('col')     // '';
+  211: 	my $pattern = $self-&gt;param('pattern') // '';
+  212: 	my $time    = $self-&gt;param('time')    // '';
+  213: 	my $as      = $self-&gt;param('as')      // '';
+  214: 
+  215: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  216: 		unless length $spec;
+  217: 	return $self-&gt;render(json =&gt; { error =&gt; 'col= required' }, status =&gt; 400)
+  218: 		unless length $col;
+  219: 	return $self-&gt;render(
+  220: 		json   =&gt; { error =&gt; $self-&gt;_i18n('error_date_pattern', $pattern) },
+  221: 		status =&gt; 400,
+  222: 	) unless $ALLOWED_DATE_PATTERNS{$pattern};
+  223: 	return $self-&gt;render(
+  224: 		json   =&gt; { error =&gt; $self-&gt;_i18n('error_date_time_pattern', $time) },
+  225: 		status =&gt; 400,
+  226: 	) if length($time) &amp;&amp; !$ALLOWED_TIME_PATTERNS{$time};
+  227: 	return $self-&gt;render(
+  228: 		json   =&gt; { error =&gt; $self-&gt;_i18n('error_date_as', $as) },
+  229: 		status =&gt; 400,
+  230: 	) if length($as) &amp;&amp; $as ne 'timestamp';
+  231: 
+  232: 	my $stored = (length($time) || length($as))
+  233: 		? { date =&gt; $pattern, (length($time) ? (time =&gt; $time) : ()), (length($as) ? (as =&gt; $as) : ()) }
+  234: 		: $pattern;
+  235: 
+  236: 	my $models = $self-&gt;_read_models;
+  237: 	$models-&gt;{date_patterns}{$spec}{$col} = $stored;
+<span class="dup-line">  238: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a>	$self-&gt;_write_models($models);</span><span class="dup-line">  239: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a>	$self-&gt;render(json =&gt; { ok =&gt; 1 });</span><span class="dup-line">  240: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a>}</span><span class="dup-line">  241: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a></span><span class="dup-line">  242: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a># dates_delete: POST /dates/delete?l=&lt;spec&gt;&amp;col=&lt;col&gt;</span><span class="dup-line">  243: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a># Removes the pattern for $col (or all patterns for $spec when col is absent).</span><span class="dup-line">  244: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a>sub dates_delete ($self) {</span><span class="dup-line">  245: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a>	my $lock = $self-&gt;_models_lock;	# read, change and write as one step</span><span class="dup-line">  246: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a>	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')   // '');</span><span class="dup-line">  247: <a href="Geo.pm.html" class="cpd-dot" title="Duplicate: lib/Database/BI/Controller/Geo.pm line 133" target="_blank">&#9670;</a>	my $col  = $self-&gt;param('col') // '';</span>  248: 
+  249: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  250: 		unless length $spec;
+  251: 
+  252: 	my $models = $self-&gt;_read_models;
+  253: 	if (length $col) {
+  254: 		delete $models-&gt;{date_patterns}{$spec}{$col};
+  255: 	} else {
+  256: 		delete $models-&gt;{date_patterns}{$spec};
+  257: 	}
+  258: 	$self-&gt;_write_models($models);
+  259: 	$self-&gt;render(json =&gt; { ok =&gt; 1 });
+  260: }
+  261: 
+  262: # dates_list: GET /dates/list?l=&lt;spec&gt;
+  263: # Returns { patterns: { col: pattern, ... } } for $spec, where a pattern is the
+  264: # date-format string it has always been or, for a column that also holds a time,
+  265: # { date =&gt;, time =&gt;, as =&gt; }.
+  266: sub dates_list ($self) {
+  267: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l') // '');
+  268: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  269: 		unless length $spec;
+  270: 
+  271: 	my $models = $self-&gt;_read_models;
+  272: 	$self-&gt;render(json =&gt; { patterns =&gt; $models-&gt;{date_patterns}{$spec} // {} });
+  273: }
+  274: 
+  275: # ---------------------------------------------------------------------------
+  276: # Stored-lookup CRUD  (POST /lookups/save, POST /lookups/delete, GET /lookups/list)
+  277: # ---------------------------------------------------------------------------
+  278: 
+  279: # lookups_save: POST /lookups/save?l=&lt;spec&gt;&amp;name=&lt;ident&gt;&amp;file=&lt;path&gt;&amp;key=&lt;col&gt;
+  280: #               [&amp;col=&lt;col&gt;][&amp;fields=&lt;col&gt;[,&lt;col&gt;...]][&amp;default=&lt;value&gt;]
+  281: # Stores models.json lookups.&lt;spec&gt;.&lt;name&gt;.  The file is read now, so a file
+  282: # outside data_dir, a missing one, one too large, and a key or field it does not
+  283: # have are all 400s here rather than on the next page.  fields= may repeat or
+  284: # hold a comma-separated list; without it every column but the key is added.
+  285: sub lookups_save ($self) {
+  286: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+  287: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')    // '');
+  288: 	my $name = $self-&gt;param('name') // '';
+  289: 	my $key  = $self-&gt;param('key')  // '';
+  290: 	my $col  = $self-&gt;param('col')  // '';
+  291: 	my @fields = grep { length } map { split /,/ } @{ $self-&gt;every_param('fields') // [] };
+  292: 
+  293: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  294: 		unless length $spec;
+  295: 	return $self-&gt;render(json =&gt; { error =&gt; $self-&gt;_i18n('error_lookup_name', $name) }, status =&gt; 400)
+  296: 		unless $name =~ $LOOKUP_NAME_RE;
+  297: 	return $self-&gt;render(json =&gt; { error =&gt; 'key= required' }, status =&gt; 400)
+  298: 		unless length $key;
+  299: 
+  300: 	my %def = (
+  301: 		file =&gt; $self-&gt;param('file') // '',
+  302: 		key  =&gt; $key,
+  303: 		(length $col ? (col =&gt; $col) : ()),
+  304: 		(@fields ? (fields =&gt; \@fields) : ()),
+  305: 		(defined $self-&gt;param('default') ? (default =&gt; $self-&gt;param('default')) : ()),
+  306: 	);
+  307: 	my $entry;
+  308: 	my $ok = eval { $entry = $self-&gt;_load_lookup({ %def, name =&gt; $name }); 1 };
+  309: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_tidy_error($@) }, status =&gt; 400) unless $ok;
+  310: 	# The columns it adds, kept so that, should the file go, the columns
+  311: 	# stay (empty) and cards naming them still draw.
+  312: 	$def{seen_fields} = [ @{ $entry-&gt;{fields} } ] unless @fields;
+  313: 
+  314: 	my $models = $self-&gt;_read_models;
+  315: 	$models-&gt;{lookups}{$spec}{$name} = \%def;
+  316: 	$self-&gt;_write_models($models);
+  317: 	$self-&gt;render(json =&gt; { ok =&gt; 1 });
+  318: }
+  319: 
+  320: # lookups_delete: POST /lookups/delete?l=&lt;spec&gt;[&amp;name=&lt;ident&gt;]
+  321: # Removes one lookup, or every lookup of $spec when name= is absent.
+  322: sub lookups_delete ($self) {
+  323: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+  324: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')    // '');
+  325: 	my $name = $self-&gt;param('name') // '';
+  326: 
+  327: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  328: 		unless length $spec;
+  329: 
+  330: 	my $models = $self-&gt;_read_models;
+  331: 	if (length $name) {
+  332: 		delete $models-&gt;{lookups}{$spec}{$name};
+  333: 	} else {
+  334: 		delete $models-&gt;{lookups}{$spec};
+  335: 	}
+  336: 	$self-&gt;_write_models($models);
+  337: 	$self-&gt;render(json =&gt; { ok =&gt; 1 });
+  338: }
+  339: 
+  340: # lookups_list: GET /lookups/list?l=&lt;spec&gt;
+  341: # Returns { lookups: { name: { file, key, col?, fields?, default? }, ... } }.
+  342: sub lookups_list ($self) {
+  343: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l') // '');
+  344: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  345: 		unless length $spec;
+  346: 
+  347: 	my $models = $self-&gt;_read_models;
+  348: 	$self-&gt;render(json =&gt; { lookups =&gt; $models-&gt;{lookups}{$spec} // {} });
+  349: }
+  350: 
+  351: # ---------------------------------------------------------------------------
+  352: # Address lookups  (POST /lookups/addresses)
+  353: # ---------------------------------------------------------------------------
+  354: 
+  355: # lookups_addresses: POST /lookups/addresses?l=&lt;spec&gt;[&amp;j=...][&amp;c=...]&amp;col=&lt;col&gt;
+  356: #                    &amp;file=lookups/&lt;name&gt;.csv|&lt;tmpdir&gt;/&lt;name&gt;.csv[&amp;key=&lt;name&gt;]
+  357: #                    &amp;ranges=&lt;file&gt;[&amp;columns=&lt;a,b,...&gt;] (repeated, in pairs)[&amp;dry=1]
+  358: # Writes a lookup file: one row for each IP address in col (as the pipeline
+  359: # gives it), with what each ranges file says about it (Database::BI::Addresses).
+  360: # A ranges= may be a pattern; the last file it matches by name is read, so a
+  361: # monthly download is found whatever its date.  The file is written only in
+  362: # &lt;data_dir&gt;/lookups/ or directly in the temporary folder (_temp_folder; inside
+  363: # file_roots when that is set), and never over a file this route did not make (models
+  364: # address_files records each one), so a reader's own lookup is never lost.
+  365: # Answers are kept in &lt;model_dir&gt;/addresses/, so a second run reads nothing
+  366: # unless the addresses or the ranges file changed.  dry=1 checks the names
+  367: # and the files and writes nothing.
+  368: sub lookups_addresses ($self) {
+  369: 	my $col  = $self-&gt;param('col')  // '';
+  370: 	my $want = $self-&gt;param('file') // '';
+  371: 	my $key  = $self-&gt;param('key');
+  372: 	$key = 'ip' unless defined $key &amp;&amp; length $key;
+  373: 	my @ranges  = grep { length } @{ $self-&gt;every_param('ranges') // [] };
+  374: 	my @columns = @{ $self-&gt;every_param('columns') // [] };
+  375: 	my $bad = sub { $self-&gt;render(json =&gt; { error =&gt; $_[0] }, status =&gt; $_[1] // 400) };
+  376: 
+  377: 	return $bad-&gt;('l= required') unless length($self-&gt;param('l') // '');
+  378: 	return $bad-&gt;($self-&gt;_i18n('error_addresses_col')) unless length $col;
+  379: 	return $bad-&gt;($self-&gt;_i18n('error_addresses_ranges')) unless @ranges;
+  380: 	return $bad-&gt;($self-&gt;_i18n('error_lookup_name', $key)) unless $key =~ $LOOKUP_NAME_RE;
+  381: 
+  382: 	# Where it goes: &lt;data_dir&gt;/lookups/&lt;name&gt;.csv, or &lt;tmpdir&gt;/&lt;name&gt;.csv, and
+  383: 	# nowhere else.  $rel names it in the reply and in address_files: the path
+  384: 	# under data_dir, or the temporary file's whole path.
+  385: 	my $data_dir = Database::BI::Controller::Dashboard::_data_dir_for($self-&gt;app);
+  386: 	my $target   = Mojo::File-&gt;new($want);
+  387: 	$target = $data_dir-&gt;child($want) unless $target-&gt;is_abs;
+  388: 	my $name = $target-&gt;basename;
+  389: 	my $in   = Database::BI::Controller::Dashboard::_canonical_path($target-&gt;dirname);
+  390: 	my $tmp  = Database::BI::Controller::Dashboard::_temp_folder();
+  391: 	my ($folder, $rel);
+  392: 	if ($in eq Database::BI::Controller::Dashboard::_canonical_path($data_dir-&gt;child('lookups'))) {
+  393: 		$folder = $data_dir-&gt;child('lookups');
+  394: 		$rel    = "lookups/$name";
+  395: 	}
+  396: 	elsif (defined $tmp &amp;&amp; $in eq $tmp &amp;&amp; !Database::BI::Controller::Dashboard::_outside_roots($self, $tmp)) {
+  397: 		$folder = Mojo::File-&gt;new($tmp);
+  398: 		$rel    = $folder-&gt;child($name)-&gt;to_string;
+  399: 	}
+  400: 	return $bad-&gt;($self-&gt;_i18n('error_addresses_file', $want))
+  401: 		unless defined $folder &amp;&amp; $name =~ /\A[A-Za-z0-9_][A-Za-z0-9_.-]*\.csv\z/
+  402: 			&amp;&amp; !-l $folder &amp;&amp; (!-e $folder || -d $folder);
+  403: 	my $dest = $folder-&gt;child($name);
+  404: 
+  405: 	# The ranges files: a pattern reads its last file by name.
+  406: 	my @read;
+  407: 	for my $i (0 .. $#ranges) {
+  408: 		my $pattern = Database::BI::Controller::Dashboard::_recipe_path($self, $ranges[$i]);
+  409: 		require File::Glob;
+  410: 		my ($file) = reverse sort grep { CORE::index($_, "\0") &lt; 0 &amp;&amp; -f $_ }
+  411: 			File::Glob::bsd_glob($pattern, File::Glob::GLOB_NOSORT());
+  412: 		return $bad-&gt;($self-&gt;_i18n('error_addresses_no_ranges', $ranges[$i])) unless defined $file;
+  413: 		if (my $refusal = Database::BI::Controller::Dashboard::_outside_roots($self, $file)) {
+  414: 			return $bad-&gt;($refusal, 403);
+  415: 		}
+  416: 		my $names = defined $columns[$i] &amp;&amp; length $columns[$i]
+  417: 			? [ map { s/\A\s+|\s+\z//gr } split /,/, $columns[$i] ] : undef;
+  418: 		push @read, { file =&gt; $file, columns =&gt; $names };
+  419: 	}
+  420: 
+  421: 	my $lock   = $self-&gt;_models_lock;	# read, change and write as one step
+  422: 	my $models = $self-&gt;_read_models;
+  423: 	my $made   = ref $models-&gt;{address_files} eq 'HASH' ? $models-&gt;{address_files} : {};
+  424: 	if ((-e $dest || -l $dest) &amp;&amp; (!$made-&gt;{$rel} || -l $dest || !-f $dest)) {
+  425: 		return $bad-&gt;($self-&gt;_i18n('error_addresses_not_ours', $rel), 403);
+  426: 	}
+  427: 	return $self-&gt;render(json =&gt; { ok =&gt; 1, dry =&gt; 1, file =&gt; $rel, ranges =&gt; [ map { $_-&gt;{file} } @read ] })
+  428: 		if $self-&gt;param('dry');
+  429: 
+  430: 	# The data is read without any stored lookup of this very file: it is
+  431: 	# being remade, and the lookup may not fit it until it is.
+  432: 	my $stored = $models-&gt;{lookups}{ Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')) };
+  433: 	for my $lk (sort keys %{ ref $stored eq 'HASH' ? $stored : {} }) {
+  434: 		my $f = $stored-&gt;{$lk}{file} // '';
+  435: 		next unless length $f;
+  436: 		my $path = Mojo::File-&gt;new($f)-&gt;is_abs ? Mojo::File-&gt;new($f) : $data_dir-&gt;child($f);
+  437: 		$self-&gt;req-&gt;params-&gt;append(nolk =&gt; $lk) if Database::BI::Controller::Dashboard::_canonical_path($path) eq Database::BI::Controller::Dashboard::_canonical_path($dest);
+  438: 	}
+  439: 	my ($records, $cols) = $self-&gt;_run_export_pipeline;
+  440: 	return if $self-&gt;stash('_reduce_error');
+  441: 	return $bad-&gt;('Table not found', 404) unless $records;
+  442: 	return $bad-&gt;($self-&gt;_i18n('error_addresses_column', $col)) unless grep { $_ eq $col } @$cols;
+  443: 
+  444: 	require Database::BI::Addresses;
+  445: 	my (%seen, @addresses, $others);
+  446: 	for my $row (@$records) {
+  447: 		my $v = $row-&gt;{$col};
+  448: 		next unless defined $v &amp;&amp; !ref $v;
+  449: 		$v =~ s/\A\s+|\s+\z//g;
+  450: 		next if !length $v || $seen{$v}++;
+  451: 		if (Database::BI::Addresses-&gt;is_address($v)) { push @addresses, $v } else { $others++ }
+  452: 	}
+  453: 	return $bad-&gt;($self-&gt;_i18n('error_addresses_none', $col)) unless @addresses;
+  454: 
+  455: 	my (@names, %value_of, %taken, @lines_read);
+  456: 	$taken{$key} = 1;
+  457: 	my $ok = eval {
+  458: 		for my $r (@read) {
+  459: 			my $answer = Database::BI::Addresses-&gt;match(
+  460: 				addresses =&gt; \@addresses, file =&gt; $r-&gt;{file},
+  461: 				($r-&gt;{columns} ? (columns =&gt; $r-&gt;{columns}) : ()),
+  462: 				cache_dir =&gt; Database::BI::Controller::Dashboard::_model_dir_of($self-&gt;app)-&gt;child('addresses')-&gt;to_string,
+  463: 			);
+  464: 			for my $n (@{ $answer-&gt;{columns} }) {
+  465: 				croak $self-&gt;_i18n('error_addresses_twice', $n) if $taken{$n}++;
+  466: 			}
+  467: 			push @names, @{ $answer-&gt;{columns} };
+  468: 			for my $address (@addresses) {
+  469: 				push @{ $value_of{$address} },
+  470: 					@{ $answer-&gt;{found}{$address} // [ ('') x @{ $answer-&gt;{columns} } ] };
+  471: 			}
+  472: 			push @lines_read, $answer-&gt;{read};
+  473: 		}
+  474: 		1;
+  475: 	};
+  476: 	return $bad-&gt;(Database::BI::Controller::Dashboard::_tidy_error($@)) unless $ok;
+  477: 
+  478: 	my @rows = map {
+  479: 		my $address = $_;
+  480: 		+{ $key =&gt; $address, map { $names[$_] =&gt; $value_of{$address}[$_] } 0 .. $#names };
+  481: 	} sort @addresses;
+  482: 	my $placed = grep { my $v = $value_of{$_}; grep { defined &amp;&amp; length } @$v } @addresses;
+  483: 	$ok = eval {
+  484: 		$folder-&gt;make_path;
+  485: 		Database::BI::Controller::Dashboard::_write_file_atomically($dest-&gt;to_string, Database::BI::Controller::Dashboard::_serialize_csv(\@rows, [ $key, @names ]));
+  486: 		$made-&gt;{$rel} = { col =&gt; $col, spec =&gt; $self-&gt;param('l'), made =&gt; time };
+  487: 		$models-&gt;{address_files} = $made;
+  488: 		$self-&gt;_write_models($models);
+  489: 		1;
+  490: 	};
+  491: 	return $self-&gt;render(json =&gt; { error =&gt; $self-&gt;_i18n('error_write_failed', Database::BI::Controller::Dashboard::_tidy_error($@)) }, status =&gt; 500)
+  492: 		unless $ok;
+  493: 	$self-&gt;render(json =&gt; {
+  494: 		ok =&gt; 1, file =&gt; $rel, columns =&gt; [ $key, @names ], rows =&gt; scalar @addresses,
+  495: 		placed =&gt; scalar $placed, not_addresses =&gt; $others // 0, read =&gt; \@lines_read,
+  496: 	});
+  497: }
+  498: 
+  499: # ---------------------------------------------------------------------------
+  500: # Stored-extraction CRUD  (POST /extract/save, POST /extract/delete, GET /extract/list)
+  501: # ---------------------------------------------------------------------------
+  502: 
+  503: # extract_save: POST /extract/save?l=&lt;spec&gt;&amp;name=&lt;ident&gt;&amp;col=&lt;col&gt;&amp;pattern=&lt;re&gt;
+  504: #               [&amp;fields=&lt;group&gt;[,&lt;group&gt;...]]
+  505: # Stores models.json extractions.&lt;spec&gt;.&lt;name&gt; = { col, pattern, fields }.  The
+  506: # pattern is compiled now, so one that is too long, uses a refused construct,
+  507: # does not compile or names no group is a 400 here.  fields= picks some of the
+  508: # named groups; without it every named group becomes a column.
+  509: sub extract_save ($self) {
+  510: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+  511: 	my $spec    = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')       // '');
+  512: 	my $name    = $self-&gt;param('name')    // '';
+  513: 	my $col     = $self-&gt;param('col')     // '';
+  514: 	my $pattern = $self-&gt;param('pattern') // '';
+  515: 	my @fields  = grep { length } map { split /,/ } @{ $self-&gt;every_param('fields') // [] };
+  516: 
+  517: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  518: 		unless length $spec;
+  519: 	return $self-&gt;render(json =&gt; { error =&gt; $self-&gt;_i18n('error_extract_name', $name) }, status =&gt; 400)
+  520: 		unless $name =~ $LOOKUP_NAME_RE;
+  521: 	return $self-&gt;render(json =&gt; { error =&gt; 'col= required' }, status =&gt; 400)
+  522: 		unless length $col;
+  523: 	return $self-&gt;render(json =&gt; { error =&gt; 'pattern= required' }, status =&gt; 400)
+  524: 		unless length $pattern;
+  525: 
+  526: 	my %def = (col =&gt; $col, pattern =&gt; $pattern, (@fields ? (fields =&gt; \@fields) : ()));
+  527: 	my $fields;
+  528: 	my $ok = eval { (undef, $fields) = $self-&gt;_compile_extraction($name, \%def); 1 };
+  529: 	return $self-&gt;render(json =&gt; { error =&gt; Database::BI::Controller::Dashboard::_tidy_error($@) }, status =&gt; 400) unless $ok;
+  530: 	$def{fields} = $fields;
+  531: 
+  532: 	my $models = $self-&gt;_read_models;
+  533: 	$models-&gt;{extractions}{$spec}{$name} = \%def;
+  534: 	$self-&gt;_write_models($models);
+  535: 	$self-&gt;render(json =&gt; { ok =&gt; 1, fields =&gt; $fields });
+  536: }
+  537: 
+  538: # extract_delete: POST /extract/delete?l=&lt;spec&gt;[&amp;name=&lt;ident&gt;]
+  539: # Removes one extraction, or every extraction of $spec when name= is absent.
+  540: sub extract_delete ($self) {
+  541: 	my $lock = $self-&gt;_models_lock;	# read, change and write as one step
+  542: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l')    // '');
+  543: 	my $name = $self-&gt;param('name') // '';
+  544: 
+  545: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  546: 		unless length $spec;
+  547: 
+  548: 	my $models = $self-&gt;_read_models;
+  549: 	if (length $name) {
+  550: 		delete $models-&gt;{extractions}{$spec}{$name};
+  551: 	} else {
+  552: 		delete $models-&gt;{extractions}{$spec};
+  553: 	}
+  554: 	$self-&gt;_write_models($models);
+  555: 	$self-&gt;render(json =&gt; { ok =&gt; 1 });
+  556: }
+  557: 
+  558: # extract_list: GET /extract/list?l=&lt;spec&gt;
+  559: # Returns { extractions: { name: { col, pattern, fields }, ... } }.
+  560: sub extract_list ($self) {
+  561: 	my $spec = Database::BI::Controller::Dashboard::canonical_spec($self-&gt;param('l') // '');
+  562: 	return $self-&gt;render(json =&gt; { error =&gt; 'l= required' }, status =&gt; 400)
+  563: 		unless length $spec;
+  564: 
+  565: 	my $models = $self-&gt;_read_models;
+  566: 	$self-&gt;render(json =&gt; { extractions =&gt; $models-&gt;{extractions}{$spec} // {} });
+  567: }
+  568: 
+  569: # ---------------------------------------------------------------------------
+  570: # Geo column preferences CRUD  (POST /geo/save, POST /geo/delete, GET /geo/list)
+  571: #
+  572: # Stores the user's choice of lat/lon/loc columns for a given l= spec in
+  573: # models.json under geo.&lt;spec&gt;.columns.  The geocode cache itself lives under
+  574: # geo.&lt;spec&gt;.places and is written by _map_data independently.
+  575: # ---------------------------------------------------------------------------
+  576: 
+  577: 
+  578: 1;
+  579: 
+  580: __END__
+  581: 
+  582: =encoding utf8
+  583: 
+  584: =head1 NAME
+  585: 
+  586: Database::BI::Controller::Models - model stores
+  587: 
+  588: =head1 VERSION
+  589: 
+  590: 0.028.0
+  591: 
+  592: =head1 DESCRIPTION
+  593: 
+  594: The stored models a table can carry: calculated fields, groups, date formats, lookups and extractions.
+  595: 
+  596: This class inherits L&lt;Database::BI::Controller::Dashboard&gt;, which holds the data pipeline and the
+  597: helpers every page shares.  The routes that reach its actions are in
+  598: L&lt;Database::BI&gt;.  What each action takes and returns is documented in
+  599: L&lt;Database::BI::Controller::Dashboard&gt;.
+  600: 
+  601: =head1 AUTHOR
+  602: 
+  603: Nigel Horne C&lt;&lt; &lt;njh@nigelhorne.com&gt; &gt;&gt;
+  604: 
+  605: =head1 LICENCE AND COPYRIGHT
+  606: 
+  607: Copyright 2026 Nigel Horne.
+  608: 
+  609: Usage is subject to the GPL2 licence terms.
+  610: If you use it,
+  611: please let me know.
+  612: 
+  613: =cut
+</pre>
+
+<script>
+function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+}
+
+(function() {
+    const saved = localStorage.getItem('theme');
+    if(saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+    }
+})();
+
+document.addEventListener("mousemove", function(e) {
+	document.querySelectorAll(".lcsaj-tip-text, .cpd-tip-text").forEach(function(tip) {
+		tip.style.left = (e.clientX + 12) + "px";
+		tip.style.top  = (e.clientY + 12) + "px";
+	});
+});
+</script>
+</body>
+</html>
+	
