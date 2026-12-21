@@ -23,6 +23,10 @@ Revision history for Database-BI
 	[ Bug fixes ]
 	- An AmberDB table showed two columns, entry and value, with every cell
 	  empty; it now shows entry, field1, field2 ... with its values.
+	- On a computer where a symlink cannot be made (Windows without the
+	  privilege, or a perl built without symlink), a file whose name needed
+	  changing (1data.csv, a-b.csv) and every SQLite .db file would not open.
+	  The file is now hard-linked, or failing that copied.
 
 	[ Other ]
 	- Util::days_from_civil (days since 1970-01-01) is now public: Calc used a

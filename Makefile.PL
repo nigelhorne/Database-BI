@@ -23,6 +23,7 @@ WriteMakefile(
 		'Carp'		=> 0,
 		'Exporter'	=> 0,		# Core
 		'Fcntl'		=> 0,		# Core; the store lock's flock constants
+		'File::Copy'	=> 0,		# Core: the last resort when a file cannot be linked
 		'File::Temp'	=> 0,		# Core
 		'FindBin'	=> 0,		# Core; the scripts' lib path
 		'Getopt::Long'	=> 0,		# Core; the scripts' options

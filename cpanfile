@@ -20,6 +20,7 @@ requires 'Exporter';   # Core
 requires 'Fcntl';   # Core; the store lock's flock constants
 requires 'File::Path', '2.07';   # For remove_tree in Dashboard.pm at runtime
 requires 'File::Spec', '3.40';
+requires 'File::Copy';   # Core
 requires 'File::Temp';   # Core
 requires 'FindBin';   # Core; the scripts' lib path
 requires 'Getopt::Long';   # Core; the scripts' options

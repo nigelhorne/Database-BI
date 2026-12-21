@@ -2209,6 +2209,26 @@ sub _unpack_gz {
 # lookups on a primary key.  This stores data as an arrayref instead of a
 # hashref, which the fast-track path in selectall_arrayref returns directly.
 
+# _alias_file($source, $alias) -> true, or false with $! set
+#
+# Purpose: Make $alias read as $source, in a folder of our own, so D::A can open
+#          a file under a name it accepts.  A symlink is tried first, then a
+#          hard link, then a copy: a Windows account without the symlink
+#          privilege answers EPERM, and a Strawberry perl 5.28 build dies with
+#          "The symlink function is unimplemented" (a CPAN Testers FAIL, 0.027.0:
+#          no file whose name needed changing, and no SQLite .db, would open).
+#          The alias is only ever read, so a copy gives the same answer; it is
+#          the last resort because it costs the file's size in time and space.
+sub _alias_file {
+	my ($source, $alias) = @_;
+	no autodie;	# a failure is an answer here, not an exception
+	local $@;
+	return 1 if eval { symlink($source, $alias) };
+	return 1 if eval { link($source, $alias) };
+	require File::Copy;
+	return File::Copy::copy($source, $alias) ? 1 : 0;
+}
+
 sub _init_backend :Protected {
 	my $self      = shift;
 	my $table     = $self->{_table};     # sanitized: used for pkg name and D::A table param
@@ -2416,10 +2436,10 @@ sub _init_backend :Protected {
 				File::Spec->catfile($dir, "$raw_table.$safe_ext"));
 			my $link    = File::Spec->catfile("$tmp", "$table.$safe_ext");
 			{
-				no autodie;	# symlink failure gives our message, not autodie's
-				symlink($abs_src, $link)
+				no autodie;	# a failure gives our message, not autodie's
+				_alias_file($abs_src, $link)
 					or croak $self->_msg('error_backend_init', $table,
-						"cannot create safe-name symlink for '$raw_table.$safe_ext': $!");
+						"cannot create safe-name link for '$raw_table.$safe_ext': $!");
 			}
 			$self->{_tmpdir} = $tmp;	# prevents cleanup until $self is destroyed
 			$dbname = $table;
@@ -2489,9 +2509,9 @@ sub _init_backend :Protected {
 			my $link = File::Spec->catfile("$tmp", "$target.$link_ext");
 			{
 				no autodie;
-				symlink($abs_src, $link)
+				_alias_file($abs_src, $link)
 					or croak $self->_msg('error_backend_init', $raw_table,
-						"cannot create table-name symlink for '$raw_table.$src_ext': $!");
+						"cannot create table-name link for '$raw_table.$src_ext': $!");
 			}
 			$self->{_tmpdir} = $tmp;
 			$dbname   = $target;		# D::A uses this for the filename stem
@@ -3692,7 +3712,9 @@ When C<DataSource> detects a SQLite C<.db> file, it creates a
 temporary symlink named C<E<lt>tableE<gt>.sql> (not C<.db>) pointing to the
 original C<.db> file.  SQLite follows symlinks transparently, so the data is
 read correctly.  If you ever audit temporary directories and see C<*.sql>
-symlinks pointing at C<*.db> files, this is expected and intentional.
+symlinks pointing at C<*.db> files, this is expected and intentional.  Where a
+symlink cannot be made (a Windows account without the privilege, or a perl
+built without C<symlink>) the file is hard-linked, and failing that copied.
 
 =item B<DBD::CSV silently lowercases column names for files larger than 16 KB>
 
