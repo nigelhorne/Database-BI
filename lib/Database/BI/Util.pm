@@ -11,7 +11,7 @@ use POSIX ();
 use Carp qw(croak);
 
 our @EXPORT_OK = qw( urlencode parse_number iso_datetime is_iso_date date_key to_iso_date date_text_key minute_stamp iso8601_utc
-	parse_zone zone_wall frame_epoch local_epoch local_wall data_windows );
+	parse_zone zone_wall frame_epoch local_epoch local_wall days_from_civil data_windows );
 
 # A list rather than any three capitals, or 'SKU 100' would be read as 100.
 Readonly my $CURRENCY_CODES => join '|', qw(AUD BRL CAD CHF CNY DKK EUR GBP HKD INR JPY MXN NOK NZD SEK SGD USD ZAR);
@@ -179,7 +179,7 @@ sub local_epoch {
 	local $!;	# mktime's tzset may leave errno set; see Calc::_epoch_of
 	my $carry = int($mon / 12);
 	$carry-- if $mon % 12 && $mon < 0;
-	my $naive = (_days_from_civil($year + 1900 + $carry, $mon % 12 + 1, 1) + $mday - 1) * 86_400
+	my $naive = (days_from_civil($year + 1900 + $carry, $mon % 12 + 1, 1) + $mday - 1) * 86_400
 		+ $hour * 3_600 + $min * 60 + $sec;
 	return $naive + _old_offset() if $naive < _YEAR_1971;
 	return POSIX::mktime($sec, $min, $hour, $mday, $mon, $year);
@@ -200,7 +200,7 @@ sub local_wall {
 	my $days = POSIX::floor($t / 86_400);
 	my $secs = $t - $days * 86_400;
 
-	# The civil date of a day number: _days_from_civil run backwards.
+	# The civil date of a day number: days_from_civil run backwards.
 	my $z   = $days + 719_468;
 	my $era = POSIX::floor($z / 146_097);
 	my $doe = $z - $era * 146_097;
@@ -212,7 +212,7 @@ sub local_wall {
 	my $y   = $yoe + $era * 400 + ($mon <= 2 ? 1 : 0);
 
 	return ($secs % 60, int($secs / 60) % 60, int($secs / 3_600), $day, $mon - 1, $y - 1900,
-		($days + 4) % 7, $days - _days_from_civil($y, 1, 1), 0);
+		($days + 4) % 7, $days - days_from_civil($y, 1, 1), 0);
 }
 
 # frame_epoch($epoch) -> $epoch'
@@ -229,8 +229,9 @@ sub frame_epoch {
 	return local_epoch(@wall[0 .. 5]) // $epoch;
 }
 
-# _days_from_civil($y, $m, $d) -> days since 1970-01-01 (proleptic Gregorian)
-sub _days_from_civil {
+# days_from_civil($y, $m, $d) -> days since 1970-01-01 (proleptic Gregorian)
+# Calc::_civil_day calls this: keep the one copy.
+sub days_from_civil {
 	my ($y, $m, $d) = @_;
 	$y -= $m <= 2 ? 1 : 0;
 	my $era = int(($y >= 0 ? $y : $y - 399) / 400);
@@ -260,7 +261,7 @@ sub _in_zone {
 	if ($zone_text =~ /\A([+-])([0-9]{2}):?([0-9]{2})?\z/) {
 		$from = ($2 * 3_600 + ($3 // 0) * 60) * ($1 eq '-' ? -1 : 1);
 	}
-	my $epoch = _days_from_civil($y + 0, $mon + 0, $dom + 0) * 86_400
+	my $epoch = days_from_civil($y + 0, $mon + 0, $dom + 0) * 86_400
 		+ $hour * 3_600 + $minute * 60 + ($second // 0) - $from;
 	my @wall = zone_wall($epoch);
 	return (
@@ -381,7 +382,7 @@ sub iso8601_utc {
 
 # _civil_from_days($days) -> ($y, $m, $d)
 #
-# The inverse of _days_from_civil above (Howard Hinnant's calendar arithmetic),
+# The inverse of days_from_civil above (Howard Hinnant's calendar arithmetic),
 # in whole days and no clock: a window anchored to the data is a matter of
 # dates, and mktime would make it depend on the server's zone.
 sub _civil_from_days {
@@ -405,7 +406,7 @@ sub _plus_years {
 	$y += $n;
 	my $leap = ($y % 4 == 0 && $y % 100 != 0) || $y % 400 == 0;
 	$d = 28 if $m == 2 && $d == 29 && !$leap;
-	return _days_from_civil($y, $m, $d);
+	return days_from_civil($y, $m, $d);
 }
 
 # data_windows($min, $max) -> \@windows
@@ -429,12 +430,12 @@ sub data_windows {
 		return [] unless defined $day && !ref $day && $day =~ /\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/;
 		my ($y, $m, $d) = ($1 + 0, $2 + 0, $3 + 0);
 		return [] unless $m >= 1 && $m <= 12 && $d >= 1 && $d <= 31;
-		my @back = _civil_from_days(_days_from_civil($y, $m, $d));
+		my @back = _civil_from_days(days_from_civil($y, $m, $d));
 		return [] unless "@back" eq "$y $m $d";	# 31 February is not a day
 		push @parts, [ $y, $m, $d ];
 	}
-	my $first = _days_from_civil(@{ $parts[0] });
-	my $last  = _days_from_civil(@{ $parts[1] });
+	my $first = days_from_civil(@{ $parts[0] });
+	my $last  = days_from_civil(@{ $parts[1] });
 	return [] if $first > $last;
 
 	my $iso = sub { sprintf '%04d-%02d-%02d', _civil_from_days($_[0]) };
@@ -692,6 +693,24 @@ It is its argument when there is no zone, or the zone is C<local>.
 
   number: the epoch whose C<localtime> shows that zone's clock, or C<$epoch>
   itself when no zone is configured or the zone is C<local>
+
+=head2 days_from_civil
+
+A day number that does not move with daylight saving: the days from 1970-01-01
+to the given date in the proleptic Gregorian calendar (integer arithmetic; no
+part of it reads the clock).  A date before 1970 is negative.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+    $y   : integer, the year
+    $m   : integer, the month, 1 to 12
+    $d   : integer, the day of the month
+
+=head4 OUTPUT
+
+  integer: days since 1970-01-01
 
 =head2 data_windows
 
