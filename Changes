@@ -25,6 +25,8 @@ Revision history for Database-BI
 	  empty; it now shows entry, field1, field2 ... with its values.
 
 	[ Other ]
+	- Util::days_from_civil (days since 1970-01-01) is now public: Calc used a
+	  second copy of the same arithmetic, which is gone.
 	- The table page's script is in static files (public/js) instead of the page,
 	  and t/js-dashboard.t runs its number, date and sort rules under node.
 	- Dashboard.pm is split by area into controllers of their own (charts,

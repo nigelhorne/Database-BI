@@ -75,6 +75,7 @@ on 'test' => sub {
 	requires 'Test::Memory::Cycle';
 	requires 'Test::Mockingbird', '0.14';
 	requires 'Test::Mojo';
+	requires 'Geo::Location::Point';   # t/lib/BI/Test/Nominatim.pm
 	requires 'Test::Most';
 	requires 'Test::Needs';
 	requires 'Test::NoShadow';   # t/noshadow.t

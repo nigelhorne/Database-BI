@@ -79,6 +79,7 @@ WriteMakefile(
 	}, TEST_REQUIRES => {
 		'DBI' => 0,	# SQLite fixtures; the application itself uses Database::Join::Catalog
 		'DBD::CSV' => 0,
+		'Geo::Location::Point' => 0,	# t/lib/BI/Test/Nominatim.pm builds the places its stand-in geocoder returns
 		'IO::Compress::Gzip' => 0,	# t/gzip.t makes gzipped fixtures (core)
 		'Test::Which' => 0,	# t/gzip.t checks its files against the system gunzip, when there is one
 		'JSON::MaybeXS' => 0,	# The browser tests speak Marionette and decode its frames
