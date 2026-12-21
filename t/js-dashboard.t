@@ -25,7 +25,8 @@ my $node = do {
 	$found;
 };
 
-my @files = sort map { $_->to_string } @{ path('public/js')->list_tree->to_array };
+# Windows gives the folders back with backslashes
+my @files = sort map { $_->to_string =~ s{\\}{/}gr } @{ path('public/js')->list_tree->to_array };
 my @dashboard = grep { m{/dashboard/} } @files;
 
 subtest 'the files are there and the page loads each one, in order' => sub {
