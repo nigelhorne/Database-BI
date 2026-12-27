@@ -997,8 +997,15 @@ sub _amber_columns {
 		my $obj = tie %bdb, 'DB_File', $file, Fcntl::O_RDONLY(), 0644, do { no warnings 'once'; $DB_File::DB_HASH }
 			or return;
 		undef $obj;
-		my ($k) = each %bdb;
-		my $amber = defined($k) && substr($bdb{$k} // '', 0, 4) eq "\0ABR";
+		# Any record will do: the first one the library hands back can be
+		# a bookkeeping entry, and which one is first depends on its version.
+		my $amber = 0;
+		while (my ($k, $v) = each %bdb) {
+			if (defined $v && substr($v, 0, 4) eq "\0ABR") {
+				$amber = 1;
+				last;
+			}
+		}
 		untie %bdb;
 		return unless $amber;
 

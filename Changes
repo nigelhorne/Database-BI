@@ -18,6 +18,9 @@ Revision history for Database-BI
 	  has been changed, which saves it to a file (a loaded file keeps its name).
 
 	[ Bug fixes ]
+	- An AmberDB table is recognised by any of its records, not the first one
+	  the Berkeley DB library returns, so one with a single field is not shown
+	  as entry, value on some systems.
 	- A JSON file that starts with a byte-order mark opens on every Mojolicious
 	  release, not only those that skip the mark themselves.
 
