@@ -135,31 +135,31 @@ https://pjcj.net
 <tr><td class="h"><a id="L913">913</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ($self-&gt;_analyses_path)</td></tr>
 <tr><td class="h"><a id="L930">930</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $self-&gt;_save_analyses_or_503($analyses)</td></tr>
 <tr><td class="h"><a id="L943">943</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $cv &amp;&amp; $cv =~ /\A[0-9]{1,9}\z/u ? :</td></tr>
-<tr><td class="h"><a id="L1908">1908</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if length($enc-&gt;{$key} // &quot;&quot;)</td></tr>
-<tr><td class="h"><a id="L1965">1965</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
-<tr><td class="h"><a id="L1969">1969</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (exists $analyses-&gt;{$id})</td></tr>
-<tr><td class="h"><a id="L1994">1994</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ($analysis_updated and $analysis_updated =~ /
+<tr><td class="h"><a id="L1934">1934</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if length($enc-&gt;{$key} // &quot;&quot;)</td></tr>
+<tr><td class="h"><a id="L1991">1991</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
+<tr><td class="h"><a id="L1995">1995</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (exists $analyses-&gt;{$id})</td></tr>
+<tr><td class="h"><a id="L2020">2020</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ($analysis_updated and $analysis_updated =~ /
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\A
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(\d{4}) - (\d{2}) - (\d{2})&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# $1 yr&nbsp;&nbsp;$2 mon&nbsp;&nbsp;$3 day
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;T
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(\d{2}) : (\d{2}) : (\d{2})&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# $4 hr&nbsp;&nbsp;$5 min&nbsp;&nbsp;$6 sec
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Z? \z
 &#12;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/ux)</td></tr>
-<tr><td class="h"><a id="L2007">2007</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $spec =~ /\A(?:table|path):/u</td></tr>
-<tr><td class="h"><a id="L2009">2009</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $src and $src-&gt;can(&quot;updated&quot;)</td></tr>
-<tr><td class="h"><a id="L2011">2011</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $mt &gt; $newest_src_mtime</td></tr>
-<tr><td class="h"><a id="L2013">2013</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($newest_src_mtime and $analysis_updated and $newest_src_mtime &gt; $analysis_updated)</td></tr>
-<tr><td class="h"><a id="L2023">2023</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@visuals)</td></tr>
-<tr><td class="h"><a id="L2032">2032</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@$p_errors)</td></tr>
-<tr><td class="h"><a id="L2049">2049</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $def-&gt;{&#39;min&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L2033">2033</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $spec =~ /\A(?:table|path):/u</td></tr>
+<tr><td class="h"><a id="L2035">2035</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $src and $src-&gt;can(&quot;updated&quot;)</td></tr>
+<tr><td class="h"><a id="L2037">2037</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $mt &gt; $newest_src_mtime</td></tr>
+<tr><td class="h"><a id="L2039">2039</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($newest_src_mtime and $analysis_updated and $newest_src_mtime &gt; $analysis_updated)</td></tr>
+<tr><td class="h"><a id="L2049">2049</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@visuals)</td></tr>
+<tr><td class="h"><a id="L2058">2058</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@$p_errors)</td></tr>
+<tr><td class="h"><a id="L2075">2075</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $def-&gt;{&#39;min&#39;} ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $def-&gt;{&#39;max&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2061">2061</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $name eq &quot;range&quot; or $name eq &quot;rcol&quot;</td></tr>
-<tr><td class="h"><a id="L2068">2068</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $records)</td></tr>
-<tr><td class="h"><a id="L2099">2099</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($@)</td></tr>
-<tr><td class="h"><a id="L2108">2108</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cross_row and $cross_row-&gt;{&#39;error&#39;})</td></tr>
-<tr><td class="h"><a id="L2117">2117</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (my $range = $self-&gt;stash(&quot;time_range&quot;))</td></tr>
-<tr><td class="h"><a id="L2140">2140</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cf_active)</td></tr>
-<tr><td class="h"><a id="L2144">2144</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">$op eq &#39;starts&#39; ? :</td></tr>
+<tr><td class="h"><a id="L2087">2087</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $name eq &quot;range&quot; or $name eq &quot;rcol&quot;</td></tr>
+<tr><td class="h"><a id="L2094">2094</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $records)</td></tr>
+<tr><td class="h"><a id="L2125">2125</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($@)</td></tr>
+<tr><td class="h"><a id="L2134">2134</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cross_row and $cross_row-&gt;{&#39;error&#39;})</td></tr>
+<tr><td class="h"><a id="L2143">2143</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (my $range = $self-&gt;stash(&quot;time_range&quot;))</td></tr>
+<tr><td class="h"><a id="L2166">2166</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cf_active)</td></tr>
+<tr><td class="h"><a id="L2170">2170</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">$op eq &#39;starts&#39; ? :</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$op eq &#39;contains&#39; ? :</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$op eq &#39;ge&#39; ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$op eq &#39;gt&#39; ? :</td></tr>
@@ -167,149 +167,149 @@ https://pjcj.net
 <tr><td class="h"></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$op eq &#39;lt&#39; ? :</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">$op eq &#39;ne&#39; ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$op eq &#39;eq&#39; ? :</td></tr>
-<tr><td class="h"><a id="L2161">2161</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@cf_specs)</td></tr>
-<tr><td class="h"><a id="L2165">2165</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($base ne &quot;/&quot;)</td></tr>
-<tr><td class="h"><a id="L2166">2166</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$base =~ /\?/u ? :</td></tr>
-<tr><td class="h"><a id="L2180">2180</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $dl_raw &amp;&amp; length $dl_raw ? :</td></tr>
-<tr><td class="h"><a id="L2181">2181</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $dd_level &lt; 0</td></tr>
-<tr><td class="h"><a id="L2189">2189</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$dd_hier &amp;&amp; length $dd_name &amp;&amp; @{$dd_hier-&gt;{&#39;levels&#39;} // [];} ? :</td></tr>
-<tr><td class="h"><a id="L2194">2194</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($drill_active)</td></tr>
-<tr><td class="h"><a id="L2200">2200</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $dd_level &gt; $dl_cap</td></tr>
-<tr><td class="h"><a id="L2211">2211</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$dd_level &gt; 0 ? :</td></tr>
+<tr><td class="h"><a id="L2187">2187</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@cf_specs)</td></tr>
+<tr><td class="h"><a id="L2191">2191</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if ($base ne &quot;/&quot;)</td></tr>
+<tr><td class="h"><a id="L2192">2192</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$base =~ /\?/u ? :</td></tr>
+<tr><td class="h"><a id="L2206">2206</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $dl_raw &amp;&amp; length $dl_raw ? :</td></tr>
+<tr><td class="h"><a id="L2207">2207</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $dd_level &lt; 0</td></tr>
+<tr><td class="h"><a id="L2215">2215</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$dd_hier &amp;&amp; length $dd_name &amp;&amp; @{$dd_hier-&gt;{&#39;levels&#39;} // [];} ? :</td></tr>
+<tr><td class="h"><a id="L2220">2220</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($drill_active)</td></tr>
+<tr><td class="h"><a id="L2226">2226</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $dd_level &gt; $dl_cap</td></tr>
+<tr><td class="h"><a id="L2237">2237</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$dd_level &gt; 0 ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$dd_level == 0 ? :</td></tr>
-<tr><td class="h"><a id="L2225">2225</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($is_last)</td></tr>
-<tr><td class="h"><a id="L2231">2231</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if defined $val_j</td></tr>
-<tr><td class="h"><a id="L2237">2237</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$is_last ? :</td></tr>
-<tr><td class="h"><a id="L2252">2252</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $x and defined $y and defined $w and defined $h</td></tr>
-<tr><td class="h"><a id="L2266">2266</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cf_active and $i != $cf_source)</td></tr>
-<tr><td class="h"><a id="L2270">2270</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$cf_active &amp;&amp; $i != $cf_source ? :</td></tr>
-<tr><td class="h"><a id="L2288">2288</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $layout_size{$i} ? :</td></tr>
+<tr><td class="h"><a id="L2251">2251</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($is_last)</td></tr>
+<tr><td class="h"><a id="L2257">2257</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if defined $val_j</td></tr>
+<tr><td class="h"><a id="L2263">2263</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$is_last ? :</td></tr>
+<tr><td class="h"><a id="L2278">2278</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $x and defined $y and defined $w and defined $h</td></tr>
+<tr><td class="h"><a id="L2292">2292</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cf_active and $i != $cf_source)</td></tr>
+<tr><td class="h"><a id="L2296">2296</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$cf_active &amp;&amp; $i != $cf_source ? :</td></tr>
+<tr><td class="h"><a id="L2314">2314</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $layout_size{$i} ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $layout_size{$i} ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$i == $cf_source ? :</td></tr>
-<tr><td class="h"><a id="L2301">2301</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">Database::BI::Controller::Dashboard::_column_is_numeric($records, $_) ? :</td></tr>
-<tr><td class="h"><a id="L2313">2313</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$cross_row &amp;&amp; ref $cross_row eq &#39;HASH&#39; ? :</td></tr>
-<tr><td class="h"><a id="L2345">2345</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">_stored_recipe_ok($a-&gt;{&#39;recipe&#39;}) ? :</td></tr>
+<tr><td class="h"><a id="L2327">2327</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">Database::BI::Controller::Dashboard::_column_is_numeric($records, $_) ? :</td></tr>
+<tr><td class="h"><a id="L2339">2339</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$cross_row &amp;&amp; ref $cross_row eq &#39;HASH&#39; ? :</td></tr>
+<tr><td class="h"><a id="L2371">2371</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">_stored_recipe_ok($a-&gt;{&#39;recipe&#39;}) ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$self-&gt;stash(&#39;time_range&#39;) ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$cf_active ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$drill_active ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$drill_active ? :</td></tr>
-<tr><td class="h"><a id="L2348">2348</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$self-&gt;stash(&#39;time_range&#39;) ? :</td></tr>
-<tr><td class="h"><a id="L2378">2378</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $url</td></tr>
-<tr><td class="h"><a id="L2410">2410</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $html and length $html</td></tr>
-<tr><td class="h"><a id="L2433">2433</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if index(substr($body, length $blank), &quot;(function () {&quot;) == 0</td></tr>
-<tr><td class="h"><a id="L2578">2578</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $body eq &quot;HASH&quot; and defined $body-&gt;{&#39;recipe&#39;} and not ref $body-&gt;{&#39;recipe&#39;}</td></tr>
-<tr><td class="h"><a id="L2579">2579</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">ref $body-&gt;{&#39;set&#39;} eq &#39;HASH&#39; ? :</td></tr>
-<tr><td class="h"><a id="L2582">2582</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$body-&gt;{&#39;dry&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2584">2584</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$result-&gt;{&#39;ok&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2620">2620</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$opt{&#39;dry&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2633">2633</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$c-&gt;tx ? :</td></tr>
-<tr><td class="h"><a id="L2644">2644</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $cookie ? :</td></tr>
+<tr><td class="h"><a id="L2374">2374</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$self-&gt;stash(&#39;time_range&#39;) ? :</td></tr>
+<tr><td class="h"><a id="L2404">2404</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $url</td></tr>
+<tr><td class="h"><a id="L2436">2436</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $html and length $html</td></tr>
+<tr><td class="h"><a id="L2459">2459</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if index(substr($body, length $blank), &quot;(function () {&quot;) == 0</td></tr>
+<tr><td class="h"><a id="L2604">2604</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $body eq &quot;HASH&quot; and defined $body-&gt;{&#39;recipe&#39;} and not ref $body-&gt;{&#39;recipe&#39;}</td></tr>
+<tr><td class="h"><a id="L2605">2605</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">ref $body-&gt;{&#39;set&#39;} eq &#39;HASH&#39; ? :</td></tr>
+<tr><td class="h"><a id="L2608">2608</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$body-&gt;{&#39;dry&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L2610">2610</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$result-&gt;{&#39;ok&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L2646">2646</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$opt{&#39;dry&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L2659">2659</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$c-&gt;tx ? :</td></tr>
+<tr><td class="h"><a id="L2670">2670</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $cookie ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $req{&#39;accept&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2646">2646</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$req{&#39;json&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L2672">2672</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$req{&#39;json&#39;} ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$req{&#39;form&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2664">2664</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;table&quot;)</td></tr>
-<tr><td class="h"><a id="L2665">2665</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined Database::BI::Controller::Dashboard::_table_stem(Database::BI::Controller::Dashboard::_data_dir_for($c-&gt;app), $value)</td></tr>
-<tr><td class="h"><a id="L2669">2669</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;url&quot;)</td></tr>
-<tr><td class="h"><a id="L2670">2670</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless $value =~ m[\Ahttps?://]iu</td></tr>
-<tr><td class="h"><a id="L2673">2673</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;mariadb&quot;)</td></tr>
-<tr><td class="h"><a id="L2674">2674</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless (&quot;mariadb:$value&quot;) =~ /$MARIADB_SPEC_RE/u</td></tr>
-<tr><td class="h"><a id="L2678">2678</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;spec&quot;)</td></tr>
-<tr><td class="h"><a id="L2679">2679</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $value =~ /\A(?:table|url|redis):/iu or $value =~ /$MARIADB_SPEC_RE/u</td></tr>
-<tr><td class="h"><a id="L2680">2680</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ($value =~ /\Apath:(.+)\z/su)</td></tr>
-<tr><td class="h"><a id="L2683">2683</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if $refusal</td></tr>
-<tr><td class="h"><a id="L2688">2688</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;file&quot;)</td></tr>
-<tr><td class="h"><a id="L2693">2693</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($named =~ m[\A/\.\./([^/]+)/]u)</td></tr>
-<tr><td class="h"><a id="L2695">2695</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless Database::BI::Controller::Dashboard::_remote_allowed($c, $host)</td></tr>
-<tr><td class="h"><a id="L2697">2697</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">defined $source-&gt;{&#39;table&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2702">2702</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $refusal</td></tr>
-<tr><td class="h"><a id="L2703">2703</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless index($path, &quot;\0&quot;) == -1 and -f $path</td></tr>
-<tr><td class="h"><a id="L2705">2705</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">defined $source-&gt;{&#39;table&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2714">2714</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if index($_, &quot;\0&quot;) == -1 and -f $_ and Database::BI::Controller::Dashboard::is_supported_file($_)</td></tr>
-<tr><td class="h"><a id="L2717">2717</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @files</td></tr>
-<tr><td class="h"><a id="L2718">2718</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @files &gt; $RECIPE_MAX_FILES</td></tr>
-<tr><td class="h"><a id="L2787">2787</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
-<tr><td class="h"><a id="L2792">2792</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless exists $analyses-&gt;{$id}</td></tr>
-<tr><td class="h"><a id="L2798">2798</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">_share_links_last($self) ? :</td></tr>
-<tr><td class="h"><a id="L2819">2819</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $alerts eq &quot;HASH&quot;</td></tr>
-<tr><td class="h"><a id="L2821">2821</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $list eq &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L2822">2822</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if @$list &gt; $ALERT_MAX_THRESHOLDS</td></tr>
-<tr><td class="h"><a id="L2826">2826</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $t eq &quot;HASH&quot;</td></tr>
-<tr><td class="h"><a id="L2828">2828</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $t-&gt;{$k} and not ref $t-&gt;{$k} and length $t-&gt;{$k}</td></tr>
-<tr><td class="h"><a id="L2831">2831</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless length $t-&gt;{&#39;measure&#39;} &lt;= 200 and not $t-&gt;{&#39;measure&#39;} =~ /[\x00-\x1f\x7f:|]/u</td></tr>
-<tr><td class="h"><a id="L2833">2833</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $ops{$t-&gt;{&#39;op&#39;}}</td></tr>
-<tr><td class="h"><a id="L2835">2835</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $t-&gt;{&#39;value&#39;} =~ /\A-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/u</td></tr>
-<tr><td class="h"><a id="L2836">2836</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $t-&gt;{&#39;fn&#39;} or defined $t-&gt;{&#39;col&#39;})</td></tr>
-<tr><td class="h"><a id="L2838">2838</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $t-&gt;{&#39;fn&#39;} and not ref $t-&gt;{&#39;fn&#39;} and $fns{$t-&gt;{&#39;fn&#39;}}</td></tr>
-<tr><td class="h"><a id="L2840">2840</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $t-&gt;{&#39;fn&#39;} ne &quot;count&quot; and not defined $t-&gt;{&#39;col&#39;} &amp;&amp; !ref($t-&gt;{&#39;col&#39;}) &amp;&amp; length $t-&gt;{&#39;col&#39;}</td></tr>
-<tr><td class="h"><a id="L2842">2842</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $t-&gt;{&#39;col&#39;} and ref $t-&gt;{&#39;col&#39;} || length $t-&gt;{&#39;col&#39;} &gt; 200 || $t-&gt;{&#39;col&#39;} =~ /[\x00-\x1f\x7f]/u</td></tr>
-<tr><td class="h"><a id="L2845">2845</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if (defined $alerts-&gt;{&#39;suppress&#39;} and ref $alerts-&gt;{&#39;suppress&#39;} || length $alerts-&gt;{&#39;suppress&#39;})</td></tr>
-<tr><td class="h"><a id="L2847">2847</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless not ref $alerts-&gt;{&#39;suppress&#39;} and defined Database::BI::Alert::parse_duration($alerts-&gt;{&#39;suppress&#39;})</td></tr>
-<tr><td class="h"><a id="L2857">2857</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $a-&gt;{&#39;alerts&#39;} eq &#39;HASH&#39; ? :</td></tr>
-<tr><td class="h"><a id="L2859">2859</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $al-&gt;{&#39;thresholds&#39;} eq &#39;ARRAY&#39; ? :</td></tr>
-<tr><td class="h"><a id="L2861">2861</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $al-&gt;{&#39;suppress&#39;} &amp;&amp; !ref($al-&gt;{&#39;suppress&#39;}) ? :</td></tr>
+<tr><td class="h"><a id="L2690">2690</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;table&quot;)</td></tr>
+<tr><td class="h"><a id="L2691">2691</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined Database::BI::Controller::Dashboard::_table_stem(Database::BI::Controller::Dashboard::_data_dir_for($c-&gt;app), $value)</td></tr>
+<tr><td class="h"><a id="L2695">2695</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;url&quot;)</td></tr>
+<tr><td class="h"><a id="L2696">2696</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless $value =~ m[\Ahttps?://]iu</td></tr>
+<tr><td class="h"><a id="L2699">2699</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;mariadb&quot;)</td></tr>
+<tr><td class="h"><a id="L2700">2700</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless (&quot;mariadb:$value&quot;) =~ /$MARIADB_SPEC_RE/u</td></tr>
+<tr><td class="h"><a id="L2704">2704</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;spec&quot;)</td></tr>
+<tr><td class="h"><a id="L2705">2705</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $value =~ /\A(?:table|url|redis):/iu or $value =~ /$MARIADB_SPEC_RE/u</td></tr>
+<tr><td class="h"><a id="L2706">2706</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if ($value =~ /\Apath:(.+)\z/su)</td></tr>
+<tr><td class="h"><a id="L2709">2709</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if $refusal</td></tr>
+<tr><td class="h"><a id="L2714">2714</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($form eq &quot;file&quot;)</td></tr>
+<tr><td class="h"><a id="L2719">2719</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($named =~ m[\A/\.\./([^/]+)/]u)</td></tr>
+<tr><td class="h"><a id="L2721">2721</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless Database::BI::Controller::Dashboard::_remote_allowed($c, $host)</td></tr>
+<tr><td class="h"><a id="L2723">2723</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">defined $source-&gt;{&#39;table&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L2728">2728</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $refusal</td></tr>
+<tr><td class="h"><a id="L2729">2729</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless index($path, &quot;\0&quot;) == -1 and -f $path</td></tr>
+<tr><td class="h"><a id="L2731">2731</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">defined $source-&gt;{&#39;table&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L2740">2740</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if index($_, &quot;\0&quot;) == -1 and -f $_ and Database::BI::Controller::Dashboard::is_supported_file($_)</td></tr>
+<tr><td class="h"><a id="L2743">2743</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @files</td></tr>
+<tr><td class="h"><a id="L2744">2744</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @files &gt; $RECIPE_MAX_FILES</td></tr>
+<tr><td class="h"><a id="L2813">2813</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
+<tr><td class="h"><a id="L2818">2818</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless exists $analyses-&gt;{$id}</td></tr>
+<tr><td class="h"><a id="L2824">2824</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">_share_links_last($self) ? :</td></tr>
+<tr><td class="h"><a id="L2845">2845</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $alerts eq &quot;HASH&quot;</td></tr>
+<tr><td class="h"><a id="L2847">2847</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $list eq &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L2848">2848</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if @$list &gt; $ALERT_MAX_THRESHOLDS</td></tr>
+<tr><td class="h"><a id="L2852">2852</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $t eq &quot;HASH&quot;</td></tr>
+<tr><td class="h"><a id="L2854">2854</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $t-&gt;{$k} and not ref $t-&gt;{$k} and length $t-&gt;{$k}</td></tr>
+<tr><td class="h"><a id="L2857">2857</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless length $t-&gt;{&#39;measure&#39;} &lt;= 200 and not $t-&gt;{&#39;measure&#39;} =~ /[\x00-\x1f\x7f:|]/u</td></tr>
+<tr><td class="h"><a id="L2859">2859</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $ops{$t-&gt;{&#39;op&#39;}}</td></tr>
+<tr><td class="h"><a id="L2861">2861</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $t-&gt;{&#39;value&#39;} =~ /\A-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/u</td></tr>
+<tr><td class="h"><a id="L2862">2862</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $t-&gt;{&#39;fn&#39;} or defined $t-&gt;{&#39;col&#39;})</td></tr>
+<tr><td class="h"><a id="L2864">2864</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $t-&gt;{&#39;fn&#39;} and not ref $t-&gt;{&#39;fn&#39;} and $fns{$t-&gt;{&#39;fn&#39;}}</td></tr>
+<tr><td class="h"><a id="L2866">2866</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $t-&gt;{&#39;fn&#39;} ne &quot;count&quot; and not defined $t-&gt;{&#39;col&#39;} &amp;&amp; !ref($t-&gt;{&#39;col&#39;}) &amp;&amp; length $t-&gt;{&#39;col&#39;}</td></tr>
+<tr><td class="h"><a id="L2868">2868</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $t-&gt;{&#39;col&#39;} and ref $t-&gt;{&#39;col&#39;} || length $t-&gt;{&#39;col&#39;} &gt; 200 || $t-&gt;{&#39;col&#39;} =~ /[\x00-\x1f\x7f]/u</td></tr>
+<tr><td class="h"><a id="L2871">2871</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if (defined $alerts-&gt;{&#39;suppress&#39;} and ref $alerts-&gt;{&#39;suppress&#39;} || length $alerts-&gt;{&#39;suppress&#39;})</td></tr>
+<tr><td class="h"><a id="L2873">2873</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless not ref $alerts-&gt;{&#39;suppress&#39;} and defined Database::BI::Alert::parse_duration($alerts-&gt;{&#39;suppress&#39;})</td></tr>
+<tr><td class="h"><a id="L2883">2883</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $a-&gt;{&#39;alerts&#39;} eq &#39;HASH&#39; ? :</td></tr>
+<tr><td class="h"><a id="L2885">2885</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $al-&gt;{&#39;thresholds&#39;} eq &#39;ARRAY&#39; ? :</td></tr>
+<tr><td class="h"><a id="L2887">2887</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $al-&gt;{&#39;suppress&#39;} &amp;&amp; !ref($al-&gt;{&#39;suppress&#39;}) ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$al-&gt;{&#39;recovery&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2883">2883</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
-<tr><td class="h"><a id="L2886">2886</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $a</td></tr>
-<tr><td class="h"><a id="L2893">2893</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if @recent &gt; $ALERT_RECENT</td></tr>
-<tr><td class="h"><a id="L2900">2900</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$a-&gt;{&#39;datasets&#39;} &amp;&amp; $a-&gt;{&#39;datasets&#39;}[0] ? :</td></tr>
+<tr><td class="h"><a id="L2909">2909</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
+<tr><td class="h"><a id="L2912">2912</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $a</td></tr>
+<tr><td class="h"><a id="L2919">2919</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if @recent &gt; $ALERT_RECENT</td></tr>
+<tr><td class="h"><a id="L2926">2926</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$a-&gt;{&#39;datasets&#39;} &amp;&amp; $a-&gt;{&#39;datasets&#39;}[0] ? :</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$self-&gt;app-&gt;config(&#39;alert_notify_cmd&#39;) ? :</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">defined $every &amp;&amp; length $every ? :</td></tr>
-<tr><td class="h"><a id="L2913">2913</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
-<tr><td class="h"><a id="L2916">2916</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $self-&gt;_read_analyses-&gt;{$id}</td></tr>
-<tr><td class="h"><a id="L2917">2917</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">length($self-&gt;req-&gt;body // &#39;&#39;) ? :</td></tr>
-<tr><td class="h"><a id="L2918">2918</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $body eq &quot;HASH&quot;</td></tr>
-<tr><td class="h"><a id="L2921">2921</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$body-&gt;{&#39;dry&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2922">2922</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $r-&gt;{&#39;error&#39;}</td></tr>
-<tr><td class="h"><a id="L2941">2941</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $c and defined $id</td></tr>
-<tr><td class="h"><a id="L2942">2942</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless my $a = $c-&gt;_read_analyses-&gt;{$id}</td></tr>
-<tr><td class="h"><a id="L2945">2945</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @{$of-&gt;{&#39;thresholds&#39;};}</td></tr>
-<tr><td class="h"><a id="L2948">2948</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $state_path</td></tr>
-<tr><td class="h"><a id="L2950">2950</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$a-&gt;{&#39;datasets&#39;} &amp;&amp; $a-&gt;{&#39;datasets&#39;}[0] ? :</td></tr>
-<tr><td class="h"><a id="L2951">2951</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">defined $spec ? :</td></tr>
-<tr><td class="h"><a id="L2952">2952</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$source ? :</td></tr>
-<tr><td class="h"><a id="L2953">2953</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $records eq &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L2958">2958</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$o{&#39;dry&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L2963">2963</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $problem</td></tr>
-<tr><td class="h"><a id="L2986">2986</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if (not $dry and @announced and defined $command and length $command)</td></tr>
-<tr><td class="h"><a id="L2988">2988</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">@crossings == 1 ? :</td></tr>
+<tr><td class="h"><a id="L2939">2939</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
+<tr><td class="h"><a id="L2942">2942</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $self-&gt;_read_analyses-&gt;{$id}</td></tr>
+<tr><td class="h"><a id="L2943">2943</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">length($self-&gt;req-&gt;body // &#39;&#39;) ? :</td></tr>
+<tr><td class="h"><a id="L2944">2944</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $body eq &quot;HASH&quot;</td></tr>
+<tr><td class="h"><a id="L2947">2947</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$body-&gt;{&#39;dry&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L2948">2948</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $r-&gt;{&#39;error&#39;}</td></tr>
+<tr><td class="h"><a id="L2967">2967</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless ref $c and defined $id</td></tr>
+<tr><td class="h"><a id="L2968">2968</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless my $a = $c-&gt;_read_analyses-&gt;{$id}</td></tr>
+<tr><td class="h"><a id="L2971">2971</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @{$of-&gt;{&#39;thresholds&#39;};}</td></tr>
+<tr><td class="h"><a id="L2974">2974</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $state_path</td></tr>
+<tr><td class="h"><a id="L2976">2976</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$a-&gt;{&#39;datasets&#39;} &amp;&amp; $a-&gt;{&#39;datasets&#39;}[0] ? :</td></tr>
+<tr><td class="h"><a id="L2977">2977</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">defined $spec ? :</td></tr>
+<tr><td class="h"><a id="L2978">2978</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$source ? :</td></tr>
+<tr><td class="h"><a id="L2979">2979</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $records eq &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L2984">2984</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$o{&#39;dry&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L2989">2989</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $problem</td></tr>
+<tr><td class="h"><a id="L3012">3012</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if (not $dry and @announced and defined $command and length $command)</td></tr>
+<tr><td class="h"><a id="L3014">3014</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">@crossings == 1 ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @crossings</td></tr>
-<tr><td class="h"><a id="L2989">2989</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">@recoveries == 1 ? :</td></tr>
+<tr><td class="h"><a id="L3015">3015</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">@recoveries == 1 ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @recoveries</td></tr>
-<tr><td class="h"><a id="L2990">2990</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">@crossings ? :</td></tr>
+<tr><td class="h"><a id="L3016">3016</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">@crossings ? :</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">@announced == 1 ? :</td></tr>
-<tr><td class="h"><a id="L2995">2995</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$ok ? :</td></tr>
-<tr><td class="h"><a id="L2996">2996</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($ok)</td></tr>
-<tr><td class="h"><a id="L3004">3004</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($dry or $failed)</td></tr>
-<tr><td class="h"><a id="L3005">3005</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($outcome-&gt;{&#39;changed&#39;})</td></tr>
-<tr><td class="h"><a id="L3007">3007</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $ok</td></tr>
-<tr><td class="h"><a id="L3009">3009</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@announced)</td></tr>
-<tr><td class="h"><a id="L3011">3011</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $ok</td></tr>
-<tr><td class="h"><a id="L3031">3031</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $run_path</td></tr>
-<tr><td class="h"><a id="L3037">3037</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $run-&gt;{&#39;last_run&#39;} and $now - $run-&gt;{&#39;last_run&#39;} &lt; $every * &quot;0.9&quot;</td></tr>
-<tr><td class="h"><a id="L3044">3044</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless @{_alerts_of($all-&gt;{$id})-&gt;{&#39;thresholds&#39;};}</td></tr>
-<tr><td class="h"><a id="L3046">3046</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (not $r or $r-&gt;{&#39;error&#39;})</td></tr>
-<tr><td class="h"><a id="L3047">3047</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">$r ? :</td></tr>
-<tr><td class="h"><a id="L3059">3059</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
-<tr><td class="h"><a id="L3061">3061</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless length $token</td></tr>
-<tr><td class="h"><a id="L3063">3063</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (_verify_share_token($self, $id, $token))</td></tr>
-<tr><td class="h"><a id="L3069">3069</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless exists $analyses-&gt;{$id}</td></tr>
-<tr><td class="h"><a id="L3073">3073</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (@visuals)</td></tr>
-<tr><td class="h"><a id="L3088">3088</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
-<tr><td class="h"><a id="L3090">3090</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless length $token</td></tr>
-<tr><td class="h"><a id="L3092">3092</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (_verify_share_token($self, $id, $token))</td></tr>
-<tr><td class="h"><a id="L3098">3098</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless exists $analyses-&gt;{$id}</td></tr>
-<tr><td class="h"><a id="L3108">3108</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @framers</td></tr>
-<tr><td class="h"><a id="L3111">3111</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (@visuals)</td></tr>
-<tr><td class="h"><a id="L3119">3119</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $ctx-&gt;{&#39;error&#39;}</td></tr>
-<tr><td class="h"><a id="L3129">3129</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if length($card-&gt;{&#39;head&#39;} // &quot;&quot;)</td></tr>
-<tr><td class="h"><a id="L3161">3161</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
-<tr><td class="h"><a id="L3163">3163</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $format =~ /\A(?:csv|png)\z/u</td></tr>
-<tr><td class="h"><a id="L3165">3165</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $n =~ /\A\d+\z/u</td></tr>
-<tr><td class="h"><a id="L3170">3170</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless exists $analyses-&gt;{$id}</td></tr>
-<tr><td class="h"><a id="L3174">3174</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $n &lt; scalar @visuals</td></tr>
-<tr><td class="h"><a id="L3177">3177</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($visuals[$n]{&#39;kind&#39;} // &quot;&quot;) eq &quot;text&quot;</td></tr>
-<tr><td class="h"><a id="L3179">3179</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($format eq &quot;csv&quot;)</td></tr>
-<tr><td class="h"><a id="L3184">3184</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $ctx-&gt;{&#39;error&#39;}</td></tr>
+<tr><td class="h"><a id="L3021">3021</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$ok ? :</td></tr>
+<tr><td class="h"><a id="L3022">3022</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($ok)</td></tr>
+<tr><td class="h"><a id="L3030">3030</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($dry or $failed)</td></tr>
+<tr><td class="h"><a id="L3031">3031</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($outcome-&gt;{&#39;changed&#39;})</td></tr>
+<tr><td class="h"><a id="L3033">3033</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $ok</td></tr>
+<tr><td class="h"><a id="L3035">3035</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@announced)</td></tr>
+<tr><td class="h"><a id="L3037">3037</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $ok</td></tr>
+<tr><td class="h"><a id="L3057">3057</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $run_path</td></tr>
+<tr><td class="h"><a id="L3063">3063</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $run-&gt;{&#39;last_run&#39;} and $now - $run-&gt;{&#39;last_run&#39;} &lt; $every * &quot;0.9&quot;</td></tr>
+<tr><td class="h"><a id="L3070">3070</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless @{_alerts_of($all-&gt;{$id})-&gt;{&#39;thresholds&#39;};}</td></tr>
+<tr><td class="h"><a id="L3072">3072</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (not $r or $r-&gt;{&#39;error&#39;})</td></tr>
+<tr><td class="h"><a id="L3073">3073</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">$r ? :</td></tr>
+<tr><td class="h"><a id="L3085">3085</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
+<tr><td class="h"><a id="L3087">3087</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless length $token</td></tr>
+<tr><td class="h"><a id="L3089">3089</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (_verify_share_token($self, $id, $token))</td></tr>
+<tr><td class="h"><a id="L3095">3095</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless exists $analyses-&gt;{$id}</td></tr>
+<tr><td class="h"><a id="L3099">3099</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (@visuals)</td></tr>
+<tr><td class="h"><a id="L3114">3114</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
+<tr><td class="h"><a id="L3116">3116</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless length $token</td></tr>
+<tr><td class="h"><a id="L3118">3118</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (_verify_share_token($self, $id, $token))</td></tr>
+<tr><td class="h"><a id="L3124">3124</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless exists $analyses-&gt;{$id}</td></tr>
+<tr><td class="h"><a id="L3134">3134</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @framers</td></tr>
+<tr><td class="h"><a id="L3137">3137</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (@visuals)</td></tr>
+<tr><td class="h"><a id="L3145">3145</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $ctx-&gt;{&#39;error&#39;}</td></tr>
+<tr><td class="h"><a id="L3155">3155</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if length($card-&gt;{&#39;head&#39;} // &quot;&quot;)</td></tr>
+<tr><td class="h"><a id="L3187">3187</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $id =~ /\A[A-Za-z0-9]+\z/u</td></tr>
+<tr><td class="h"><a id="L3189">3189</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $format =~ /\A(?:csv|png)\z/u</td></tr>
+<tr><td class="h"><a id="L3191">3191</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $n =~ /\A\d+\z/u</td></tr>
+<tr><td class="h"><a id="L3196">3196</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless exists $analyses-&gt;{$id}</td></tr>
+<tr><td class="h"><a id="L3200">3200</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $n &lt; scalar @visuals</td></tr>
+<tr><td class="h"><a id="L3203">3203</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($visuals[$n]{&#39;kind&#39;} // &quot;&quot;) eq &quot;text&quot;</td></tr>
+<tr><td class="h"><a id="L3205">3205</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($format eq &quot;csv&quot;)</td></tr>
+<tr><td class="h"><a id="L3210">3210</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $ctx-&gt;{&#39;error&#39;}</td></tr>
 </table>
 </body>
 </html>
