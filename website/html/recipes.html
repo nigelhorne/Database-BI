@@ -95,7 +95,10 @@ canvas &quot;Sales at a glance&quot;
 	files and checks its formulas, and lists what <strong>Run</strong> would do,
 	changing nothing. <strong>Run</strong> carries it out and links to each
 	canvas. A mistake is listed with its line number; click the number to
-	select the line. <strong>Copy</strong> puts the recipe on the clipboard.</dd>
+	select the line. <strong>Copy</strong> puts the recipe on the clipboard.
+	<strong>Save</strong> appears once you change the recipe in the box, and
+	writes it to a file; a recipe loaded from a file is offered under that
+	file&rsquo;s name.</dd>
 	<dt>Run recipe again</dt>
 	<dd>A canvas made by a recipe keeps it, and has a <strong>Run recipe
 	again</strong> button: the same steps, with the data read afresh. The
@@ -201,6 +204,20 @@ canvas &quot;Sales at a glance&quot;
 	heatmap&rsquo;s <code>y</code> reads the same way. The functions are
 	<code>sum avg min max count count_distinct median stdev first last range</code>
 	and <code>p1</code> to <code>p100</code>.</dd>
+	<dt>labels, colours</dt>
+	<dd>For a month bucket made by <code>span(date, '1mon')</code>,
+	<code>labels month</code> writes <code>2025-08-01</code> as
+	<code>Aug 2025</code> and <code>labels month-name</code> as <code>Aug</code>.
+	The months stay in date order. A line with a <code>series</code> takes
+	<code>labels</code> too, and <code>colours #e6b800, #1f6fd0</code> gives each
+	series a colour, in the order of the series&rsquo; names (2025 before 2026).
+	To put two years on one axis, make a field for the month in a fixed year
+	and a field that names the year. Colours need HTML::D3 0.35.</dd>
+	<dt>order, no axis title</dt>
+	<dd>A bar card&rsquo;s <code>order Mon, Tue, Wed</code> puts those bars first,
+	in that order; any other bar follows as it was. Write a name that holds a
+	space in quotes. <code>no axis title</code> leaves the category column&rsquo;s
+	name off the x axis.</dd>
 	<dt>Text cards</dt>
 	<dd><code>font</code> is <code>arial</code>, <code>georgia</code>,
 	<code>times</code>, <code>verdana</code>, <code>trebuchet</code> or

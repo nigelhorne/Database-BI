@@ -615,6 +615,11 @@ The name a bar chart shows for a month bucket.
 A value that does not begin with C<YYYY-MM-DD> and a month from 01 to 12 is
 returned as written.
 
+Common pitfalls: only the first ten characters are read, so a time after the
+date is ignored and no time zone is applied.  Only ASCII digits count, so a
+date written with other digit shapes is returned as it came.  The month name
+is always English and has three letters.
+
 =head3 API SPECIFICATION
 
 =head4 INPUT

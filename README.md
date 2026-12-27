@@ -2448,6 +2448,8 @@ its files and checks its formulas, and lists what **Run** would do, changing
 nothing.  **Run** carries it out and links to each canvas.  A mistake is listed
 with its line number; click the number to select the line.  The box keeps what
 you typed when the page is reloaded.  **Copy** puts it on the clipboard.
+**Save** appears once you change the recipe in the box, and writes it to a
+file; a recipe that came from a file is offered under that file's name.
 - **Run recipe again**, on a canvas a recipe made.  The canvas keeps its
 recipe (and any `--set` values it was run with), so this runs it once more:
 the same steps, the data read afresh.  The Recipes page also lists the recipes
@@ -2647,7 +2649,7 @@ as `Aug 2025`; `labels month-name` writes it as `Aug`.  The points are put
 in order on the dates first, so the months stay in sequence, whichever series
 has the earliest.  A line's `colours #e6b800, #1f6fd0` gives each series its
 colour, in the order of the series' names (a name sorts after a name that is
-smaller, so `Last year` comes before `This year`); more series than colours
+smaller, so `2025` comes before `2026`); more series than colours
 take the colours again.  To put two years on one axis, make a field that is the
 month of the year in a fixed year (`concat('2000-', substr(span(date,
 '1mon'), 5, 2), '-01')`) and a field that names the year.  Colours need

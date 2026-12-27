@@ -2538,6 +2538,8 @@ its files and checks its formulas, and lists what B<Run> would do, changing
 nothing.  B<Run> carries it out and links to each canvas.  A mistake is listed
 with its line number; click the number to select the line.  The box keeps what
 you typed when the page is reloaded.  B<Copy> puts it on the clipboard.
+B<Save> appears once you change the recipe in the box, and writes it to a
+file; a recipe that came from a file is offered under that file's name.
 
 =item * B<Run recipe again>, on a canvas a recipe made.  The canvas keeps its
 recipe (and any C<--set> values it was run with), so this runs it once more:
@@ -2750,7 +2752,7 @@ as C<Aug 2025>; C<labels month-name> writes it as C<Aug>.  The points are put
 in order on the dates first, so the months stay in sequence, whichever series
 has the earliest.  A line's C<colours #e6b800, #1f6fd0> gives each series its
 colour, in the order of the series' names (a name sorts after a name that is
-smaller, so C<Last year> comes before C<This year>); more series than colours
+smaller, so C<2025> comes before C<2026>); more series than colours
 take the colours again.  To put two years on one axis, make a field that is the
 month of the year in a fixed year (C<concat('2000-', substr(span(date,
 '1mon'), 5, 2), '-01')>) and a field that names the year.  Colours need

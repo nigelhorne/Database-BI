@@ -211,6 +211,11 @@ itself: C<run> hands each request to the C<send> code ref, which the
 application points at its own routes, so the server's checks apply to a recipe
 exactly as they apply to the browser.
 
+The settings under a card (C<labels>, C<colours>, C<order>, C<no axis title>
+and the rest) are listed in L<Database::BI/RECIPES>.  This module checks each
+one against the card's kind and keeps it in the card's C<options>, so a
+setting a kind does not take is a mistake with its line number.
+
 =head1 METHODS
 
 =head2 parse

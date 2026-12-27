@@ -1126,6 +1126,7 @@ my @CHAPTERS = (
 			'A canvas made by a recipe has a Run recipe again button. It reads the data afresh, so new files in a folder are included.',
 			'Write a recipe in any text editor, then click Load a file to bring it in. Files often end in .recipe.',
 			'Click Copy to put the recipe in the box on the clipboard.',
+			'Click Save, which appears once you change the recipe, to write it to a file.',
 			'To change a recipe behind a canvas, click its Edit. Click Run to save the change, or Cancel to put back what the box held.',
 			'Whoever runs the program can also run a recipe with bi-recipe, for example every night from cron.',
 		],
