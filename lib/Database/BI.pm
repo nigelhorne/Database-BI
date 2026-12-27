@@ -763,6 +763,7 @@ Renders a D3.js v7 bar chart grouped by a categorical column.  Parameters:
   orient=h           horizontal bars (default: vertical)
   sort=value|label   sort bars by descending value or ascending label
   max=N              collapse bars beyond the top-N into an "Other" bar
+  bar_order=<name>   repeat it to put the bars in that order; others follow
   labels=month       write a category such as 2025-08-01 as "Aug 2025", or
                      (month-name) as "Aug"; the bars stay in date order
                      (optional)
@@ -2699,7 +2700,7 @@ under it.
                                             background, align, bold, italic,
                                             framed
   bar         category                      value, measure, top, horizontal,
-                                            labels, no axis title
+                                            labels, order, no axis title
   pie         category                      value (rows when not given), measure
   line        x, y                          series, measure, labels, colours
   scatter     x, y                          series, size
@@ -2735,6 +2736,10 @@ C<colour rule "VALUE" #rrggbb> line gives one value its colour (the first to mat
 wins), and C<colour default #rrggbb> colours the rest.  A map's C<bounds> is
 C<country>, C<state>, C<county>, C<city>,
 C<town> or C<neighbourhood>.
+
+C<order Mon, Tue, Wed> puts a bar card's bars in the order given, after any
+C<labels>; a category the list leaves out follows, as it was.  A name with a
+space is written in quotes.  The Bar page takes C<bar_order=> once for each name.
 
 C<no axis title> leaves the name of the category column off a bar's
 x axis, for a chart whose categories say what they are.

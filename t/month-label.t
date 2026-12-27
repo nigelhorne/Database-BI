@@ -54,6 +54,8 @@ unlike($plain, qr/Dec 2025/, 'without labels, no month name');
 like($nice, qr/Dec 2025/, 'with labels=month, a month name');
 unlike($nice, qr/2025-12-01/, 'with labels=month, no ISO');
 ok(index($nice, 'Dec 2025') < index($nice, 'Jan 2026') && index($nice, 'Jan 2026') < index($nice, 'Feb 2026'), 'still in date order');
+my $own = $t->get_ok("/bar?l=$l&labels=month&bar_order=Feb+2026&bar_order=Dec+2025")->tx->res->body;
+ok(index($own, 'Feb 2026') < index($own, 'Dec 2025') && index($own, 'Dec 2025') < index($own, 'Jan 2026'), 'bar_order= puts those first, the rest after');
 
 # A recipe's line card: labels, colours and a series; two years on one axis.
 use Database::BI::Recipe;
@@ -88,6 +90,13 @@ is_deeply([ $n->errors ], [], 'no axis title reads');
 is((grep { $_->{type} eq 'canvas' } $n->items)[0]{cards}[0]{options}{no_x_label}, 1, 'and is kept on the bar card');
 $n = $R->parse(text => "recipe \"T\"\ndata table two\ncanvas \"C\"\n    pie\n        category a\n        no axis title\n");
 ok(scalar($n->errors), 'no axis title is for a bar');
+
+is_deeply(Database::BI::Controller::Dashboard::_bar_order([['Wed',1],['Mon',2],['Zed',3],['Tue',4]], ['Mon','Tue','Wed']),
+	[['Mon',2],['Tue',4],['Wed',1],['Zed',3]], 'order puts the named bars first, the rest after');
+is_deeply(Database::BI::Controller::Dashboard::_bar_order([['b',1],['a',2]], []), [['b',1],['a',2]], 'no list leaves them');
+$n = $R->parse(text => "recipe \"T\"\ndata table two\ncanvas \"C\"\n    bar\n        category a\n        order Mon, \"Late night\", Tue\n");
+is_deeply([ $n->errors ], [], 'order reads');
+is_deeply((grep { $_->{type} eq 'canvas' } $n->items)[0]{cards}[0]{options}{order}, ['Mon','Late night','Tue'], 'and keeps the list');
 
 # A canvas line card with a series that starts late: the axis still runs Jan to Dec.
 SKIP: {

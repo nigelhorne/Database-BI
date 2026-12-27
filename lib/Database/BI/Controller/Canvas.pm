@@ -1262,6 +1262,7 @@ sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vi
 		$title ||= "$m->{label} by $cat_col";
 		my @bars   = map { [Database::BI::Controller::Dashboard::_decode_cell($_->{$cat_col}), $_->{value}] } @$agg;
 		@bars = @{ Database::BI::Controller::Dashboard::_bar_labels(\@bars, $options->{labels}) };
+		@bars = @{ Database::BI::Controller::Dashboard::_bar_order(\@bars, $options->{order}) };
 		my $orient = Database::BI::Controller::Dashboard::_chart_orientation($options);
 		# The bar page caps its bars as max_bars and stores the cap as
 		# max_items; the seed has to carry it or a seeded canvas draws every

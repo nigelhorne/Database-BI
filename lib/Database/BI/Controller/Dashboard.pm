@@ -5346,6 +5346,27 @@ sub _bar_labels {
 	return [ map { [ Database::BI::Util::month_label($_->[0], $name_only), @{$_}[1 .. $#{$_}] ] } @{$bars} ];
 }
 
+# _bar_order(\@bars, \@order) -> \@bars
+#
+# The bars in the order the reader asked for.  The names in @order come first,
+# in that order (compared as written, after any labels), then every other bar
+# as it was, so a category the list forgot is still drawn.  No list, or not a
+# list, leaves them alone.
+sub _bar_order {
+	my ($bars, $order) = @_;
+
+	return $bars unless ref $order eq 'ARRAY' && @{$order};
+	my %rank;
+	my $n = 0;
+	for my $name (@{$order}) {
+		next unless defined $name;
+		$rank{$name} //= $n++;
+	}
+	my $i = 0;
+	return [ map { $_->[1] } sort { $a->[0] <=> $b->[0] || $a->[2] <=> $b->[2] }
+		map { [ ($rank{ $_->[0] // '' } // $n), $_, $i++ ] } @{$bars} ];
+}
+
 # _month_labels($labels) -> undef | 0 | 1
 #
 # What a "labels" setting asks for: undef for none, 0 for "month" (Aug 2025),

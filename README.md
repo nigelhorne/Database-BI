@@ -602,6 +602,7 @@ perl Makefile.PL
     orient=h           horizontal bars (default: vertical)
     sort=value|label   sort bars by descending value or ascending label
     max=N              collapse bars beyond the top-N into an "Other" bar
+    bar_order=<name>   repeat it to put the bars in that order; others follow
     labels=month       write a category such as 2025-08-01 as "Aug 2025", or
                        (month-name) as "Aug"; the bars stay in date order
                        (optional)
@@ -2595,7 +2596,7 @@ text        its text                      size (8-96 points), font, colour,
                                           background, align, bold, italic,
                                           framed
 bar         category                      value, measure, top, horizontal,
-                                          labels, no axis title
+                                          labels, order, no axis title
 pie         category                      value (rows when not given), measure
 line        x, y                          series, measure, labels, colours
 scatter     x, y                          series, size
@@ -2632,6 +2633,10 @@ a link.  A map's `colour COLUMN` colours its markers by that column's values; ea
 wins), and `colour default #rrggbb` colours the rest.  A map's `bounds` is
 `country`, `state`, `county`, `city`,
 `town` or `neighbourhood`.
+
+`order Mon, Tue, Wed` puts a bar card's bars in the order given, after any
+`labels`; a category the list leaves out follows, as it was.  A name with a
+space is written in quotes.  The Bar page takes `bar_order=` once for each name.
 
 `no axis title` leaves the name of the category column off a bar's
 x axis, for a chart whose categories say what they are.

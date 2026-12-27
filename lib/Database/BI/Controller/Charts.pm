@@ -818,9 +818,11 @@ sub bar_view ($self) {
 	my @bars = map { [Database::BI::Controller::Dashboard::_decode_cell($_->{$cat_col}), $_->{value}] } @$agg_rows;
 	my $labels = $self->param('labels') // '';
 	@bars = @{ Database::BI::Controller::Dashboard::_bar_labels(\@bars, $labels) };
+	my @order = grep { defined && length } @{ $self->every_param('bar_order') };
+	@bars = @{ Database::BI::Controller::Dashboard::_bar_order(\@bars, \@order) };
 
 	my $orientation = ($orient eq 'h') ? 'horizontal' : 'vertical';
-	my $sort_bars   = ($sort eq 'value' || $sort eq 'label') ? $sort : 'none';
+	my $sort_bars   = (!@order && ($sort eq 'value' || $sort eq 'label')) ? $sort : 'none';
 
 	my ($source_url, $source_accessed) = $self->_url_attribution;
 
@@ -847,7 +849,8 @@ sub bar_view ($self) {
 		title   => $title,
 		encode  => { cat => $cat_col, value => $val_col },
 		options => { orientation => ($orient // 'v'), max_items => $max_bars,
-			(defined(Database::BI::Controller::Dashboard::_month_labels($labels)) ? (labels => lc $labels) : ()) },
+			(defined(Database::BI::Controller::Dashboard::_month_labels($labels)) ? (labels => lc $labels) : ()),
+			(@order ? (order => [@order]) : ()) },
 	);
 	my ($platform, $language) = $self->_resolve_template;
 	$self->render(
