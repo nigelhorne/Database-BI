@@ -137,7 +137,7 @@ Readonly my %MESSAGES => (
 	error_font             => 'font is one of: %s',
 	error_align            => 'align is left, centre or right',
 	error_bounds           => 'bounds is one of: %s',
-	error_labels           => 'labels is month (a bar of YYYY-MM-DD dates is shown as Aug 2025)',
+	error_labels           => 'labels is month (Aug 2025) or month-name (Aug), for YYYY-MM-DD dates',
 	error_where            => 'write where COLUMN, a comparison, then the value; the comparisons are: %s',
 	error_where_colon      => 'a column whose name holds a colon cannot be filtered',
 	error_measure          => '"%s" is not a measure; use one of: %s, or p1 to p100',
@@ -1072,11 +1072,19 @@ sub _setting_table {
 		return 1;
 	} },
 	horizontal    => { kinds => _kinds(qw(bar)), read => _flag_setting('orientation', 'horizontal') },
-	labels        => { kinds => _kinds(qw(bar)), read => sub {
+	labels        => { kinds => _kinds(qw(bar line)), read => sub {
 		my ($self, $card, $t, $line, $phrase) = @_;
 		my $v = lc($self->_one($t, $line, $phrase) // return);
-		return $self->_error($line, 'error_labels') unless $v eq 'month';
+		return $self->_error($line, 'error_labels') unless $v eq 'month' || $v eq 'month-name';
 		$card->{options}{labels} = $v;
+		return 1;
+	} },
+	colours       => { kinds => _kinds(qw(line)), read => sub {
+		my ($self, $card, $t, $line, $phrase) = @_;
+		my $list = _list($t);
+		return $self->_error($line, 'error_list', $phrase) unless $list && !@$t;
+		return $self->_error($line, 'error_colour', $phrase) if grep { $_ !~ $COLOUR_RE } @$list;
+		$card->{options}{colours} = [ map { lc } @$list ];
 		return 1;
 	} },
 	'show values' => { kinds => _kinds(qw(heatmap)), read => _flag_setting('show_values', 1) },

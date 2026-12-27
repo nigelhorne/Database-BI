@@ -5334,15 +5334,29 @@ sub _chart_orientation {
 
 # _bar_labels(\@bars, $labels) -> \@bars
 #
-# A bar chart's categories as the reader should see them.  With labels
-# "month" each YYYY-MM-DD category is written "Aug 2025"; the bars were
-# already put in order on the dates, so only the text changes.  Any other
-# setting leaves them as they are.
+# A chart's categories as the reader should see them.  With labels "month"
+# each YYYY-MM-DD category is written "Aug 2025", with "month-name" "Aug"; the
+# bars were already put in order on the dates, so only the text changes.  Any
+# other setting leaves them as they are.
 sub _bar_labels {
 	my ($bars, $labels) = @_;
 
-	return $bars unless defined $labels && lc($labels) eq 'month';
-	return [ map { [ Database::BI::Util::month_label($_->[0]), @{$_}[1 .. $#{$_}] ] } @{$bars} ];
+	my $name_only = _month_labels($labels);
+	return $bars unless defined $name_only;
+	return [ map { [ Database::BI::Util::month_label($_->[0], $name_only), @{$_}[1 .. $#{$_}] ] } @{$bars} ];
+}
+
+# _month_labels($labels) -> undef | 0 | 1
+#
+# What a "labels" setting asks for: undef for none, 0 for "month" (Aug 2025),
+# 1 for "month-name" (Aug).
+sub _month_labels {
+	my ($labels) = @_;
+
+	return undef unless defined $labels && !ref $labels;
+	return 0 if lc($labels) eq 'month';
+	return 1 if lc($labels) eq 'month-name';
+	return undef;
 }
 
 # _visual_measure($agg_fn, $val_col) -> \%measure

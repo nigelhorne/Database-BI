@@ -42,6 +42,16 @@ use version; our $VERSION = version->declare('0.028.1');
 # TODO: Generated CI: the Windows cpanm retry, and the cache that never fills
 #	on Windows (installs go into Perl's own site folder), belong in App::GHGen's
 #	template, not in perl-ci.yml, which it overwrites.
+# TODO: Split Controller::ExportAccess into Export and Access, so the code that
+#	saves is apart from the code that imports and guards.  Export: export_data,
+#	export_write, dirs_api, and the serialisers and _render_* (CSV, JSON,
+#	SQLite, PDF) moved from Dashboard.pm, with _write_sqlite_db.  Access:
+#	request_refusal, require_login, login, logout, stat_api and the uploads.
+#	Calls into the moved subs (Charts' pivot export, Canvas' card CSV,
+#	Dashboard's extract) become full-name function calls and lose :Protected;
+#	the PDF constants become Readonly our with aliases.  Image export has no
+#	server code (it is drawn in the browser), and PDF layout is already
+#	Database::BI::Pdf, so neither needs a class of its own.
 
 # Default config values used by the Config plugin and referenced explicitly
 # in startup() so callers always get a resolved value.
@@ -753,8 +763,9 @@ Renders a D3.js v7 bar chart grouped by a categorical column.  Parameters:
   orient=h           horizontal bars (default: vertical)
   sort=value|label   sort bars by descending value or ascending label
   max=N              collapse bars beyond the top-N into an "Other" bar
-  labels=month       write a category such as 2025-08-01 as "Aug 2025"; the
-                     bars stay in date order (optional)
+  labels=month       write a category such as 2025-08-01 as "Aug 2025", or
+                     (month-name) as "Aug"; the bars stay in date order
+                     (optional)
   back=<url>         URL for the second breadcrumb link (optional; default "/")
   back2=<url>        URL for the outermost breadcrumb link (optional)
   back2_label=<text> Label for the back2 link (optional; default "Back")
@@ -2688,9 +2699,9 @@ under it.
                                             background, align, bold, italic,
                                             framed
   bar         category                      value, measure, top, horizontal,
-                                            labels month
+                                            labels
   pie         category                      value (rows when not given), measure
-  line        x, y                          series, measure
+  line        x, y                          series, measure, labels, colours
   scatter     x, y                          series, size
   heatmap     x, y                          value, measure, show values
   stacked     category, series              value, measure
@@ -2725,9 +2736,17 @@ wins), and C<colour default #rrggbb> colours the rest.  A map's C<bounds> is
 C<country>, C<state>, C<county>, C<city>,
 C<town> or C<neighbourhood>.
 
-A bar's C<labels month> writes each C<YYYY-MM-DD> category (a month bucket
-made by C<span(date, '1mon')>) as C<Aug 2025>.  The bars are put in order on
-the dates first, so the months stay in sequence.
+C<labels month> writes each C<YYYY-MM-DD> category of a bar (a month bucket
+made by C<span(date, '1mon')>) or each x value of a line that has a C<series>
+as C<Aug 2025>; C<labels month-name> writes it as C<Aug>.  The points are put
+in order on the dates first, so the months stay in sequence, whichever series
+has the earliest.  A line's C<colours #e6b800, #1f6fd0> gives each series its
+colour, in the order of the series' names (a name sorts after a name that is
+smaller, so C<Last year> comes before C<This year>); more series than colours
+take the colours again.  To put two years on one axis, make a field that is the
+month of the year in a fixed year (C<concat('2000-', substr(span(date,
+'1mon'), 5, 2), '-01')>) and a field that names the year.  Colours need
+HTML::D3 0.35; with an older copy the lines take the scheme's.
 
 Anything else a stored card holds can be set by its stored name, with
 C<encode KEY VALUE> or C<option KEY VALUE>.

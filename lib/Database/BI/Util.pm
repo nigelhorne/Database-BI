@@ -295,19 +295,21 @@ sub is_iso_date {
 	return scalar(() = iso_datetime($_[0])) ? 1 : 0;
 }
 
-# month_label($value) -> text
+# month_label($value, $name_only) -> text
 #
 # A date written YYYY-MM-DD (a time after it is ignored) as "Aug 2025", the
-# name a bar chart shows for a month bucket; any other value as written.  The
-# month names are the English ones, as month_name() in Calc gives.
+# name a bar chart shows for a month bucket, or as "Aug" alone when $name_only
+# is true (a month of the year, whatever year); any other value as written.
+# The month names are the English ones, as month_name() in Calc gives.
 Readonly my @MONTH_ABBR => qw(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec);
 sub month_label {
-	my ($value) = @_;
+	my ($value, $name_only) = @_;
 
 	return $value unless defined $value;
 	return $value unless $value =~ /\A([0-9]{4})-([0-9]{2})-[0-9]{2}(?:[T ]|\z)/;
 	my ($year, $month) = ($1, $2 + 0);
 	return $value if $month < 1 || $month > 12;
+	return $MONTH_ABBR[$month - 1] if $name_only;
 	return "$MONTH_ABBR[$month - 1] $year";
 }
 
@@ -607,6 +609,7 @@ The name a bar chart shows for a month bucket.
 
     month_label('2025-08-01');   # 'Aug 2025'
     month_label('2025-08-17');   # 'Aug 2025'
+    month_label('2025-08-17', 1);   # 'Aug'
     month_label('Other');        # 'Other'
 
 A value that does not begin with C<YYYY-MM-DD> and a month from 01 to 12 is
@@ -616,7 +619,8 @@ returned as written.
 
 =head4 INPUT
 
-    $value: scalar, optional
+    $value:     scalar, optional
+    $name_only: boolean, optional (the month's name without the year)
 
 =head4 OUTPUT
 

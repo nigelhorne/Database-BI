@@ -847,7 +847,7 @@ sub bar_view ($self) {
 		title   => $title,
 		encode  => { cat => $cat_col, value => $val_col },
 		options => { orientation => ($orient // 'v'), max_items => $max_bars,
-			(lc($labels) eq 'month' ? (labels => 'month') : ()) },
+			(defined(Database::BI::Controller::Dashboard::_month_labels($labels)) ? (labels => lc $labels) : ()) },
 	);
 	my ($platform, $language) = $self->_resolve_template;
 	$self->render(

@@ -1373,9 +1373,33 @@ sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vi
 				{ name => $_, data => $points };
 			} ($m ? sort @names : @names);
 
+			# labels month / month-name: the axis is every series' dates in
+			# order, written as months.  The names do not sort themselves, and
+			# a series that starts later would begin the axis, so the order is
+			# worked out on the dates and handed over as x_domain.
+			my $name_only = Database::BI::Controller::Dashboard::_month_labels($options->{labels});
+			my @x_domain;
+			if (defined $name_only) {
+				my %seen_x;
+				my @dates = sort grep { !$seen_x{$_}++ } map { $_->{label} } map { @{ $_->{data} } } @series_data;
+				my %text_of;
+				for my $s (@series_data) {
+					$_->{label} = $text_of{ $_->{label} } //= Database::BI::Util::month_label($_->{label}, $name_only)
+						for @{ $s->{data} };
+				}
+				my %placed;
+				@x_domain = grep { !$placed{$_}++ } map { $text_of{$_} } @dates;
+			}
+			my @colours = ref($options->{colours}) eq 'ARRAY'
+				? grep { defined && !ref && /\A#[0-9A-Fa-f]{6}\z/ } @{ $options->{colours} } : ();
+
 			$title ||= $m ? "$m->{label} by $x_col and $series_col" : "$y_col vs $x_col by $series_col";
 			$sn = HTML::D3->new(nonce => $self->csp_nonce, title => $title, width => 480, height => 320, responsive => 1)
-				->render_multi_series_line_chart_snippet(\@series_data, { id => $svg_id });
+				->render_multi_series_line_chart_snippet(\@series_data, {
+					id => $svg_id,
+					(@x_domain ? (x_domain => \@x_domain) : ()),
+					(@colours  ? (colours  => \@colours)  : ()),
+				});
 		} else {
 			my @pairs;
 			for my $row (@$rows) {

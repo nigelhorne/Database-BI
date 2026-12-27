@@ -4,7 +4,12 @@ Revision history for Database-BI
 	[ Enhancements ]
 	- A bar chart of months can say "Aug 2025" instead of "2025-08-01": add
 	  labels=month to /bar, or "labels month" under a bar card in a recipe.
-	  The bars stay in date order.
+	  The bars stay in date order.  "labels month-name" writes just "Aug".
+	- A recipe's line card with a series can say labels month or month-name
+	  and colours #e6b800, #1f6fd0, one colour for each series, so this year
+	  and last year can be two colours on one Jan to Dec axis, whichever
+	  year has the earlier months.  The colours need HTML::D3 0.35; with an
+	  older copy the scheme's are used.
 
 0.028.0 Mon Dec 21 11:54:51 AM EST 2026
 	[ Enhancements ]

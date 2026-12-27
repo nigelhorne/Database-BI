@@ -602,8 +602,9 @@ perl Makefile.PL
     orient=h           horizontal bars (default: vertical)
     sort=value|label   sort bars by descending value or ascending label
     max=N              collapse bars beyond the top-N into an "Other" bar
-    labels=month       write a category such as 2025-08-01 as "Aug 2025"; the
-                       bars stay in date order (optional)
+    labels=month       write a category such as 2025-08-01 as "Aug 2025", or
+                       (month-name) as "Aug"; the bars stay in date order
+                       (optional)
     back=<url>         URL for the second breadcrumb link (optional; default "/")
     back2=<url>        URL for the outermost breadcrumb link (optional)
     back2_label=<text> Label for the back2 link (optional; default "Back")
@@ -2594,9 +2595,9 @@ text        its text                      size (8-96 points), font, colour,
                                           background, align, bold, italic,
                                           framed
 bar         category                      value, measure, top, horizontal,
-                                          labels month
+                                          labels
 pie         category                      value (rows when not given), measure
-line        x, y                          series, measure
+line        x, y                          series, measure, labels, colours
 scatter     x, y                          series, size
 heatmap     x, y                          value, measure, show values
 stacked     category, series              value, measure
@@ -2632,9 +2633,17 @@ wins), and `colour default #rrggbb` colours the rest.  A map's `bounds` is
 `country`, `state`, `county`, `city`,
 `town` or `neighbourhood`.
 
-A bar's `labels month` writes each `YYYY-MM-DD` category (a month bucket
-made by `span(date, '1mon')`) as `Aug 2025`.  The bars are put in order on
-the dates first, so the months stay in sequence.
+`labels month` writes each `YYYY-MM-DD` category of a bar (a month bucket
+made by `span(date, '1mon')`) or each x value of a line that has a `series`
+as `Aug 2025`; `labels month-name` writes it as `Aug`.  The points are put
+in order on the dates first, so the months stay in sequence, whichever series
+has the earliest.  A line's `colours #e6b800, #1f6fd0` gives each series its
+colour, in the order of the series' names (a name sorts after a name that is
+smaller, so `Last year` comes before `This year`); more series than colours
+take the colours again.  To put two years on one axis, make a field that is the
+month of the year in a fixed year (`concat('2000-', substr(span(date,
+'1mon'), 5, 2), '-01')`) and a field that names the year.  Colours need
+HTML::D3 0.35; with an older copy the lines take the scheme's.
 
 Anything else a stored card holds can be set by its stored name, with
 `encode KEY VALUE` or `option KEY VALUE`.
