@@ -3,7 +3,7 @@ package Database::BI::Controller::Dashboard;
 use strict;
 use warnings;
 
-our $VERSION = '0.028.0';
+our $VERSION = '0.028.1';
 
 use Mojo::Base 'Mojolicious::Controller', -strict, -signatures;
 
@@ -5330,6 +5330,19 @@ sub _chart_orientation {
 
 	my $orient = $options->{orientation} // $options->{orient} // '';
 	return ($orient =~ /\A(?:h|horizontal)\z/i) ? 'horizontal' : 'vertical';
+}
+
+# _bar_labels(\@bars, $labels) -> \@bars
+#
+# A bar chart's categories as the reader should see them.  With labels
+# "month" each YYYY-MM-DD category is written "Aug 2025"; the bars were
+# already put in order on the dates, so only the text changes.  Any other
+# setting leaves them as they are.
+sub _bar_labels {
+	my ($bars, $labels) = @_;
+
+	return $bars unless defined $labels && lc($labels) eq 'month';
+	return [ map { [ Database::BI::Util::month_label($_->[0]), @{$_}[1 .. $#{$_}] ] } @{$bars} ];
 }
 
 # _visual_measure($agg_fn, $val_col) -> \%measure

@@ -2489,6 +2489,7 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		message_ok(Recipe => 'error_font', $first->(qq{${C}text "T"\n    font comic}), [undef]);
 		message_ok(Recipe => 'error_align', $first->(qq{${C}text "T"\n    align middle}));
 		message_ok(Recipe => 'error_bounds', $first->("${C}map\n    place region\n    bounds planet"), [undef]);
+		message_ok(Recipe => 'error_labels', $first->("${C}bar\n    category month\n    labels week"), [undef]);
 		message_ok(Recipe => 'error_where', $first->("${C}table\n    where amount ~ 3"), [undef]);
 		message_ok(Recipe => 'error_where_colon', $first->(qq{${C}table\n    where "a:b" is 1}));
 		message_ok(Recipe => 'error_measure', $first->("${C}bar\n    category region\n    value mean of amount"), ['mean', undef]);

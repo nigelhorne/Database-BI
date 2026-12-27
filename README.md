@@ -4,7 +4,7 @@ Database::BI - Web-based Business Intelligence viewer for data files
 
 ## Version
 
-0.028.0
+0.028.1
 
 ## Description
 
@@ -602,6 +602,8 @@ perl Makefile.PL
     orient=h           horizontal bars (default: vertical)
     sort=value|label   sort bars by descending value or ascending label
     max=N              collapse bars beyond the top-N into an "Other" bar
+    labels=month       write a category such as 2025-08-01 as "Aug 2025"; the
+                       bars stay in date order (optional)
     back=<url>         URL for the second breadcrumb link (optional; default "/")
     back2=<url>        URL for the outermost breadcrumb link (optional)
     back2_label=<text> Label for the back2 link (optional; default "Back")
@@ -2591,7 +2593,8 @@ Kind        Needs                         Also takes
 text        its text                      size (8-96 points), font, colour,
                                           background, align, bold, italic,
                                           framed
-bar         category                      value, measure, top, horizontal
+bar         category                      value, measure, top, horizontal,
+                                          labels month
 pie         category                      value (rows when not given), measure
 line        x, y                          series, measure
 scatter     x, y                          series, size
@@ -2628,6 +2631,10 @@ a link.  A map's `colour COLUMN` colours its markers by that column's values; ea
 wins), and `colour default #rrggbb` colours the rest.  A map's `bounds` is
 `country`, `state`, `county`, `city`,
 `town` or `neighbourhood`.
+
+A bar's `labels month` writes each `YYYY-MM-DD` category (a month bucket
+made by `span(date, '1mon')`) as `Aug 2025`.  The bars are put in order on
+the dates first, so the months stay in sequence.
 
 Anything else a stored card holds can be set by its stored name, with
 `encode KEY VALUE` or `option KEY VALUE`.

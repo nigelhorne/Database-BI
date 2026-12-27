@@ -3,7 +3,7 @@ package Database::BI::Controller::Canvas;
 use strict;
 use warnings;
 
-our $VERSION = '0.028.0';
+our $VERSION = '0.028.1';
 
 use Mojo::Base 'Database::BI::Controller::Dashboard', -strict, -signatures;
 
@@ -1261,6 +1261,7 @@ sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vi
 
 		$title ||= "$m->{label} by $cat_col";
 		my @bars   = map { [Database::BI::Controller::Dashboard::_decode_cell($_->{$cat_col}), $_->{value}] } @$agg;
+		@bars = @{ Database::BI::Controller::Dashboard::_bar_labels(\@bars, $options->{labels}) };
 		my $orient = Database::BI::Controller::Dashboard::_chart_orientation($options);
 		# The bar page caps its bars as max_bars and stores the cap as
 		# max_items; the seed has to carry it or a seeded canvas draws every
@@ -3213,7 +3214,7 @@ Database::BI::Controller::Canvas - canvases
 
 =head1 VERSION
 
-0.028.0
+0.028.1
 
 =head1 DESCRIPTION
 

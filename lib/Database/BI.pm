@@ -21,8 +21,8 @@ use Database::BI::Model::DataSource;
 use Database::BI::Tutorial;
 
 # version->declare here alone: this is VERSION_FROM, and with it MakeMaker
-# writes 0.028.0 into META; a plain dotted string becomes v0.028.0 there.
-use version; our $VERSION = version->declare('0.028.0');
+# writes 0.028.1 into META; a plain dotted string becomes v0.028.1 there.
+use version; our $VERSION = version->declare('0.028.1');
 
 # The roadmap after 0.021.0, from its gap analysis (2026-11-06).
 #
@@ -122,7 +122,7 @@ Database::BI - Web-based Business Intelligence viewer for data files
 
 =head1 VERSION
 
-0.028.0
+0.028.1
 
 =head1 DESCRIPTION
 
@@ -753,6 +753,8 @@ Renders a D3.js v7 bar chart grouped by a categorical column.  Parameters:
   orient=h           horizontal bars (default: vertical)
   sort=value|label   sort bars by descending value or ascending label
   max=N              collapse bars beyond the top-N into an "Other" bar
+  labels=month       write a category such as 2025-08-01 as "Aug 2025"; the
+                     bars stay in date order (optional)
   back=<url>         URL for the second breadcrumb link (optional; default "/")
   back2=<url>        URL for the outermost breadcrumb link (optional)
   back2_label=<text> Label for the back2 link (optional; default "Back")
@@ -2685,7 +2687,8 @@ under it.
   text        its text                      size (8-96 points), font, colour,
                                             background, align, bold, italic,
                                             framed
-  bar         category                      value, measure, top, horizontal
+  bar         category                      value, measure, top, horizontal,
+                                            labels month
   pie         category                      value (rows when not given), measure
   line        x, y                          series, measure
   scatter     x, y                          series, size
@@ -2721,6 +2724,10 @@ C<colour rule "VALUE" #rrggbb> line gives one value its colour (the first to mat
 wins), and C<colour default #rrggbb> colours the rest.  A map's C<bounds> is
 C<country>, C<state>, C<county>, C<city>,
 C<town> or C<neighbourhood>.
+
+A bar's C<labels month> writes each C<YYYY-MM-DD> category (a month bucket
+made by C<span(date, '1mon')>) as C<Aug 2025>.  The bars are put in order on
+the dates first, so the months stay in sequence.
 
 Anything else a stored card holds can be set by its stored name, with
 C<encode KEY VALUE> or C<option KEY VALUE>.

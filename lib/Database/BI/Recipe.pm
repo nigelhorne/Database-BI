@@ -2,7 +2,7 @@ package Database::BI::Recipe;
 
 use strict;
 use warnings;
-our $VERSION = '0.028.0';
+our $VERSION = '0.028.1';
 
 # A recipe is a short text that says what to build: which data to read, the
 # fields and lookups to keep with it, the canvases to draw and the files to
@@ -137,6 +137,7 @@ Readonly my %MESSAGES => (
 	error_font             => 'font is one of: %s',
 	error_align            => 'align is left, centre or right',
 	error_bounds           => 'bounds is one of: %s',
+	error_labels           => 'labels is month (a bar of YYYY-MM-DD dates is shown as Aug 2025)',
 	error_where            => 'write where COLUMN, a comparison, then the value; the comparisons are: %s',
 	error_where_colon      => 'a column whose name holds a colon cannot be filtered',
 	error_measure          => '"%s" is not a measure; use one of: %s, or p1 to p100',
@@ -175,7 +176,7 @@ Database::BI::Recipe - read and run a recipe that builds canvases and reports
 
 =head1 VERSION
 
-0.028.0
+0.028.1
 
 =head1 SYNOPSIS
 
@@ -1071,6 +1072,13 @@ sub _setting_table {
 		return 1;
 	} },
 	horizontal    => { kinds => _kinds(qw(bar)), read => _flag_setting('orientation', 'horizontal') },
+	labels        => { kinds => _kinds(qw(bar)), read => sub {
+		my ($self, $card, $t, $line, $phrase) = @_;
+		my $v = lc($self->_one($t, $line, $phrase) // return);
+		return $self->_error($line, 'error_labels') unless $v eq 'month';
+		$card->{options}{labels} = $v;
+		return 1;
+	} },
 	'show values' => { kinds => _kinds(qw(heatmap)), read => _flag_setting('show_values', 1) },
 	scheme        => { kinds => _kinds(qw(bar pie line scatter heatmap stacked treemap histogram map)),
 		read => _column_setting('scheme', 'options') },
