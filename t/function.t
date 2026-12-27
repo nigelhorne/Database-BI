@@ -9293,7 +9293,9 @@ sub croak_rethrow {
 		}
 		is length('x' x $CALC{max_pattern}), $CALC{max_pattern}, 'the longest allowed';
 		lives_ok { $compile->('x' x $CALC{max_pattern}) } 'is accepted';
-		memory_cycle_ok $got, 'the summary holds no cycle';
+		# Devel::Cycle cannot walk a compiled pattern (it warns "Unhandled type:
+		# REGEXP"), and a pattern holds no references, so check the rest.
+		memory_cycle_ok { %{$got}, re => undef }, 'the summary holds no cycle';
 	};
 
 	# Purpose: (?{ }) and friends run Perl code inside the engine; a pattern from
