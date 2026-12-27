@@ -1072,6 +1072,7 @@ sub _setting_table {
 		return 1;
 	} },
 	horizontal    => { kinds => _kinds(qw(bar)), read => _flag_setting('orientation', 'horizontal') },
+	'no axis title' => { kinds => _kinds(qw(bar)), read => _flag_setting('no_x_label', 1) },
 	labels        => { kinds => _kinds(qw(bar line)), read => sub {
 		my ($self, $card, $t, $line, $phrase) = @_;
 		my $v = lc($self->_one($t, $line, $phrase) // return);

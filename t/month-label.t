@@ -83,6 +83,12 @@ for my $bad ("labels week", "labels month-name\n        colours red", "labels mo
 my $x = $R->parse(text => "recipe \"T\"\ndata table two\ncanvas \"C\"\n    pie\n        category a\n        colours #ffffff\n");
 ok(scalar($x->errors), 'colours is for a line');
 
+my $n = $R->parse(text => "recipe \"T\"\ndata table two\ncanvas \"C\"\n    bar\n        category a\n        no axis title\n");
+is_deeply([ $n->errors ], [], 'no axis title reads');
+is((grep { $_->{type} eq 'canvas' } $n->items)[0]{cards}[0]{options}{no_x_label}, 1, 'and is kept on the bar card');
+$n = $R->parse(text => "recipe \"T\"\ndata table two\ncanvas \"C\"\n    pie\n        category a\n        no axis title\n");
+ok(scalar($n->errors), 'no axis title is for a bar');
+
 # A canvas line card with a series that starts late: the axis still runs Jan to Dec.
 SKIP: {
 	skip 'HTML::D3 before x_domain and colours (0.35)', 4

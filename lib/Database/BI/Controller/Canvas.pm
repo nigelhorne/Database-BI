@@ -1270,7 +1270,7 @@ sub _render_visual_markup :Protected ($self, $vis, $records, $columns, $src, $vi
 		my $sn = HTML::D3->new(nonce => $self->csp_nonce, title => $title, width => 480, height => 320, responsive => 1)
 			->render_bar_chart_snippet(\@bars, {
 				orientation => $orient,
-				x_label     => $cat_col,
+				x_label     => ($options->{no_x_label} ? '' : $cat_col),
 				id          => $svg_id,
 				($max_bars > 0 ? (max_bars => $max_bars) : ()),
 			});

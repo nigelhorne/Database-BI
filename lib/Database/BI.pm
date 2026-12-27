@@ -2699,7 +2699,7 @@ under it.
                                             background, align, bold, italic,
                                             framed
   bar         category                      value, measure, top, horizontal,
-                                            labels
+                                            labels, no axis title
   pie         category                      value (rows when not given), measure
   line        x, y                          series, measure, labels, colours
   scatter     x, y                          series, size
@@ -2735,6 +2735,9 @@ C<colour rule "VALUE" #rrggbb> line gives one value its colour (the first to mat
 wins), and C<colour default #rrggbb> colours the rest.  A map's C<bounds> is
 C<country>, C<state>, C<county>, C<city>,
 C<town> or C<neighbourhood>.
+
+C<no axis title> leaves the name of the category column off a bar's
+x axis, for a chart whose categories say what they are.
 
 C<labels month> writes each C<YYYY-MM-DD> category of a bar (a month bucket
 made by C<span(date, '1mon')>) or each x value of a line that has a C<series>

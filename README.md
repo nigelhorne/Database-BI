@@ -2595,7 +2595,7 @@ text        its text                      size (8-96 points), font, colour,
                                           background, align, bold, italic,
                                           framed
 bar         category                      value, measure, top, horizontal,
-                                          labels
+                                          labels, no axis title
 pie         category                      value (rows when not given), measure
 line        x, y                          series, measure, labels, colours
 scatter     x, y                          series, size
@@ -2632,6 +2632,9 @@ a link.  A map's `colour COLUMN` colours its markers by that column's values; ea
 wins), and `colour default #rrggbb` colours the rest.  A map's `bounds` is
 `country`, `state`, `county`, `city`,
 `town` or `neighbourhood`.
+
+`no axis title` leaves the name of the category column off a bar's
+x axis, for a chart whose categories say what they are.
 
 `labels month` writes each `YYYY-MM-DD` category of a bar (a month bucket
 made by `span(date, '1mon')`) or each x value of a line that has a `series`
