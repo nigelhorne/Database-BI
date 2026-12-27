@@ -3904,8 +3904,10 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		$tm->post_ok("/export?l=$SPEC&dir=" . $e->($outdir) . '&filename=x.csv')->status_is(500);
 		message_ok(Dashboard => 'error_write_failed', $tm->tx->res->json->{error}, [undef]);
 		restore_all();
-		SKIP: {
-			skip 'no symlinks here', 2 unless eval { symlink("$outdir/elsewhere.csv", "$outdir/link.csv") };
+		# A folder in the file's place is refused too, and every platform can make one
+		# (a symlink needs privileges Windows testers lack).
+		{
+			mkdir("$outdir/link.csv") or die "mkdir: $!";
 			$tm->post_ok("/export?l=$SPEC&dir=" . $e->($outdir) . '&filename=link.csv')->status_is(403);
 			# Named as the app joins it (Mojo::File, so with \ on Windows).
 			message_ok(Dashboard => 'error_export_not_file', $tm->tx->res->json->{error},

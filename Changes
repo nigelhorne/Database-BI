@@ -17,6 +17,15 @@ Revision history for Database-BI
 	- The Recipes page has a Save button, shown once the recipe in the box
 	  has been changed, which saves it to a file (a loaded file keeps its name).
 
+	[ Bug fixes ]
+	- A JSON file that starts with a byte-order mark opens on every Mojolicious
+	  release, not only those that skip the mark themselves.
+
+	[ Other ]
+	- Tests no longer need a symlink (a Windows tester without the privilege
+	  failed t/transition.t and t/unit.t).
+	  Fixes https://www.cpantesters.org/cpan/report/98b9fdea-fd65-11f1-b84d-f4c6040086a3
+
 0.028.0 Mon Dec 21 11:54:51 AM EST 2026
 	[ Enhancements ]
 	- Any card on a canvas can be removed, with the Remove button in its header,

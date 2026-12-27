@@ -1557,6 +1557,9 @@ sub _json_read {
 		close $fh;
 		$t // '';
 	};
+	# A byte-order mark is not JSON: some Mojolicious releases refuse it, and
+	# the key-order scan anchors on the first bracket.
+	$text =~ s/\A\xEF\xBB\xBF//;
 	return ('', undef) if $text !~ /\S/;
 
 	require Mojo::JSON;
