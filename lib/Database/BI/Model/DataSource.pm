@@ -264,6 +264,7 @@ header.
 
 # The most a gzipped file may hold once unzipped, so a small file cannot fill the disc.
 our $GZ_MAX_MIB = 1024;	# not Readonly: t/gzip.t lowers it with local
+Readonly my $GZ_NO_REASON => "the file is empty or is not gzip";	# the library gives none for an empty file
 
 Readonly our %MESSAGES => (
 	error_directory_required	=> 'DataSource: argument "directory" is required',
@@ -2177,8 +2178,8 @@ sub _unpack_gz {
 	require IO::Uncompress::Gunzip;
 	my $tmp  = File::Temp->newdir(CLEANUP => 1);
 	my $out  = File::Spec->catfile("$tmp", "$stem." . ($ext // 'tmp'));
-	my $in   = IO::Uncompress::Gunzip->new($gz, MultiStream => 1, Transparent => 0)
-		or croak $self->_msg('error_gz_unreadable', $gz, $IO::Uncompress::Gunzip::GunzipError);
+	my $in   = IO::Uncompress::Gunzip->new($gz, MultiStream => 1, Transparent => 0, Strict => 1)
+		or croak $self->_msg('error_gz_unreadable', $gz, $IO::Uncompress::Gunzip::GunzipError || $GZ_NO_REASON);
 	my $max  = $GZ_MAX_MIB * 1024 * 1024;
 	my ($total, $buf) = (0, '');
 	open my $ofh, '>:raw', $out;

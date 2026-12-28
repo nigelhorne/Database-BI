@@ -18,6 +18,10 @@ Revision history for Database-BI
 	  has been changed, which saves it to a file (a loaded file keeps its name).
 
 	[ Bug fixes ]
+	- A gzipped file whose checksum does not match is refused, not read as if
+	  it were whole; an empty .gz file now says why it cannot be read.
+	- A Between filter with a very long value (a hundred thousand colons)
+	  no longer takes seconds to read.
 	- An AmberDB table is recognised by any of its records, not the first one
 	  the Berkeley DB library returns, so one with a single field is not shown
 	  as entry, value on some systems.
