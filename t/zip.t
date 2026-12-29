@@ -136,8 +136,11 @@ subtest 'zip#NAME reads the member called NAME' => sub {
 	my $zip  = File::Spec->catfile($dir, 'three.zip');
 	my $rows = $t->ua->get('/export?format=json&l=' . url_escape("path:$zip#Totals.csv"))->result->json;
 	is_deeply([ map { $_->{Views} } @{$rows} ], [7], 'a page opens one member');
+	# A recipe string takes backslash escapes (\t is a tab), so a Windows path
+	# written with backslashes would not name this file: use forward slashes.
+	(my $zip_in_recipe = $zip) =~ s{\\}{/}g;
 	my $run = $t->ua->post('/api/recipes/run' => json => {
-		recipe => qq(recipe "Members"\ndata file "$zip" table "Chart data.csv"\nfield twice = Views * 2\n),
+		recipe => qq(recipe "Members"\ndata file "$zip_in_recipe" table "Chart data.csv"\nfield twice = Views * 2\n),
 	})->result->json;
 	ok($run->{ok}, 'a recipe names a member') or diag explain $run;
 };

@@ -3240,18 +3240,27 @@ subtest 'GET /map -- many rows at one place: capped, escaped, linked' => sub {
 			"\n:/x", ':/x', '-h:/x', '.h:/x', "h\n:/x", 'a b:/x', 'h:/x' . "\n") {
 			is scalar(() = $split->($bad)), 0, 'no split of ' . (ref $bad || (defined $bad ? $bad =~ s/[^\x20-\x7e]/?/gr : 'undef'));
 		}
-		is_deeply [ $split->('a:/x') ], [ 'a', '/x' ], 'host:/path';
-		is_deeply [ $split->('user@h.example:/x y/z') ], [ 'user@h.example', '/x y/z' ], 'user@host, a space in the path';
-		my @long = $fast->('a very long host', sub { $split->(('a' x $FLOOD) . ':/x') });
-		is scalar(@long), 2, 'a long host is split, in time';
+		# On Windows host:path is never split (a drive letter is not a host), so the
+		# positive cases run elsewhere only.
+		my $windows = $^O eq 'MSWin32' || $^O eq 'cygwin';
+		SKIP: {
+			skip 'host:path is not read on Windows', 3 if $windows;
+			is_deeply [ $split->('a:/x') ], [ 'a', '/x' ], 'host:/path';
+			is_deeply [ $split->('user@h.example:/x y/z') ], [ 'user@h.example', '/x y/z' ], 'user@host, a space in the path';
+			my @long = $fast->('a very long host', sub { $split->(('a' x $FLOOD) . ':/x') });
+			is scalar(@long), 2, 'a long host is split, in time';
+		}
 		$fast->('a very long non-host', sub { $split->(('a' x $FLOOD) . '::/x') });
 		$fast->('a very long path', sub { $split->('h:/' . ('a' x $FLOOD)) });
 		is $host->(undef), undef, 'host_path of undef is undef';
 		is $host->('/no/colon'), '/no/colon', 'a plain path is as it was';
-		is $host->('h.example:/x'), '/../h.example/x', 'another computer is the /../host/ form';
-		is $host->('localhost:/x'), '/x', 'this computer is the plain path, so every local check applies';
-		is $host->('LOCALHOST:/x'), '/x', 'in any case';
-		is $host->('someone@127.0.0.1:/x'), '/x', 'with a user and a loopback address';
+		SKIP: {
+			skip 'host:path is not read on Windows', 4 if $windows;
+			is $host->('h.example:/x'), '/../h.example/x', 'another computer is the /../host/ form';
+			is $host->('localhost:/x'), '/x', 'this computer is the plain path, so every local check applies';
+			is $host->('LOCALHOST:/x'), '/x', 'in any case';
+			is $host->('someone@127.0.0.1:/x'), '/x', 'with a user and a loopback address';
+		}
 		my $real = tempdir(CLEANUP => 1);
 		is $host->($real), $real, 'a folder that exists is never split';
 	};

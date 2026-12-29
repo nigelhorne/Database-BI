@@ -3,7 +3,7 @@ package Database::BI::Controller::Dashboard;
 use strict;
 use warnings;
 
-our $VERSION = '0.028.1';
+use version; our $VERSION = version->declare('0.028.1');
 
 use Mojo::Base 'Mojolicious::Controller', -strict, -signatures;
 
@@ -429,8 +429,6 @@ Readonly my %TIME_RANGE => map { $_->{name} => $_ } @TIME_RANGES;
 
 # How many column names a refusal lists before it says how many more there are.
 Readonly my $FILTER_COLUMNS_LISTED => 20;
-
-
 
 # The AI routes spend the configured ai_api_key on every call.  A question is
 # at most this long, and each server process makes at most ai_calls_per_hour
@@ -7750,7 +7748,7 @@ sub _catalog_entry :Protected ($self, $mf, $analyses) {
 
 # GET /catalog
 sub catalog_view ($self) {
-	return if $self->buffer_is_cached;
+	return if $self->buffer_is_cached();
 	my $dir       = _data_dir_for($self->app);
 	my $analyses  = $self->_read_analyses;
 
