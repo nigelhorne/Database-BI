@@ -3026,6 +3026,7 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		my $readme   = 'nothing to read';
 		IO::Compress::Zip::zip(\$readme => $emptyzip, Name => 'readme.txt') or die 'zip failed';
 		message_ok(DataSource => 'error_zip_no_member', $err->(directory => $dir_of->($emptyzip), table => 'bare'), [$emptyzip]);
+		message_ok(DataSource => 'error_zip_member_missing', $err->(directory => $dir_of->($emptyzip), table => 'bare', internal_table => 'Wanted.csv'), [$emptyzip, 'Wanted.csv']);
 
 		# The backend is what fails here, and only a mock can make it fail on demand.
 		mock('Database::Abstraction::new' => sub { require Carp; Carp::croak('backend down') });

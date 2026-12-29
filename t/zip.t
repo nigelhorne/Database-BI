@@ -113,4 +113,33 @@ subtest 'a zipped table merges with a plain one (Database::Join 0.012.1)' => sub
 	is($rows->[1]{'Video Views'}, 43, 'the zipped table\'s values are there');
 };
 
+subtest 'zip#NAME reads the member called NAME' => sub {
+	my $dir = tempdir(CLEANUP => 1);
+	zip_file($dir, 'three.zip',
+		'Table data.csv' => "Title,Views\nA,1\nB,2\nC,3\n",
+		'Totals.csv'     => "Date,Views\n2026-12-01,7\n",
+		'Chart data.csv' => "Date,Title,Views\n2026-12-01,A,1\n2026-12-02,A,2\n");
+	my %rows = ('Table data.csv' => 3, 'table data' => 3, 'Totals.csv' => 1, 'Chart data' => 2);
+	for my $member (sort keys %rows) {
+		my $src = $DS->new(directory => $dir, table => 'three', internal_table => $member);
+		is(scalar @{ $src->fetch_all }, $rows{$member}, "member $member");
+	}
+	my $first = $DS->new(directory => $dir, table => 'three');
+	is_deeply($first->columns, [ 'Date', 'Title', 'Views' ], 'no name: the first member, as before');
+	throws_ok { $DS->new(directory => $dir, table => 'three', internal_table => 'Nope.csv') }
+		qr/holds no file named "Nope.csv"/, 'a name the archive lacks';
+
+	# Through the app: path:FILE.zip#NAME, and a recipe's  file "FILE.zip" table "NAME".
+	my $t = Test::Mojo->new('Database::BI');
+	$t->app->config->{model_dir} = tempdir(CLEANUP => 1);
+	$t->app->config->{data_dir}  = tempdir(CLEANUP => 1);
+	my $zip  = File::Spec->catfile($dir, 'three.zip');
+	my $rows = $t->ua->get('/export?format=json&l=' . url_escape("path:$zip#Totals.csv"))->result->json;
+	is_deeply([ map { $_->{Views} } @{$rows} ], [7], 'a page opens one member');
+	my $run = $t->ua->post('/api/recipes/run' => json => {
+		recipe => qq(recipe "Members"\ndata file "$zip" table "Chart data.csv"\nfield twice = Views * 2\n),
+	})->result->json;
+	ok($run->{ok}, 'a recipe names a member') or diag explain $run;
+};
+
 done_testing();

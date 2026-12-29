@@ -1145,6 +1145,44 @@ my @CHAPTERS = (
 		routes => [],
 	},
 
+	{
+		id    => 'youtube',
+		part  => 'Cookbook',
+		title => 'See how your YouTube videos are doing',
+		lead  => 'YouTube Studio gives you a zip of three files. A recipe turns them into three canvases.',
+		steps => [
+			'Open YouTube Studio and go to Insights. Choose the period to look at.',
+			'Click Advanced mode.',
+			'Click the download icon in the top right-hand corner, and choose the CSV format.',
+			'Your browser saves a zip with a name such as Content 2026-11-30_2026-12-28 Your Name.zip.',
+			'The zip holds three files. Totals.csv has the channel\'s views for each day. Chart data.csv has the same for each of the top videos.',
+			'Table data.csv has one row for each video: views, watch time, subscribers, thumbnail impressions and click-through rate. Its first row is the channel\'s total.',
+			'Leave the zip as it is. Each data line of the recipe names the zip and then the file in it, so there is nothing to unpack.',
+			'Find the set zip line near the top of the recipe. Change the name in it to the file you downloaded.',
+			'Click Recipes at the top of any page. Click Load a file and choose youtube-content.recipe from the recipes folder of the distribution.',
+			'Click Check. The Result lists what Run would do, and changes nothing.',
+			'Click Run. The Result links to three canvases, one for each file.',
+			'The first canvas shows views for each day, and the average for each day of the week.',
+			'The second shows the top ten videos by views, by watch time and by click-through rate, and a table of every video.',
+			'The third shows each day as a stacked bar, split by video.',
+			'A video\'s name has the year it was published after it. Two videos called Silent Night then show as Silent Night 2025 and Silent Night 2026.',
+			'Next month, download a new file, change the name on the set zip line, and click Run.',
+			'Whoever runs the program can run the recipe from a terminal with bi-recipe youtube-content.recipe.',
+		],
+		tip   => 'Naming a file inside a zip, and the weekday bars, need Database::BI version 0.028.1 or later. In a formula a column named Video title is written Video_title. In a card it is quoted. A column with brackets in its name, such as Watch time (hours), cannot be used in a formula.',
+		walkthrough => {
+			title => 'Walk through: which video is carrying the channel',
+			intro => 'This example starts on the YouTube: each video canvas, after you have run the recipe.',
+			steps => [
+				{ do => 'Look at the bar card named Views by video.', see => 'The tallest bar is the video most people watched in the period.' },
+				{ do => 'Look at the bar card named Thumbnail click-through rate.', see => 'A tall bar is a video whose picture made people click. It only counts videos with over 100 impressions.' },
+				{ do => 'Open the canvas YouTube: top videos each day.', see => 'Each colour is one video, so you can see which one drove a busy day.' },
+			],
+			result => 'You saw which videos bring the views, and which thumbnails work, from one download.',
+		},
+		routes => [],
+	},
+
 	# ---------------------------------------------------------------
 	# For maintainers
 	# ---------------------------------------------------------------

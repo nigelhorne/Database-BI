@@ -286,6 +286,7 @@ Readonly our %MESSAGES => (
 	error_gz_unreadable		=> 'DataSource: "%s" is not a readable gzip file: %s',
 	error_zip_unreadable		=> 'DataSource: "%s" is not a readable zip file: %s',
 	error_zip_no_member		=> 'DataSource: "%s" holds no file this program can read',
+	error_zip_member_missing	=> 'DataSource: "%s" holds no file named "%s"',
 	error_gz_too_big		=> 'DataSource: "%s" is more than %d MiB once unzipped',
 	error_redis_invalid		=> 'DataSource: Redis URL "%s" must begin with redis://',
 	error_mariadb_unknown_server	=> 'DataSource: no MariaDB server is called "%s"; add it to mariadb_servers in the configuration',
@@ -556,6 +557,7 @@ Returns C<$self> (a blessed hashref). Croaks on invalid arguments.
   error_gz_unreadable         -- a .gz file could not be unzipped (not gzip, or cut short)
   error_zip_unreadable        -- a .zip file could not be read (not a zip, or cut short)
   error_zip_no_member         -- a .zip file holds no file of a known kind
+  error_zip_member_missing    -- a .zip file holds no file of the name asked for (zip#NAME)
   error_gz_too_big            -- a .gz file is more than $GZ_MAX_MIB MiB once unzipped
   error_fetch_failed          -- fetch_all raised an exception (wraps the underlying DBI/D::A error)
   error_url_invalid           -- URL passed to the url=> constructor path does not begin
@@ -2138,7 +2140,7 @@ sub _cache_key :Protected {
 		return defined $mtime
 			? 'bi:file:' . $self->{_file_path} . ':' . $mtime
 				# Another table or sheet of one file is other rows.
-				. (defined $self->{_internal_table} ? ':' . $self->{_internal_table} : '')
+				. (defined($self->{_internal_table} // $self->{_zip_member}) ? ':' . ($self->{_internal_table} // $self->{_zip_member}) : '')
 			: undef;
 	}
 
@@ -2245,13 +2247,19 @@ sub _unpack_zip {
 	my $in = IO::Uncompress::Unzip->new($zip, Transparent => 0)
 		or croak $self->_msg('error_zip_unreadable', $zip, $IO::Uncompress::Unzip::UnzipError || $GZ_NO_REASON);
 	my $stem = $raw_table =~ s/\.(?:$known)\z//ir;
+	# zip#NAME asks for the member called NAME (with or without its extension)
+	# instead of the first one; the name is not a table of what it holds.
+	my $want = delete $self->{_internal_table};
+	$self->{_zip_member} = $want;
 	my $tmp  = File::Temp->newdir(CLEANUP => 1);
 	my $max  = $GZ_MAX_MIB * 1024 * 1024;
 	my $out;
 	my $status = 1;
 	while ($status > 0) {
 		my $name = $in->getHeaderInfo->{Name} // '';
-		if ($name =~ /\.($known)\z/i && $name !~ m{/\z}) {
+		(my $base = $name) =~ s{.*/}{};
+		my $named = !defined $want || lc $base eq lc $want || $base =~ /\A\Q$want\E\.(?:$known)\z/i;
+		if ($named && $name =~ /\.($known)\z/i && $name !~ m{/\z}) {
 			$out = File::Spec->catfile("$tmp", "$stem." . lc $1);
 			my $total = 0;
 			my $buf;
@@ -2274,6 +2282,7 @@ sub _unpack_zip {
 	close $in;
 	# Status 0 is the end of the archive, which is no error: only a failure is
 	croak $self->_msg('error_zip_unreadable', $zip, $err) if !defined $out && $status < 0;
+	croak $self->_msg('error_zip_member_missing', $zip, $want) if !defined $out && defined $want;
 	croak $self->_msg('error_zip_no_member', $zip) unless defined $out;
 
 	$self->{_zip_tmpdir} = $tmp;	# prevents cleanup until $self is destroyed
@@ -3666,7 +3675,7 @@ sub _count_key {
 	return undef unless defined $file;
 	my @st = stat $file;
 	return undef unless @st;
-	return join "\0", $file, $self->{_table} // '', $self->{_internal_table} // '', $st[9], $st[7];
+	return join "\0", $file, $self->{_table} // '', $self->{_internal_table} // $self->{_zip_member} // '', $st[9], $st[7];
 }
 
 1;
