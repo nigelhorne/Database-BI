@@ -649,8 +649,9 @@ bi-recipe --set YEAR=2027 tiktok-overview.recipe</code></pre>
 <h2 id="youtube">How your YouTube videos are doing</h2>
 <p>
 	YouTube Studio lets you download the numbers behind its Insights. The
-	download is a zip of three CSV files, and this example turns them into three
-	canvases: the channel day by day, each video, and which video drove each day.
+	download is a zip of three CSV files, and this example turns them into four
+	canvases: the channel day by day, each video, which video drove each day, and
+	all three together.
 	Reading a file inside a zip, and the weekday bars' <code>order</code> setting, need Database::BI 0.028.1 or later.
 </p>
 
@@ -688,7 +689,7 @@ bi-recipe --set YEAR=2027 tiktok-overview.recipe</code></pre>
 	<code>youtube-content.recipe</code>, or save this text under that name.
 	Change the name on the <code>set zip</code> line to the file you downloaded.
 </p>
-<pre><code># YouTube Studio content report: three canvases of how a month of videos did.
+<pre><code># YouTube Studio content report: four canvases of how a month of videos did.
 #
 # Get the file: YouTube Studio &gt; Insights &gt; Advanced mode, then the download
 # icon in the top right-hand corner, and choose the CSV format.  You get a zip such as
@@ -806,6 +807,72 @@ canvas &quot;YouTube: top videos each day&quot;
         value sum of Views
         width full
         height 4
+
+# --- 4. All three files together ---------------------------------------------
+
+# One canvas whose rows are a top video on a day (Chart data.csv), with the
+# video&#x27;s own figures for the period (Table data.csv, matched on Content) and the
+# channel&#x27;s views that day (Totals.csv, matched on Date) added to each row.  The
+# columns the files share are named after their file when they meet, so Views is
+# the video&#x27;s views that day, &quot;Table data.csv.Views&quot; the video&#x27;s views over the
+# period and &quot;Totals.csv.Views&quot; the channel&#x27;s views that day.
+#
+# A video&#x27;s period figures and the channel&#x27;s day figure are repeated on each row
+# they belong to, so these cards take their average (every row of a video or of a
+# day has the same value), never their sum.  Only the videos in Chart data.csv are
+# here, the top few, not every video in Table data.csv.
+data file &quot;$zip&quot; table &quot;Chart data.csv&quot;
+join file &quot;$zip&quot; table &quot;Table data.csv&quot; on Content
+join file &quot;$zip&quot; table &quot;Totals.csv&quot; on Date
+
+field weekday_name = substr(&#x27;MonTueWedThuFriSatSun&#x27;, (weekday(Date) - 1) * 3, 3)
+
+canvas &quot;YouTube: Combined Data&quot;
+    text &quot;YouTube: Combined Data&quot;
+        size 30
+        bold
+        align centre
+        colour #111111
+    line &quot;Channel views each day&quot;
+        x Date
+        y avg of &quot;Totals.csv.Views&quot;
+        width full
+        height 3
+    stacked &quot;Views each day, by video&quot;
+        category Date
+        series video
+        value sum of Views
+        width full
+        height 3
+    bar &quot;Views by video, over the period&quot;
+        category video
+        value avg of &quot;Table data.csv.Views&quot;
+        no axis title
+        width half
+        height 3
+    bar &quot;Watch time (hours) by video&quot;
+        category video
+        value avg of &quot;Watch time (hours)&quot;
+        no axis title
+        width half
+        height 3
+    bar &quot;Thumbnail click-through rate (%)&quot;
+        category video
+        value avg of &quot;Thumbnail click-through rate (%)&quot;
+        no axis title
+        width half
+        height 3
+    bar &quot;Average channel views by day of the week&quot;
+        category weekday_name
+        order Mon, Tue, Wed, Thu, Fri, Sat, Sun
+        value avg of &quot;Totals.csv.Views&quot;
+        no axis title
+        width half
+        height 3
+    table &quot;Day by day&quot;
+        columns Date, video, Views, &quot;Totals.csv.Views&quot;
+        width full
+        height 4
 </code></pre>
 <p>
 	The <code>Total</code> row of <code>Table data.csv</code> is the channel, not a
@@ -818,10 +885,24 @@ canvas &quot;YouTube: top videos each day&quot;
 	name, such as <code>Watch time (hours)</code>, cannot be used in a formula.
 </p>
 
+<p>
+	The fourth canvas, <em>YouTube: Combined Data</em>, puts the three files in
+	one. A canvas reads one table, so the recipe joins them: each row of
+	<code>Chart data.csv</code> (a top video on a day) gets that video&rsquo;s
+	figures from <code>Table data.csv</code>, matched on <code>Content</code>, and the
+	channel&rsquo;s views that day from <code>Totals.csv</code>, matched on
+	<code>Date</code>. A column that two files share is named after the file it
+	came from, so <code>Views</code> is the video&rsquo;s views that day,
+	<code>Table data.csv.Views</code> its views over the period and
+	<code>Totals.csv.Views</code> the channel&rsquo;s that day. A figure that is
+	repeated on every row it belongs to is averaged, never added up. Only the videos
+	in <code>Chart data.csv</code> are in this canvas.
+</p>
+
 <h3 id="youtube-run">3. Run it</h3>
 <p>On the <strong>Recipes</strong> page, click <strong>Load a file</strong> and
 choose the recipe, click <strong>Check</strong> to see what it would do, then
-<strong>Run</strong>. The result links to the three canvases. Or from a
+<strong>Run</strong>. The result links to the four canvases. Or from a
 terminal:</p>
 <pre><code>bi-recipe --dry-run youtube-content.recipe
 bi-recipe youtube-content.recipe</code></pre>

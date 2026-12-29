@@ -1,4 +1,4 @@
-# YouTube Studio content report: three canvases of how a month of videos did.
+# YouTube Studio content report: four canvases of how a month of videos did.
 #
 # Get the file: YouTube Studio > Insights > Advanced mode, then the download
 # icon in the top right-hand corner, and choose the CSV format.  You get a zip such as
@@ -114,5 +114,71 @@ canvas "YouTube: top videos each day"
         category Date
         series video
         value sum of Views
+        width full
+        height 4
+
+# --- 4. All three files together ---------------------------------------------
+
+# One canvas whose rows are a top video on a day (Chart data.csv), with the
+# video's own figures for the period (Table data.csv, matched on Content) and the
+# channel's views that day (Totals.csv, matched on Date) added to each row.  The
+# columns the files share are named after their file when they meet, so Views is
+# the video's views that day, "Table data.csv.Views" the video's views over the
+# period and "Totals.csv.Views" the channel's views that day.
+#
+# A video's period figures and the channel's day figure are repeated on each row
+# they belong to, so these cards take their average (every row of a video or of a
+# day has the same value), never their sum.  Only the videos in Chart data.csv are
+# here, the top few, not every video in Table data.csv.
+data file "$zip" table "Chart data.csv"
+join file "$zip" table "Table data.csv" on Content
+join file "$zip" table "Totals.csv" on Date
+
+field weekday_name = substr('MonTueWedThuFriSatSun', (weekday(Date) - 1) * 3, 3)
+
+canvas "YouTube: Combined Data"
+    text "YouTube: Combined Data"
+        size 30
+        bold
+        align centre
+        colour #111111
+    line "Channel views each day"
+        x Date
+        y avg of "Totals.csv.Views"
+        width full
+        height 3
+    stacked "Views each day, by video"
+        category Date
+        series video
+        value sum of Views
+        width full
+        height 3
+    bar "Views by video, over the period"
+        category video
+        value avg of "Table data.csv.Views"
+        no axis title
+        width half
+        height 3
+    bar "Watch time (hours) by video"
+        category video
+        value avg of "Watch time (hours)"
+        no axis title
+        width half
+        height 3
+    bar "Thumbnail click-through rate (%)"
+        category video
+        value avg of "Thumbnail click-through rate (%)"
+        no axis title
+        width half
+        height 3
+    bar "Average channel views by day of the week"
+        category weekday_name
+        order Mon, Tue, Wed, Thu, Fri, Sat, Sun
+        value avg of "Totals.csv.Views"
+        no axis title
+        width half
+        height 3
+    table "Day by day"
+        columns Date, video, Views, "Totals.csv.Views"
         width full
         height 4

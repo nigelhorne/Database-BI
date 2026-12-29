@@ -142,4 +142,28 @@ subtest 'zip#NAME reads the member called NAME' => sub {
 	ok($run->{ok}, 'a recipe names a member') or diag explain $run;
 };
 
+subtest 'a canvas join names a column both sides have, as /join does' => sub {
+	# The combined YouTube canvas joins three files that all have Views.  The
+	# right-hand one was dropped on a canvas, so the figures were not there.
+	my $dir = tempdir(CLEANUP => 1);
+	for my $pair ([ a => "id,v\n1,10\n2,20\n" ], [ b => "id,v\n1,100\n2,200\n" ]) {
+		open my $fh, '>', File::Spec->catfile($dir, "$pair->[0].csv") or die $!;
+		print {$fh} $pair->[1];
+		close $fh;
+	}
+	my $t = Test::Mojo->new('Database::BI');
+	$t->app->config->{model_dir} = tempdir(CLEANUP => 1);
+	$t->app->config->{data_dir}  = tempdir(CLEANUP => 1);
+	my $made = $t->ua->post('/api/analyses' => json => {
+		name     => 'Joined',
+		datasets => [ { alias => 'left', spec => "path:$dir/a.csv" }, { alias => 'j1', spec => "path:$dir/b.csv" } ],
+		joins    => [ { right => 'j1', left_key => 'id', right_key => 'id' } ],
+		visuals  => [ { kind => 'table', encode => { columns => [ 'id', 'v', 'b.csv.v' ] } } ],
+	})->result;
+	is($made->code, 201, 'the canvas is saved');
+	my $page = $t->ua->get('/a/' . $made->json->{id})->result->body;
+	like($page, qr/<td[^>]*>100</, "the right side's v is there as b.csv.v");
+	unlike($page, qr/visual-error"[^>]*>[^<]*Column not found/, 'no card says a column is missing');
+};
+
 done_testing();

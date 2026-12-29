@@ -1056,7 +1056,7 @@ sub _build_canvas_pipeline :Protected ($self, $analysis) {
 		my $right_key = $j->{right_key} // $left_key;
 		next unless length $left_key;
 
-		my ($right_src) = $self->_open_spec($right_spec);
+		my ($right_src, $right_label) = $self->_open_spec($right_spec);
 		next unless $right_src;
 
 		require Database::Join;
@@ -1066,6 +1066,8 @@ sub _build_canvas_pipeline :Protected ($self, $analysis) {
 			backend        => 'auto',
 			max_array_rows => $max_rows,
 			($left_key ne $right_key ? (join_map => {1 => $right_key}) : ()),
+			# A column both sides have is named after the right side's label, as /join does
+			(defined $right_label && length $right_label ? (collision_prefix => {1 => $right_label}) : ()),
 		);
 	}
 
