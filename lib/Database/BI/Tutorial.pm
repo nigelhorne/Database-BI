@@ -1119,7 +1119,7 @@ my @CHAPTERS = (
 			'Leave the file zipped. The zip holds one spreadsheet, Overview.xlsx, and the program reads it from inside the zip.',
 			'The sheet has one row for each day. Its columns are Date, Video Views, Profile Views, Likes, Comments and Shares.',
 			'The Date column has no year, such as December 20. The recipe supplies the year with a set YEAR line.',
-			'Click Recipes at the top of any page. Click Load a file and choose tiktok-overview.recipe, or copy the recipe from the Cookbook into the box.',
+			'Click Recipes at the top of any page. Click Load a file and choose tiktok-overview.recipe from the recipes folder of the distribution. Or copy the recipe from the Cookbook into the box.',
 			'Find the data line. Change the name in it to the file you downloaded. A line that starts with ~/ is in your home folder.',
 			'Change the number on the set YEAR line if the days were not in 2026.',
 			'Click Check. The Result lists what Run would do, and changes nothing.',
