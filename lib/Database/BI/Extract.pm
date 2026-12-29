@@ -3,7 +3,7 @@ package Database::BI::Extract;
 use strict;
 use warnings;
 
-our $VERSION = '0.028.1';
+our $VERSION = '0.028.2';
 
 use Carp		qw(croak carp);
 use Digest::MD5		qw(md5_hex);

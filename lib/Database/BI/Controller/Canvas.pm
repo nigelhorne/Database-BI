@@ -3,7 +3,7 @@ package Database::BI::Controller::Canvas;
 use strict;
 use warnings;
 
-our $VERSION = '0.028.1';
+our $VERSION = '0.028.2';
 
 use Mojo::Base 'Database::BI::Controller::Dashboard', -strict, -signatures;
 
@@ -3241,7 +3241,7 @@ Database::BI::Controller::Canvas - canvases
 
 =head1 VERSION
 
-0.028.1
+0.028.2
 
 =head1 DESCRIPTION
 

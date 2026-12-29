@@ -3,7 +3,7 @@ package Database::BI::Tutorial;
 use strict;
 use warnings;
 
-our $VERSION = '0.028.1';
+our $VERSION = '0.028.2';
 
 # ---------------------------------------------------------------------------
 # The tutorial that the application shows at GET /tutorial.

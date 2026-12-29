@@ -2,7 +2,7 @@ package Database::BI::Recipe;
 
 use strict;
 use warnings;
-our $VERSION = '0.028.1';
+our $VERSION = '0.028.2';
 
 # A recipe is a short text that says what to build: which data to read, the
 # fields and lookups to keep with it, the canvases to draw and the files to
@@ -176,7 +176,7 @@ Database::BI::Recipe - read and run a recipe that builds canvases and reports
 
 =head1 VERSION
 
-0.028.1
+0.028.2
 
 =head1 SYNOPSIS
 

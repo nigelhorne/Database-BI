@@ -3,7 +3,7 @@ package Database::BI::Util;
 use strict;
 use warnings;
 
-our $VERSION = '0.028.1';
+our $VERSION = '0.028.2';
 
 use Exporter qw(import);
 use Readonly;

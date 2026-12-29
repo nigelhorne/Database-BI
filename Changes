@@ -1,5 +1,13 @@
 Revision history for Database-BI
 
+0.028.2
+	[ Bug fixes ]
+	- A delimited file with commented-out lines (an id starting with #), such as
+	  a DBMan links file, no longer shows those lines as rows, and charts of it
+	  no longer fail with "uninitialized value".  The row id is now the column
+	  with the fewest empty cells, and such a file is grouped in Perl, not by
+	  SQL over the raw file, which counted the commented-out lines.
+
 0.028.1	Tue Dec 29 09:05:38 AM EST 2026
 	[ Enhancements ]
 	- A bar chart of months can say "Aug 2025" instead of "2025-08-01": add

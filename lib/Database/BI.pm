@@ -22,7 +22,7 @@ use Database::BI::Tutorial;
 
 # version->declare here alone: this is VERSION_FROM, and with it MakeMaker
 # writes 0.028.1 into META; a plain dotted string becomes v0.028.1 there.
-use version; our $VERSION = version->declare('0.028.1');
+use version; our $VERSION = version->declare('0.028.2');
 
 # The roadmap after 0.021.0, from its gap analysis (2026-11-06).
 #
@@ -132,7 +132,7 @@ Database::BI - Web-based Business Intelligence viewer for data files
 
 =head1 VERSION
 
-0.028.1
+0.028.2
 
 =head1 DESCRIPTION
 

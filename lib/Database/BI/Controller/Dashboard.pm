@@ -3,7 +3,7 @@ package Database::BI::Controller::Dashboard;
 use strict;
 use warnings;
 
-use version; our $VERSION = version->declare('0.028.1');
+use version; our $VERSION = version->declare('0.028.2');
 
 use Mojo::Base 'Mojolicious::Controller', -strict, -signatures;
 

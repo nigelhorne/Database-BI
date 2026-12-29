@@ -6,7 +6,7 @@ use warnings;
 # get this feature from Mojo::Base -strict.
 use feature 'unicode_strings';
 
-our $VERSION = '0.028.1';
+our $VERSION = '0.028.2';
 
 use Mojo::JSON qw(from_json);
 use Readonly;
