@@ -2159,7 +2159,8 @@ subtest '_best_id_column -- a line that will not parse is skipped, not the end' 
 
 subtest '_best_id_column -- what D::A drops counts as dropped' => sub {
 	is pick_id("   ,x\n,y\n1,\n", qw(a b)), 'b', 'whitespace-only cells are empty';
-	is pick_id("#1,x\n#2,y\n3,\n", qw(a b)), 'b', 'cells starting with # are comments to D::A';
+	is pick_id("#1,x\n#2,y\n3,\n", qw(a b)), 'a', 'cells starting with # are comments to D::A, which lose less than an empty cell';
+	is pick_id("#1,x,p\n#2\n3,y,q\n4,z,r\n", qw(a b c)), 'a', 'commented-out lines, some short, do not make another column the id';
 	is pick_id("  #1,x\n2,y\n3,\n", qw(a b)), 'a', 'with leading space too, but a tie keeps the earlier';
 	is pick_id("\n\n1,\n\n2,\n", qw(a b)), 'a', 'blank lines are not rows that drop';
 	is pick_id("1\n2\n", qw(a b)), 'a', 'a short row is missing its later cells';

@@ -948,9 +948,9 @@ sub _csv_escape_char {
 # Entry:   $fh is open just after the header line; @header_fields is the header
 #          split and stripped, in file order (empty names included, so indexes
 #          match the data).
-# Exit:    The safe-identifier column with the fewest rows D::A would drop
-#          (an empty cell, or one starting with '#', which D::A reads as a
-#          comment), the earliest on a tie; undef when no header name is safe.
+# Exit:    The safe-identifier column with the fewest empty cells, then the
+#          fewest rows D::A would drop (an empty cell, or one starting with
+#          '#', which D::A reads as a comment), the earliest on a tie; undef when no header name is safe.
 #          Reads $fh to its end.  The file is parsed as D::A's slurp parses it
 #          (with $escape, from _csv_escape_char), or a row like "Joe\"s Bar"
 #          would end the count there; a line that still will not parse is
@@ -967,6 +967,7 @@ sub _best_id_column {
 		allow_loose_quotes => 1, allow_whitespace => 1,
 	});
 	my %dropped = map { $_ => 0 } @safe;
+	my %empty   = map { $_ => 0 } @safe;
 	while (1) {
 		my $at = tell($fh);
 		my $row = $csv->getline($fh);
@@ -979,12 +980,24 @@ sub _best_id_column {
 		next unless grep { defined($_) && length($_) } @{$row};	# a blank line is not a row
 		for my $i (@safe) {
 			my $cell = $row->[$i];
-			$dropped{$i}++ if !defined($cell) || $cell !~ /\S/ || $cell =~ /\A\s*#/;
+			if (!defined($cell) || $cell !~ /\S/) {
+				$dropped{$i}++;
+				$empty{$i}++;
+			} elsif ($cell =~ /\A\s*#/) {
+				$dropped{$i}++;
+			}
 		}
 	}
 
-	my ($best) = sort { $dropped{$a} <=> $dropped{$b} || $a <=> $b } @safe;
-	return $fields->[$best];
+	# Empty cells first: a column that is empty in some rows is losing data,
+	# whereas one that only has "#" cells loses commented-out lines, which is
+	# what D::A means by them.  Choosing by the total let a DBMan file's
+	# commented-out bands (entry starts with #, short lines) become rows, as
+	# rows of a column that was empty only in those lines.
+	my ($best) = sort { $empty{$a} <=> $empty{$b} || $dropped{$a} <=> $dropped{$b} || $a <=> $b } @safe;
+	# In list context, also how many rows D::A will drop with that id: SQL run
+	# over the raw file (DBD::CSV) would count them, so the caller must not push.
+	return wantarray ? ($fields->[$best], $dropped{$best}) : $fields->[$best];
 }
 
 # _amber_columns( $file ) -> \@columns | undef
@@ -1217,7 +1230,7 @@ sub _detect_file_info :Protected {
 		# rows that had none.  D::A reads the whole file anyway (max_slurp_size
 		# is the file's size), so one more pass costs no more than that.  With
 		# no data rows, the first safe column in the header.
-		my $safe_id = _best_id_column($fh, $sep, \@fields, _csv_escape_char($path));
+		my ($safe_id, $rows_dropped) = _best_id_column($fh, $sep, \@fields, _csv_escape_char($path));
 
 		# If no safe identifier was found in the header, check whether the first
 		# row looks like data values rather than column names.  A CSV exported
@@ -1253,6 +1266,7 @@ sub _detect_file_info :Protected {
 			id        => $safe_id,
 			columns   => \@cols,
 			($bom ? (_bom => { path => $path, ext => $ext }) : ()),
+			($rows_dropped ? (_rows_dropped => $rows_dropped) : ()),
 			file_size => -s $path,
 		};
 	}
@@ -2502,6 +2516,7 @@ sub _init_backend :Protected {
 		if exists $info->{columns} && !defined $info->{id};
 	my $id_col = $info->{id} // 'entry';
 	$self->{_id_col}  = $id_col;
+	$self->{_rows_dropped} = $info->{_rows_dropped};	# rows D::A leaves out (comments, empty ids)
 	$self->{_columns} = $info->{columns};	# undef for SQLite/XML
 
 	# D::A validates dbname as a SQL identifier and rejects names that contain
@@ -3121,6 +3136,9 @@ sub dbi_source {
 	my $self = shift;
 	return undef if $self->{_file_is_empty};
 	return undef unless $self->{_db};
+	# D::A leaves out comment lines and rows with no id, but SQL over the raw
+	# file counts them, so such a table is grouped in Perl instead.
+	return undef if $self->{_rows_dropped};
 	return undef unless $self->{_db}->can('dbi_source');
 	my $result = eval { $self->{_db}->dbi_source() };
 	return undef if $@;
