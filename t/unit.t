@@ -3018,6 +3018,15 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 			message_ok(DataSource => 'error_gz_too_big', $err->(directory => $bigdir, table => 'huge'), [$bigfile, 1]);
 		}
 
+		# A zip archive that is not a zip, and one with nothing in it to read.
+		my $notzip = unit_csv('notzip.zip', "plain text, not a zip\n");
+		message_ok(DataSource => 'error_zip_unreadable', $err->(directory => $dir_of->($notzip), table => 'notzip'), [$notzip, undef]);
+		require IO::Compress::Zip;
+		my $emptyzip = File::Spec->catfile(tempdir(CLEANUP => 1), 'bare.zip');
+		my $readme   = 'nothing to read';
+		IO::Compress::Zip::zip(\$readme => $emptyzip, Name => 'readme.txt') or die 'zip failed';
+		message_ok(DataSource => 'error_zip_no_member', $err->(directory => $dir_of->($emptyzip), table => 'bare'), [$emptyzip]);
+
 		# The backend is what fails here, and only a mock can make it fail on demand.
 		mock('Database::Abstraction::new' => sub { require Carp; Carp::croak('backend down') });
 		my $big = unit_csv('fine.csv', "id,v\n1,2\n");

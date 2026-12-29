@@ -52,6 +52,7 @@
 	<p>Examples</p>
 	<ul>
 		<li><a href="#dmarc">Who is sending mail as your domain: DMARC reports</a></li>
+		<li><a href="#tiktok">How your TikTok videos are doing</a></li>
 	</ul>
 </nav>
 
@@ -493,6 +494,154 @@ bi-recipe dmarc.recipe</code></pre></li>
 	hands. Keep the old files too if the map must match exactly
 	(<code>--set dbip=...</code>). The map&rsquo;s background is drawn by
 	OpenStreetMap, and changes as that map does.</dd>
+</dl>
+
+<h2 id="tiktok">How your TikTok videos are doing</h2>
+<p>
+	TikTok Studio lets you download the daily numbers for your account as a zip
+	file. Database::BI reads that zip as it comes, so there is nothing to
+	unpack. <strong>This needs Database::BI 0.028.1 or later</strong>; an older
+	copy cannot read a zip. This example turns it into one canvas: views each day, likes,
+	shares, engagement, profile visits and which day of the week does best.
+</p>
+
+<h3 id="tiktok-download">1. Download the file</h3>
+<ol>
+	<li>Sign in to TikTok on the web and open <strong>TikTok Studio</strong>
+	(<code>tiktok.com/tiktokstudio</code>). Go to
+	<strong>Analytics</strong>.</li>
+	<li>Choose the period to look at, such as the last 7 days.</li>
+	<li>Click <strong>Download data</strong>.</li>
+	<li>Your browser saves a file named like
+	<code>Overview_2026-12-20_1798295556_<em>account</em>.zip</code>, usually in
+	<code>~/Downloads</code>. <strong>Leave it zipped.</strong></li>
+</ol>
+<p>
+	The zip holds one spreadsheet, <code>Overview.xlsx</code>, with a row for
+	each day and the columns <code>Date</code>, <code>Video Views</code>,
+	<code>Profile Views</code>, <code>Likes</code>, <code>Comments</code> and
+	<code>Shares</code>. The date is written <code>December 20</code>, with no
+	year. Database::BI opens the first spreadsheet (or CSV, JSON or other
+	<a href="data.html#sources">file it knows</a>) it finds inside a zip, in the
+	column order the sheet has.
+</p>
+
+<h3 id="tiktok-recipe">2. The recipe</h3>
+<p>
+	Save this as <code>tiktok-overview.recipe</code>, and change the name on the
+	<code>data file</code> line to the file you downloaded. A path that starts
+	<code>~/</code> is in your home folder.
+</p>
+<pre><code>recipe &quot;TikTok overview&quot;
+
+set YEAR 2026
+
+data file &quot;~/Downloads/Overview_2026-12-20_1798295556_nigelhorne4.zip&quot;
+
+# The day as a real date (2026-12-20), so days sort in order and the weekday can be read.
+# The file has the month&#x27;s full name; its first three letters are what %b reads.
+field day = span(epoch(concat(substr(Date, 0, 3), &#x27; &#x27;, rx(Date, &#x27;([0-9]+)$&#x27;), &#x27; $YEAR&#x27;), &#x27;%b %d %Y&#x27;), &#x27;1d&#x27;)
+
+# Monday to Sunday, as three letters.  A field cannot read another field, so the date is read again.
+field weekday_name = substr(&#x27;MonTueWedThuFriSatSun&#x27;, (weekday(span(epoch(concat(substr(Date, 0, 3), &#x27; &#x27;, rx(Date, &#x27;([0-9]+)$&#x27;), &#x27; $YEAR&#x27;), &#x27;%b %d %Y&#x27;), &#x27;1d&#x27;)) - 1) * 3, 3)
+
+# Likes, comments and shares together: what people did after watching.
+field engagement = Likes + Comments + Shares
+
+# Engagement per 100 views; a day with no views is 0, not an error.
+field engagement_rate = if(Video_Views &gt; 0, round((Likes + Comments + Shares) / Video_Views * 100, 1), 0)
+
+# Share of the people who watched who then went to the profile.
+field profile_rate = if(Video_Views &gt; 0, round(Profile_Views / Video_Views * 100, 1), 0)
+
+# In a card, a column with a space in its name is in quotes; in a formula, the
+# space is written as an underscore.
+canvas &quot;TikTok overview&quot;
+    text &quot;TikTok overview&quot;
+        size 30
+        bold
+        align centre
+        colour #111111
+    line &quot;Video views each day&quot;
+        x day
+        y sum of &quot;Video Views&quot;
+        width full
+        height 3
+    bar &quot;Likes each day&quot;
+        category day
+        value sum of Likes
+        no axis title
+        width half
+    bar &quot;Shares each day&quot;
+        category day
+        value sum of Shares
+        no axis title
+        width half
+    bar &quot;Engagement per 100 views&quot;
+        category day
+        value sum of engagement_rate
+        no axis title
+        width half
+    bar &quot;Profile views per 100 views&quot;
+        category day
+        value sum of profile_rate
+        no axis title
+        width half
+    bar &quot;Average views by day of the week&quot;
+        category weekday_name
+        order Mon, Tue, Wed, Thu, Fri, Sat, Sun
+        value avg of &quot;Video Views&quot;
+        no axis title
+        width full
+        height 2
+    table &quot;The numbers&quot;
+        columns day, &quot;Video Views&quot;, &quot;Profile Views&quot;, Likes, Comments, Shares, engagement_rate</code></pre>
+<p>
+	Because the sheet has no year, the <code>set YEAR</code> line says which one
+	it is; change it, or run with <code>--set YEAR=2027</code>. A period that
+	runs over New Year needs one download for each year, run one at a time. In a
+	<code>field</code> formula a column named <code>Video Views</code> is written
+	<code>Video_Views</code>; in a card it is quoted. Engagement is likes,
+	comments and shares together, and the two rates are per 100 views, with 0 for
+	a day that had no views. To stack several downloads of one year, replace the
+	data line with <code>data files &quot;~/Downloads/Overview_*.zip&quot;</code>;
+	a day that is in two downloads then shows twice.
+</p>
+
+<h3 id="tiktok-run">3. Run it</h3>
+<p>On the <strong>Recipes</strong> page:</p>
+<ol>
+	<li>Click <strong>Load a file</strong> and choose
+	<code>tiktok-overview.recipe</code>, or paste the recipe into the box.</li>
+	<li>Click <strong>Check</strong>. The result lists what <strong>Run</strong>
+	would do and changes nothing; a mistake is listed with its line number.</li>
+	<li>Click <strong>Run</strong>, then the link to the canvas
+	<em>TikTok overview</em>.</li>
+</ol>
+<p>Or from a terminal:</p>
+<pre><code>bi-recipe --dry-run tiktok-overview.recipe
+bi-recipe tiktok-overview.recipe
+bi-recipe --set YEAR=2027 tiktok-overview.recipe</code></pre>
+<p>
+	Next week, download a new file, change the name on the data line and run it
+	again: the same canvas is brought up to date, so its address stays the same.
+	Click <strong>Save image</strong> on the canvas for a picture to share.
+</p>
+
+<h3 id="tiktok-reading">4. Reading it</h3>
+<dl class="spec">
+	<dt>Video views each day</dt>
+	<dd>How many people watched on each day. A spike is usually one video
+	taking off; look at what you posted the day before.</dd>
+	<dt>Engagement per 100 views</dt>
+	<dd>Of every hundred people who watched, how many liked, commented or shared.
+	A day with few views can swing this a lot, so read it beside the views.</dd>
+	<dt>Profile views per 100 views</dt>
+	<dd>How many of those who watched then went to your profile, which is where
+	followers come from.</dd>
+	<dt>Average views by day of the week</dt>
+	<dd>Which weekday brings the most views, Monday to Sunday. One week is a
+	small sample, so stack several downloads before trusting it.</dd>
 </dl>
 
 </main>

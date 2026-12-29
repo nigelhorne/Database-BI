@@ -2744,7 +2744,7 @@ subtest 'Dashboard::_list_dir -- unsupported file extensions excluded from files
 	my $tmp = File::Temp::tempdir(CLEANUP => 1);
 	my $dir = Mojo::File->new($tmp);
 	Mojo::File->new("$tmp/report.csv")->spew("id,name\n1,A\n");
-	Mojo::File->new("$tmp/archive.zip")->spew("zip content");
+	Mojo::File->new("$tmp/archive.rar")->spew("rar content");
 	Mojo::File->new("$tmp/notes.txt")->spew("plain text");
 
 	my $tx     = $t->ua->build_tx(GET => '/');
@@ -2753,7 +2753,7 @@ subtest 'Dashboard::_list_dir -- unsupported file extensions excluded from files
 	my @files  = map { $_->{name} } @{ $result->{files} };
 
 	ok  grep { $_ eq 'report.csv' }  @files, 'report.csv included (supported extension)';
-	ok !grep { $_ eq 'archive.zip' } @files, 'archive.zip excluded (unsupported extension)';
+	ok !grep { $_ eq 'archive.rar' } @files, 'archive.rar excluded (unsupported extension)';
 	ok !grep { $_ eq 'notes.txt' }   @files, 'notes.txt excluded (unsupported extension)';
 };
 

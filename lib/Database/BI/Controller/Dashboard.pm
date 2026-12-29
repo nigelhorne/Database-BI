@@ -58,7 +58,7 @@ Readonly my $DEFAULT_CATEGORICAL_SCHEME => 'tableau10';
 Readonly my @SUPPORTED_EXT => qw( csv db sql sqlite sqlite3 xml tsv psv xlsx json jsonl ndjson );
 # The encodings an upload can be converted from, as /open?enc= may name them.
 Readonly my %UPLOAD_ENCODINGS => map { $_ => 1 } qw(Windows-1252 UTF-16LE UTF-16BE);
-Readonly our $EXT_RE        => do { my $p = join '|', @SUPPORTED_EXT; qr/(?:\.(?:$p)|(?<!\.tar)\.gz)\z/i };
+Readonly our $EXT_RE        => do { my $p = join '|', @SUPPORTED_EXT; qr/(?:\.(?:$p)|(?<!\.tar)\.(?:gz|zip))\z/i };
 
 # Table name safe-identifier pattern -- must match DataSource's TABLE_NAME_RE
 # exactly: first character must be a letter or underscore (not a digit), so
@@ -1279,7 +1279,7 @@ sub _scan_data_dir :Protected ($self) {
 sub _file_stem {
 	my ($base) = @_;
 	my $name = $base;
-	if ($name =~ s/\.gz\z//i) {
+	if ($name =~ s/\.(?:gz|zip)\z//i) {
 		my $known = join '|', @SUPPORTED_EXT;
 		$name =~ s/\.(?:$known)\z//i;
 	} else {
@@ -1386,7 +1386,7 @@ sub _table_stem ($data_dir, $name, @exts) {
 	@exts = @SUPPORTED_EXT unless @exts;
 	for my $stem ($name, lc $name) {
 		# a zipped file (shop.csv.gz) is the table shop too
-		return $stem if grep { -f $data_dir->child("$stem.$_") || -f $data_dir->child("$stem.$_.gz") } @exts;
+		return $stem if grep { -f $data_dir->child("$stem.$_") || -f $data_dir->child("$stem.$_.gz") || -f $data_dir->child("$stem.$_.zip") } @exts;
 	}
 	return undef;	## no critic (ProhibitExplicitReturnUndef)
 }

@@ -1106,6 +1106,45 @@ my @CHAPTERS = (
 		routes => [],
 	},
 
+	{
+		id    => 'tiktok',
+		part  => 'Cookbook',
+		title => 'See how your TikTok videos are doing',
+		lead  => 'TikTok Studio gives you a zip file of daily numbers. A recipe turns it into one canvas, with no unzipping.',
+		steps => [
+			'This needs Database::BI version 0.028.1 or later. An older copy cannot read a zip file.',
+			'Sign in to TikTok on the web and open TikTok Studio. Go to Analytics.',
+			'Choose the period to look at, such as the last 7 days. Click Download data.',
+			'Your browser saves a file such as Overview_2026-12-20_1798295556_name.zip.',
+			'Leave the file zipped. The zip holds one spreadsheet, Overview.xlsx, and the program reads it from inside the zip.',
+			'The sheet has one row for each day. Its columns are Date, Video Views, Profile Views, Likes, Comments and Shares.',
+			'The Date column has no year, such as December 20. The recipe supplies the year with a set YEAR line.',
+			'Click Recipes at the top of any page. Click Load a file and choose tiktok-overview.recipe, or copy the recipe from the Cookbook into the box.',
+			'Find the data line. Change the name in it to the file you downloaded. A line that starts with ~/ is in your home folder.',
+			'Change the number on the set YEAR line if the days were not in 2026.',
+			'Click Check. The Result lists what Run would do, and changes nothing.',
+			'Click Run. The Result links to a canvas named TikTok overview.',
+			'The canvas shows views each day, likes, shares, engagement and profile visits, and the best day of the week.',
+			'Engagement is likes, comments and shares together, for each 100 views. A day with no views counts as 0.',
+			'Download a newer file each week. Change the name on the data line, then click Run recipe again on the canvas.',
+			'To stack several downloads of one year, use data files with a star in the name, such as Overview_*.zip.',
+			'Whoever runs the program can run the recipe from a terminal with bi-recipe tiktok-overview.recipe.',
+		],
+		tip   => 'A period that crosses New Year needs one download for each year, because the file has no year. Run the recipe once for each, with set YEAR changed. In a formula a column named Video Views is written Video_Views. In a card it is quoted.',
+		walkthrough => {
+			title => 'Walk through: your best day of the week',
+			intro => 'This example starts on the TikTok overview canvas, after you have run the recipe.',
+			steps => [
+				{ do => 'Look at the line card named Video views each day.', see => 'It shows how many people watched on each day of the period.' },
+				{ do => 'Look at the bar card named Engagement per 100 views.', see => 'A tall bar is a day when more of the people who watched did something about it.' },
+				{ do => 'Look at the bar card named Average views by day of the week.', see => 'It shows which weekday brings the most views, from Monday to Sunday.' },
+				{ do => 'Look at the table named The numbers.', see => 'It lists every day with its views, likes, comments, shares and engagement.' },
+			],
+			result => 'You saw which days and which weekday work best for your videos, from one file.',
+		},
+		routes => [],
+	},
+
 	# ---------------------------------------------------------------
 	# For maintainers
 	# ---------------------------------------------------------------
