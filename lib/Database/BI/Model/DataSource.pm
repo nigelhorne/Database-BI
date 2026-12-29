@@ -942,7 +942,7 @@ sub _csv_escape_char {
 	return $doubled ? '"' : '\\';
 }
 
-# _best_id_column($fh, $sep, \@header_fields, $escape) -> $column_name | undef
+# _best_id_column($fh, $sep, \@header_fields, $escape, \$dropped) -> $column_name | undef
 #
 # Purpose: The column Database::Abstraction should key rows on.
 # Entry:   $fh is open just after the header line; @header_fields is the header
@@ -954,9 +954,10 @@ sub _csv_escape_char {
 #          Reads $fh to its end.  The file is parsed as D::A's slurp parses it
 #          (with $escape, from _csv_escape_char), or a row like "Joe\"s Bar"
 #          would end the count there; a line that still will not parse is
-#          skipped, not the end.
+#          skipped, not the end.  The optional \$dropped is set to how many
+#          rows D::A will leave out with the chosen column.
 sub _best_id_column {
-	my ($fh, $sep, $fields, $escape) = @_;
+	my ($fh, $sep, $fields, $escape, $dropped_out) = @_;
 
 	my @safe = grep { defined($fields->[$_]) && $fields->[$_] =~ $TABLE_NAME_RE } 0 .. $#{$fields};
 	return undef unless @safe;
@@ -995,9 +996,8 @@ sub _best_id_column {
 	# commented-out bands (entry starts with #, short lines) become rows, as
 	# rows of a column that was empty only in those lines.
 	my ($best) = sort { $empty{$a} <=> $empty{$b} || $dropped{$a} <=> $dropped{$b} || $a <=> $b } @safe;
-	# In list context, also how many rows D::A will drop with that id: SQL run
-	# over the raw file (DBD::CSV) would count them, so the caller must not push.
-	return wantarray ? ($fields->[$best], $dropped{$best}) : $fields->[$best];
+	${$dropped_out} = $dropped{$best} if $dropped_out;
+	return $fields->[$best];
 }
 
 # _amber_columns( $file ) -> \@columns | undef
@@ -1230,7 +1230,8 @@ sub _detect_file_info :Protected {
 		# rows that had none.  D::A reads the whole file anyway (max_slurp_size
 		# is the file's size), so one more pass costs no more than that.  With
 		# no data rows, the first safe column in the header.
-		my ($safe_id, $rows_dropped) = _best_id_column($fh, $sep, \@fields, _csv_escape_char($path));
+		my $rows_dropped;
+		my $safe_id = _best_id_column($fh, $sep, \@fields, _csv_escape_char($path), \$rows_dropped);
 
 		# If no safe identifier was found in the header, check whether the first
 		# row looks like data values rather than column names.  A CSV exported
@@ -3136,13 +3137,38 @@ sub dbi_source {
 	my $self = shift;
 	return undef if $self->{_file_is_empty};
 	return undef unless $self->{_db};
-	# D::A leaves out comment lines and rows with no id, but SQL over the raw
-	# file counts them, so such a table is grouped in Perl instead.
-	return undef if $self->{_rows_dropped};
 	return undef unless $self->{_db}->can('dbi_source');
 	my $result = eval { $self->{_db}->dbi_source() };
 	return undef if $@;
 	return $result;
+}
+
+=head2 rows_dropped
+
+How many rows of the file Database::Abstraction leaves out: comment lines (an
+id cell starting with C<#>) and rows with an empty id.  SQL run over the raw
+file counts them, so a caller that would push C<GROUP BY> to C<aggregate> groups
+in Perl when this is not zero.
+
+=head3 API SPECIFICATION
+
+=head4 INPUT
+
+None.
+
+=head4 OUTPUT
+
+    SCALAR integer, 0 when none (or the source is not a delimited text file)
+
+=head3 MESSAGES
+
+None.
+
+=cut
+
+sub rows_dropped {
+	my $self = shift;
+	return $self->{_rows_dropped} || 0;
 }
 
 =head2 aggregate

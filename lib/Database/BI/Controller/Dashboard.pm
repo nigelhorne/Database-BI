@@ -3271,6 +3271,7 @@ sub _grouped_totals :Protected ($self, $pipeline, $spec) {
 		(@$by, (defined $val_col ? $val_col : ()), map { $_->column } @f_specs);
 
 	unless ($ENV{BI_FORCE_PERL_AGG} || _dedup_requested($self) || $has_virtual || !$can_push_filters || $has_null_by_key || !$source
+		|| ($source->can('rows_dropped') && $source->rows_dropped)
 		|| !_measure_pushable($source, $fn, $val_col, $records)) {
 		my $m = _measure($fn, $val_col, $as);
 		my $agg_rows = eval {
