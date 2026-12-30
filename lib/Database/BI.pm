@@ -32,10 +32,6 @@ use version; our $VERSION = version->declare('0.028.2');
 #	SQLite extracts.
 #
 # Technical debt:
-# TODO: Loading Dashboard.pm during the compile phase runs Sub::Protected's
-#	CHECK, which alone turned the SQL path's sums into JSON strings
-#	(t/time-bucket.t).  The server never loads it that way; find which
-#	protected sub is responsible.
 # TODO: Async work: long joins and geocoding block a worker.  Use
 #	Mojo::IOLoop->subprocess, or the server-sent-events streaming, for
 #	progress and free workers.

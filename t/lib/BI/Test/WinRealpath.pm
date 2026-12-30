@@ -66,10 +66,12 @@ our $VERSION = '0.021.0';
 }
 
 # Loaded in INIT, after the compile phase, as the application is in a test
-# or a server.  Loaded during it (straight from -M), Sub::Protected's CHECK
-# block runs too, and that alone changes what some routes return (the SQL
-# path's sums came back as strings, failing t/time-bucket.t), which is not
-# what this module is here to show.
+# or a server.  Loaded during it (straight from -M), Dashboard.pm is compiled
+# before a test's own BEGIN blocks, so tests that override a core builtin
+# (t/transition-login.t's time, t/alert-unit.t's delivery) no longer reach it
+# and fail.  An earlier version of this note blamed Sub::Protected's CHECK for
+# the SQL path's sums coming back as strings; that does not reproduce
+# (t/time-bucket.t passes either way, 2026-12-30).
 INIT {
 	require Database::BI::Controller::Dashboard;
 	for my $name (qw(canonical_spec _canonical_path _resolved_path)) {
