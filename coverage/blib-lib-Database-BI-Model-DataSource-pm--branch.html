@@ -20,7 +20,7 @@ https://pjcj.net
 <h1>Branch Coverage</h1>
 <table>
 <tr><td class="h" align="right">File:</td><td align="left">blib/lib/Database/BI/Model/DataSource.pm</td></tr>
-<tr><td class="h" align="right">Coverage:</td><td align="left" class="c1">89.4%</td></tr>
+<tr><td class="h" align="right">Coverage:</td><td align="left" class="c1">89.5%</td></tr>
 </table>
 <div><br/></div>
 <table>
@@ -50,261 +50,263 @@ https://pjcj.net
 <tr><td class="h"><a id="L932">932</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless open $fh, &quot;&lt;:raw&quot;, $path</td></tr>
 <tr><td class="h"><a id="L935">935</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($line =~ /\\&quot;/)</td></tr>
 <tr><td class="h"><a id="L942">942</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$doubled ? :</td></tr>
-<tr><td class="h"><a id="L961">961</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $fields-&gt;[$_]</td></tr>
-<tr><td class="h"><a id="L962">962</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @safe</td></tr>
-<tr><td class="h"><a id="L973">973</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($row)</td></tr>
-<tr><td class="h"><a id="L976">976</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if $csv-&gt;eof or eof $fh or tell $fh == $at</td></tr>
-<tr><td class="h"><a id="L979">979</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if defined $_</td></tr>
+<tr><td class="h"><a id="L962">962</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $fields-&gt;[$_]</td></tr>
+<tr><td class="h"><a id="L963">963</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @safe</td></tr>
+<tr><td class="h"><a id="L975">975</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ($row)</td></tr>
+<tr><td class="h"><a id="L978">978</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if $csv-&gt;eof or eof $fh or tell $fh == $at</td></tr>
+<tr><td class="h"><a id="L981">981</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if defined $_</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless grep {length $_ if defined $_;} @{$row;}</td></tr>
-<tr><td class="h"><a id="L982">982</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not defined $cell &amp;&amp; $cell =~ /\S/ or $cell =~ /\A\s*#/</td></tr>
-<tr><td class="h"><a id="L986">986</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $dropped{$a} &lt;=&gt; $dropped{$b}</td></tr>
-<tr><td class="h"><a id="L1004">1004</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless my $obj = tie(%bdb, &quot;DB_File&quot;, $file, 0, 420, do {
+<tr><td class="h"><a id="L984">984</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (not defined $cell &amp;&amp; $cell =~ /\S/) { }</td></tr>
+<tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif ($cell =~ /\A\s*#/) { }</td></tr>
+<tr><td class="h"><a id="L998">998</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $empty{$a} &lt;=&gt; $empty{$b} or $dropped{$a} &lt;=&gt; $dropped{$b}</td></tr>
+<tr><td class="h"><a id="L999">999</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $dropped_out</td></tr>
+<tr><td class="h"><a id="L1017">1017</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless my $obj = tie(%bdb, &quot;DB_File&quot;, $file, 0, 420, do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;BEGIN {${^WARNING_BITS} = &quot;\x55\x55\x55\x45\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55&quot;}
 &#11;$DB_File::DB_HASH
 })</td></tr>
-<tr><td class="h"><a id="L1011">1011</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (defined $v and substr($v, 0, 4) eq &quot;\0ABR&quot;)</td></tr>
-<tr><td class="h"><a id="L1017">1017</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless $amber</td></tr>
-<tr><td class="h"><a id="L1028">1028</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless ref $rec eq &quot;ARRAY&quot; and defined $rec-&gt;[0]</td></tr>
-<tr><td class="h"><a id="L1029">1029</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if $#{$rec;} &gt; $most</td></tr>
-<tr><td class="h"><a id="L1415">1415</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $path and -f $path</td></tr>
-<tr><td class="h"><a id="L1418">1418</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless open $fh, &quot;&lt;:raw&quot;, $path</td></tr>
-<tr><td class="h"><a id="L1426">1426</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $window =~ /&lt;!ENTITY|\0/ or not $bom_checked and $window =~ /\A(?:\xFF\xFE|\xFE\xFF)/</td></tr>
-<tr><td class="h"><a id="L1431">1431</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $found</td></tr>
-<tr><td class="h"><a id="L1460">1460</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $fh, &quot;&lt;:raw&quot;, $path)</td></tr>
-<tr><td class="h"><a id="L1463">1463</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $text and length $text</td></tr>
-<tr><td class="h"><a id="L1468">1468</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $doc eq &quot;HASH&quot;</td></tr>
-<tr><td class="h"><a id="L1471">1471</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @kinds &lt; 2</td></tr>
-<tr><td class="h"><a id="L1477">1477</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if grep {ref $_ ne &quot;HASH&quot;;} @{$list;}</td></tr>
-<tr><td class="h"><a id="L1485">1485</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (not defined $row_key or $score[0] &gt; $best[0] or $score[0] == $best[0] and $score[1] &gt; $best[1])</td></tr>
-<tr><td class="h"><a id="L1489">1489</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $row_key</td></tr>
-<tr><td class="h"><a id="L1493">1493</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $k eq $row_key</td></tr>
-<tr><td class="h"><a id="L1510">1510</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($close)</td></tr>
-<tr><td class="h"><a id="L1516">1516</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @parts and $parts[0] eq $row_key</td></tr>
-<tr><td class="h"><a id="L1518">1518</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (length $col and not $seen{$col}++)</td></tr>
-<tr><td class="h"><a id="L1521">1521</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $self_close</td></tr>
-<tr><td class="h"><a id="L1540">1540</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $node eq &#39;ARRAY&#39;) { }</td></tr>
+<tr><td class="h"><a id="L1024">1024</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if (defined $v and substr($v, 0, 4) eq &quot;\0ABR&quot;)</td></tr>
+<tr><td class="h"><a id="L1030">1030</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">unless $amber</td></tr>
+<tr><td class="h"><a id="L1041">1041</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">unless ref $rec eq &quot;ARRAY&quot; and defined $rec-&gt;[0]</td></tr>
+<tr><td class="h"><a id="L1042">1042</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if $#{$rec;} &gt; $most</td></tr>
+<tr><td class="h"><a id="L1430">1430</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $path and -f $path</td></tr>
+<tr><td class="h"><a id="L1433">1433</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless open $fh, &quot;&lt;:raw&quot;, $path</td></tr>
+<tr><td class="h"><a id="L1441">1441</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $window =~ /&lt;!ENTITY|\0/ or not $bom_checked and $window =~ /\A(?:\xFF\xFE|\xFE\xFF)/</td></tr>
+<tr><td class="h"><a id="L1446">1446</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $found</td></tr>
+<tr><td class="h"><a id="L1475">1475</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $fh, &quot;&lt;:raw&quot;, $path)</td></tr>
+<tr><td class="h"><a id="L1478">1478</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $text and length $text</td></tr>
+<tr><td class="h"><a id="L1483">1483</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $doc eq &quot;HASH&quot;</td></tr>
+<tr><td class="h"><a id="L1486">1486</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @kinds &lt; 2</td></tr>
+<tr><td class="h"><a id="L1492">1492</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if grep {ref $_ ne &quot;HASH&quot;;} @{$list;}</td></tr>
+<tr><td class="h"><a id="L1500">1500</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (not defined $row_key or $score[0] &gt; $best[0] or $score[0] == $best[0] and $score[1] &gt; $best[1])</td></tr>
+<tr><td class="h"><a id="L1504">1504</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $row_key</td></tr>
+<tr><td class="h"><a id="L1508">1508</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $k eq $row_key</td></tr>
+<tr><td class="h"><a id="L1525">1525</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($close)</td></tr>
+<tr><td class="h"><a id="L1531">1531</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @parts and $parts[0] eq $row_key</td></tr>
+<tr><td class="h"><a id="L1533">1533</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (length $col and not $seen{$col}++)</td></tr>
+<tr><td class="h"><a id="L1536">1536</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $self_close</td></tr>
+<tr><td class="h"><a id="L1555">1555</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $node eq &#39;ARRAY&#39;) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif (ref $node eq &#39;HASH&#39;) { }</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">elsif (length $name) { }</td></tr>
-<tr><td class="h"><a id="L1541">1541</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@{$node;} == 1) { }</td></tr>
+<tr><td class="h"><a id="L1556">1556</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@{$node;} == 1) { }</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">elsif (not grep({ref $_;} @{$node;})) { }</td></tr>
-<tr><td class="h"><a id="L1551">1551</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">length $name ? :</td></tr>
-<tr><td class="h"><a id="L1577">1577</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $text =~ /\S/</td></tr>
-<tr><td class="h"><a id="L1581">1581</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (eval {
+<tr><td class="h"><a id="L1566">1566</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">length $name ? :</td></tr>
+<tr><td class="h"><a id="L1592">1592</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $text =~ /\S/</td></tr>
+<tr><td class="h"><a id="L1596">1596</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (eval {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$data = Mojo::JSON::decode_json($text);
 1
 }
 })</td></tr>
-<tr><td class="h"><a id="L1597">1597</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $data eq &quot;HASH&quot;</td></tr>
-<tr><td class="h"><a id="L1600">1600</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $v eq &quot;ARRAY&quot;</td></tr>
-<tr><td class="h"><a id="L1603">1603</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">@full ? :</td></tr>
-<tr><td class="h"><a id="L1646">1646</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (not defined $want and (-s $path // 0) &gt; $JSON_STREAM_BYTES and _json_starts_with($path, &quot;[&quot;))</td></tr>
-<tr><td class="h"><a id="L1651">1651</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (length $text)</td></tr>
-<tr><td class="h"><a id="L1652">1652</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $want</td></tr>
-<tr><td class="h"><a id="L1657">1657</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $want)</td></tr>
-<tr><td class="h"><a id="L1659">1659</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless grep {$_ eq $want;} @lists</td></tr>
-<tr><td class="h"><a id="L1663">1663</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $data eq &#39;ARRAY&#39;) { }</td></tr>
+<tr><td class="h"><a id="L1612">1612</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $data eq &quot;HASH&quot;</td></tr>
+<tr><td class="h"><a id="L1615">1615</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ref $v eq &quot;ARRAY&quot;</td></tr>
+<tr><td class="h"><a id="L1618">1618</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">@full ? :</td></tr>
+<tr><td class="h"><a id="L1661">1661</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (not defined $want and (-s $path // 0) &gt; $JSON_STREAM_BYTES and _json_starts_with($path, &quot;[&quot;))</td></tr>
+<tr><td class="h"><a id="L1666">1666</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (length $text)</td></tr>
+<tr><td class="h"><a id="L1667">1667</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $want</td></tr>
+<tr><td class="h"><a id="L1672">1672</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $want)</td></tr>
+<tr><td class="h"><a id="L1674">1674</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless grep {$_ eq $want;} @lists</td></tr>
+<tr><td class="h"><a id="L1678">1678</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $data eq &#39;ARRAY&#39;) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif (@lists) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif (ref $data eq &#39;HASH&#39; and %{$data;} and not grep({ref $_ ne &#39;HASH&#39;;} values %{$data;})) { }</td></tr>
-<tr><td class="h"><a id="L1664">1664</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if grep {ref $_ ne &quot;HASH&quot;;} @{$data;}</td></tr>
-<tr><td class="h"><a id="L1672">1672</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">grep({$_ eq &#39;id&#39;;} @inner) ? :</td></tr>
-<tr><td class="h"><a id="L1681">1681</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $key_col</td></tr>
-<tr><td class="h"><a id="L1706">1706</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">length $prefix ? :</td></tr>
-<tr><td class="h"><a id="L1707">1707</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($flatten and ref $v eq &quot;HASH&quot; and %{$v;})</td></tr>
-<tr><td class="h"><a id="L1711">1711</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (&amp;blessed($v) and $v-&gt;isa(&#39;JSON::PP::Boolean&#39;)) { }</td></tr>
+<tr><td class="h"><a id="L1679">1679</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if grep {ref $_ ne &quot;HASH&quot;;} @{$data;}</td></tr>
+<tr><td class="h"><a id="L1687">1687</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">grep({$_ eq &#39;id&#39;;} @inner) ? :</td></tr>
+<tr><td class="h"><a id="L1696">1696</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $key_col</td></tr>
+<tr><td class="h"><a id="L1721">1721</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">length $prefix ? :</td></tr>
+<tr><td class="h"><a id="L1722">1722</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($flatten and ref $v eq &quot;HASH&quot; and %{$v;})</td></tr>
+<tr><td class="h"><a id="L1726">1726</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (&amp;blessed($v) and $v-&gt;isa(&#39;JSON::PP::Boolean&#39;)) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif (ref $v) { }</td></tr>
-<tr><td class="h"><a id="L1712">1712</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$v ? :</td></tr>
-<tr><td class="h"><a id="L1729">1729</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $fh, &quot;&lt;:raw&quot;, $path)</td></tr>
-<tr><td class="h"><a id="L1732">1732</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $head</td></tr>
-<tr><td class="h"><a id="L1734">1734</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$head =~ /\A\s*\Q$char\E/ ? :</td></tr>
-<tr><td class="h"><a id="L1745">1745</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $want</td></tr>
-<tr><td class="h"><a id="L1763">1763</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (eval {
+<tr><td class="h"><a id="L1727">1727</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$v ? :</td></tr>
+<tr><td class="h"><a id="L1744">1744</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $fh, &quot;&lt;:raw&quot;, $path)</td></tr>
+<tr><td class="h"><a id="L1747">1747</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless defined $head</td></tr>
+<tr><td class="h"><a id="L1749">1749</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">$head =~ /\A\s*\Q$char\E/ ? :</td></tr>
+<tr><td class="h"><a id="L1760">1760</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $want</td></tr>
+<tr><td class="h"><a id="L1778">1778</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (eval {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;$data = Mojo::JSON::decode_json($text);
 1
 }
 })</td></tr>
-<tr><td class="h"><a id="L1767">1767</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $data eq &quot;HASH&quot;</td></tr>
-<tr><td class="h"><a id="L1773">1773</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($kind eq &quot;lines&quot;)</td></tr>
-<tr><td class="h"><a id="L1777">1777</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $n == 1</td></tr>
-<tr><td class="h"><a id="L1778">1778</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $line =~ /\S/</td></tr>
-<tr><td class="h"><a id="L1792">1792</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$got ? :</td></tr>
-<tr><td class="h"><a id="L1793">1793</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $got</td></tr>
-<tr><td class="h"><a id="L1794">1794</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $opened</td></tr>
-<tr><td class="h"><a id="L1798">1798</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $2) { }</td></tr>
+<tr><td class="h"><a id="L1782">1782</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless ref $data eq &quot;HASH&quot;</td></tr>
+<tr><td class="h"><a id="L1788">1788</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($kind eq &quot;lines&quot;)</td></tr>
+<tr><td class="h"><a id="L1792">1792</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $n == 1</td></tr>
+<tr><td class="h"><a id="L1793">1793</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $line =~ /\S/</td></tr>
+<tr><td class="h"><a id="L1807">1807</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$got ? :</td></tr>
+<tr><td class="h"><a id="L1808">1808</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $got</td></tr>
+<tr><td class="h"><a id="L1809">1809</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $opened</td></tr>
+<tr><td class="h"><a id="L1813">1813</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $2) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif (defined $3 and not $depth and $3 =~ /[^\s,]/) { }</td></tr>
-<tr><td class="h"><a id="L1800">1800</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($depth) { }</td></tr>
+<tr><td class="h"><a id="L1815">1815</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($depth) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif (not $opened) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif ($c eq &#39;{&#39;) { }</td></tr>
 <tr><td class="h"></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">elsif ($c eq &#39;]&#39;) { }</td></tr>
-<tr><td class="h"><a id="L1801">1801</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($c eq &#39;{&#39; or $c eq &#39;[&#39;) { }</td></tr>
+<tr><td class="h"><a id="L1816">1816</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($c eq &#39;{&#39; or $c eq &#39;[&#39;) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif (not --$depth) { }</td></tr>
-<tr><td class="h"><a id="L1808">1808</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $c eq &quot;[&quot;</td></tr>
-<tr><td class="h"><a id="L1822">1822</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $closed</td></tr>
-<tr><td class="h"><a id="L1823">1823</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $from ? :</td></tr>
-<tr><td class="h"><a id="L1826">1826</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $opened and not $closed</td></tr>
-<tr><td class="h"><a id="L1845">1845</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless grep {not $seen{$_};} keys %{$cells;}</td></tr>
-<tr><td class="h"><a id="L1847">1847</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if exists $cells-&gt;{$name} and not $seen{$name}++</td></tr>
-<tr><td class="h"><a id="L1855">1855</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$first ? :</td></tr>
-<tr><td class="h"><a id="L1877">1877</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $1) { }</td></tr>
+<tr><td class="h"><a id="L1823">1823</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $c eq &quot;[&quot;</td></tr>
+<tr><td class="h"><a id="L1837">1837</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $closed</td></tr>
+<tr><td class="h"><a id="L1838">1838</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $from ? :</td></tr>
+<tr><td class="h"><a id="L1841">1841</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $opened and not $closed</td></tr>
+<tr><td class="h"><a id="L1860">1860</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless grep {not $seen{$_};} keys %{$cells;}</td></tr>
+<tr><td class="h"><a id="L1862">1862</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if exists $cells-&gt;{$name} and not $seen{$name}++</td></tr>
+<tr><td class="h"><a id="L1870">1870</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$first ? :</td></tr>
+<tr><td class="h"><a id="L1892">1892</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $1) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif (defined $2) { }</td></tr>
-<tr><td class="h"><a id="L1879">1879</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $frame and $frame-&gt;{&#39;object&#39;} and $frame-&gt;{&#39;want_key&#39;}</td></tr>
-<tr><td class="h"><a id="L1883">1883</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @stack == 1</td></tr>
-<tr><td class="h"><a id="L1884">1884</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($flatten and @stack &gt; $depth and not grep({not $_-&gt;{&#39;object&#39;};} @stack[$depth - 1 .. $#stack]))</td></tr>
-<tr><td class="h"><a id="L1887">1887</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $under and not defined $top &amp;&amp; $top eq $under</td></tr>
-<tr><td class="h"><a id="L1891">1891</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $seen{$name}++</td></tr>
-<tr><td class="h"><a id="L1894">1894</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @stack == $depth</td></tr>
-<tr><td class="h"><a id="L1895">1895</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $under and not defined $top &amp;&amp; $top eq $under</td></tr>
-<tr><td class="h"><a id="L1896">1896</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $seen{$key}++</td></tr>
-<tr><td class="h"><a id="L1899">1899</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($c eq &#39;{&#39;) { }</td></tr>
+<tr><td class="h"><a id="L1894">1894</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $frame and $frame-&gt;{&#39;object&#39;} and $frame-&gt;{&#39;want_key&#39;}</td></tr>
+<tr><td class="h"><a id="L1898">1898</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @stack == 1</td></tr>
+<tr><td class="h"><a id="L1899">1899</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($flatten and @stack &gt; $depth and not grep({not $_-&gt;{&#39;object&#39;};} @stack[$depth - 1 .. $#stack]))</td></tr>
+<tr><td class="h"><a id="L1902">1902</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $under and not defined $top &amp;&amp; $top eq $under</td></tr>
+<tr><td class="h"><a id="L1906">1906</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $seen{$name}++</td></tr>
+<tr><td class="h"><a id="L1909">1909</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless @stack == $depth</td></tr>
+<tr><td class="h"><a id="L1910">1910</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $under and not defined $top &amp;&amp; $top eq $under</td></tr>
+<tr><td class="h"><a id="L1911">1911</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $seen{$key}++</td></tr>
+<tr><td class="h"><a id="L1914">1914</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($c eq &#39;{&#39;) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif ($c eq &#39;[&#39;) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif ($c eq &#39;}&#39; or $c eq &#39;]&#39;) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif ($c eq &#39;,&#39; and @stack and $stack[-1]{&#39;object&#39;}) { }</td></tr>
-<tr><td class="h"><a id="L1910">1910</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if %parent</td></tr>
-<tr><td class="h"><a id="L1934">1934</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $fh, &quot;&lt;:raw&quot;, $path)</td></tr>
-<tr><td class="h"><a id="L1938">1938</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $header =~ /\ASQLite format/</td></tr>
-<tr><td class="h"><a id="L1939">1939</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $header =~ /\A\s*&lt;\?xml/i</td></tr>
-<tr><td class="h"><a id="L1940">1940</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $header =~ /\A\s*&lt;/</td></tr>
-<tr><td class="h"><a id="L1941">1941</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($header =~ /\A\s*\{/)</td></tr>
-<tr><td class="h"><a id="L1943">1943</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $jh, &quot;&lt;:raw&quot;, $path)</td></tr>
-<tr><td class="h"><a id="L1946">1946</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @lines &gt; 1 and not grep({not /\A\s*\{.*\}\s*\z/;} @lines)</td></tr>
-<tr><td class="h"><a id="L1949">1949</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $header =~ /\A\s*\[/</td></tr>
-<tr><td class="h"><a id="L1950">1950</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $lh, &quot;&lt;&quot;, $path)</td></tr>
-<tr><td class="h"><a id="L1953">1953</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $line</td></tr>
-<tr><td class="h"><a id="L1954">1954</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $line =~ /\t/</td></tr>
-<tr><td class="h"><a id="L1955">1955</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $line =~ /\|/</td></tr>
-<tr><td class="h"><a id="L1969">1969</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $v =~ /\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/</td></tr>
-<tr><td class="h"><a id="L1970">1970</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $v =~ m[\A[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}\z]</td></tr>
-<tr><td class="h"><a id="L1971">1971</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $v =~ /\A[+\-]\d[\d,]*(?:\.\d+)?\z/</td></tr>
-<tr><td class="h"><a id="L1972">1972</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $v =~ /\A\(\d[\d,]*(?:\.\d+)?\)\z/</td></tr>
-<tr><td class="h"><a id="L1987">1987</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">@args &amp;&amp; @args % 2 == 0 ? :</td></tr>
+<tr><td class="h"><a id="L1925">1925</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if %parent</td></tr>
+<tr><td class="h"><a id="L1949">1949</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $fh, &quot;&lt;:raw&quot;, $path)</td></tr>
+<tr><td class="h"><a id="L1953">1953</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $header =~ /\ASQLite format/</td></tr>
+<tr><td class="h"><a id="L1954">1954</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $header =~ /\A\s*&lt;\?xml/i</td></tr>
+<tr><td class="h"><a id="L1955">1955</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $header =~ /\A\s*&lt;/</td></tr>
+<tr><td class="h"><a id="L1956">1956</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($header =~ /\A\s*\{/)</td></tr>
+<tr><td class="h"><a id="L1958">1958</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $jh, &quot;&lt;:raw&quot;, $path)</td></tr>
+<tr><td class="h"><a id="L1961">1961</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if @lines &gt; 1 and not grep({not /\A\s*\{.*\}\s*\z/;} @lines)</td></tr>
+<tr><td class="h"><a id="L1964">1964</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $header =~ /\A\s*\[/</td></tr>
+<tr><td class="h"><a id="L1965">1965</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless &amp;Database::BI::Model::DataSource::open(my $lh, &quot;&lt;&quot;, $path)</td></tr>
+<tr><td class="h"><a id="L1968">1968</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $line</td></tr>
+<tr><td class="h"><a id="L1969">1969</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $line =~ /\t/</td></tr>
+<tr><td class="h"><a id="L1970">1970</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $line =~ /\|/</td></tr>
+<tr><td class="h"><a id="L1984">1984</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $v =~ /\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/</td></tr>
+<tr><td class="h"><a id="L1985">1985</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $v =~ m[\A[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}\z]</td></tr>
+<tr><td class="h"><a id="L1986">1986</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $v =~ /\A[+\-]\d[\d,]*(?:\.\d+)?\z/</td></tr>
+<tr><td class="h"><a id="L1987">1987</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $v =~ /\A\(\d[\d,]*(?:\.\d+)?\)\z/</td></tr>
+<tr><td class="h"><a id="L2002">2002</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">@args &amp;&amp; @args % 2 == 0 ? :</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">@args == 1 &amp;&amp; ref $args[0] eq &#39;HASH&#39; ? :</td></tr>
-<tr><td class="h"><a id="L1990">1990</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $opts and defined $opts-&gt;{&#39;sort_by&#39;}</td></tr>
-<tr><td class="h"><a id="L1992">1992</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $opts-&gt;{&#39;sort_by&#39;} eq &#39;ARRAY&#39; ? :</td></tr>
-<tr><td class="h"><a id="L1993">1993</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $col and not $col =~ /$DA_SORTABLE_RE/</td></tr>
-<tr><td class="h"><a id="L2009">2009</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@page and exists $page[0]{$col})</td></tr>
-<tr><td class="h"><a id="L2012">2012</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$dir eq &#39;DESC&#39; ? :</td></tr>
-<tr><td class="h"><a id="L2014">2014</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $offset and $offset =~ /\A\d+\z/</td></tr>
-<tr><td class="h"><a id="L2015">2015</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $limit and $limit =~ /\A\d+\z/ and $limit &lt; @page</td></tr>
-<tr><td class="h"><a id="L2029">2029</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $csv and $csv-&gt;parse($line)</td></tr>
-<tr><td class="h"><a id="L2045">2045</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($v =~ /\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/ or $v =~ m[\A[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}\z]) { }</td></tr>
+<tr><td class="h"><a id="L2005">2005</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $opts and defined $opts-&gt;{&#39;sort_by&#39;}</td></tr>
+<tr><td class="h"><a id="L2007">2007</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">ref $opts-&gt;{&#39;sort_by&#39;} eq &#39;ARRAY&#39; ? :</td></tr>
+<tr><td class="h"><a id="L2008">2008</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $col and not $col =~ /$DA_SORTABLE_RE/</td></tr>
+<tr><td class="h"><a id="L2024">2024</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (@page and exists $page[0]{$col})</td></tr>
+<tr><td class="h"><a id="L2027">2027</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$dir eq &#39;DESC&#39; ? :</td></tr>
+<tr><td class="h"><a id="L2029">2029</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $offset and $offset =~ /\A\d+\z/</td></tr>
+<tr><td class="h"><a id="L2030">2030</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $limit and $limit =~ /\A\d+\z/ and $limit &lt; @page</td></tr>
+<tr><td class="h"><a id="L2044">2044</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $csv and $csv-&gt;parse($line)</td></tr>
+<tr><td class="h"><a id="L2060">2060</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($v =~ /\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/ or $v =~ m[\A[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}\z]) { }</td></tr>
 <tr><td class="h"></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">elsif ($v =~ /\A[+\-]?\d[\d,]*(?:\.\d+)?\z/ or $v =~ /\A\(\d[\d,]*(?:\.\d+)?\)\z/) { }</td></tr>
-<tr><td class="h"><a id="L2053">2053</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$type_count{$type} == 1 ? :</td></tr>
-<tr><td class="h"><a id="L2171">2171</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -f $p</td></tr>
-<tr><td class="h"><a id="L2175">2175</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $gz)</td></tr>
-<tr><td class="h"><a id="L2177">2177</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -f $p</td></tr>
-<tr><td class="h"><a id="L2180">2180</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$raw_table =~ /\A(.+)\.($known)\z/i ? :</td></tr>
-<tr><td class="h"><a id="L2187">2187</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my $in = &quot;IO::Uncompress::Gunzip&quot;-&gt;new($gz, &quot;MultiStream&quot;, 1, &quot;Transparent&quot;, 0, &quot;Strict&quot;, 1)</td></tr>
-<tr><td class="h"><a id="L2195">2195</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($total &gt; $max)</td></tr>
-<tr><td class="h"><a id="L2205">2205</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $err</td></tr>
-<tr><td class="h"><a id="L2207">2207</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $ext)</td></tr>
-<tr><td class="h"><a id="L2234">2234</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -f $p</td></tr>
-<tr><td class="h"><a id="L2238">2238</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $zip)</td></tr>
-<tr><td class="h"><a id="L2240">2240</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -f $p</td></tr>
-<tr><td class="h"><a id="L2247">2247</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my $in = &quot;IO::Uncompress::Unzip&quot;-&gt;new($zip, &quot;Transparent&quot;, 0)</td></tr>
-<tr><td class="h"><a id="L2262">2262</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($named and $name =~ /\.($known)\z/i and not $name =~ m[/\z])</td></tr>
-<tr><td class="h"><a id="L2269">2269</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($total &gt; $max)</td></tr>
-<tr><td class="h"><a id="L2284">2284</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if not defined $out and $status &lt; 0</td></tr>
-<tr><td class="h"><a id="L2285">2285</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not defined $out and defined $want</td></tr>
-<tr><td class="h"><a id="L2286">2286</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $out</td></tr>
-<tr><td class="h"><a id="L2321">2321</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if eval {
+<tr><td class="h"><a id="L2068">2068</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$type_count{$type} == 1 ? :</td></tr>
+<tr><td class="h"><a id="L2186">2186</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -f $p</td></tr>
+<tr><td class="h"><a id="L2190">2190</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $gz)</td></tr>
+<tr><td class="h"><a id="L2192">2192</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -f $p</td></tr>
+<tr><td class="h"><a id="L2195">2195</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$raw_table =~ /\A(.+)\.($known)\z/i ? :</td></tr>
+<tr><td class="h"><a id="L2202">2202</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my $in = &quot;IO::Uncompress::Gunzip&quot;-&gt;new($gz, &quot;MultiStream&quot;, 1, &quot;Transparent&quot;, 0, &quot;Strict&quot;, 1)</td></tr>
+<tr><td class="h"><a id="L2210">2210</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($total &gt; $max)</td></tr>
+<tr><td class="h"><a id="L2220">2220</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $err</td></tr>
+<tr><td class="h"><a id="L2222">2222</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $ext)</td></tr>
+<tr><td class="h"><a id="L2249">2249</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -f $p</td></tr>
+<tr><td class="h"><a id="L2253">2253</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (defined $zip)</td></tr>
+<tr><td class="h"><a id="L2255">2255</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless -f $p</td></tr>
+<tr><td class="h"><a id="L2262">2262</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my $in = &quot;IO::Uncompress::Unzip&quot;-&gt;new($zip, &quot;Transparent&quot;, 0)</td></tr>
+<tr><td class="h"><a id="L2277">2277</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($named and $name =~ /\.($known)\z/i and not $name =~ m[/\z])</td></tr>
+<tr><td class="h"><a id="L2284">2284</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($total &gt; $max)</td></tr>
+<tr><td class="h"><a id="L2299">2299</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if not defined $out and $status &lt; 0</td></tr>
+<tr><td class="h"><a id="L2300">2300</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if not defined $out and defined $want</td></tr>
+<tr><td class="h"><a id="L2301">2301</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $out</td></tr>
+<tr><td class="h"><a id="L2336">2336</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if eval {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;symlink $source, $alias
 }
 }</td></tr>
-<tr><td class="h"><a id="L2322">2322</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if eval {
+<tr><td class="h"><a id="L2337">2337</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if eval {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;link $source, $alias
 }
 }</td></tr>
-<tr><td class="h"><a id="L2324">2324</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">File::Copy::copy($source, $alias) ? :</td></tr>
-<tr><td class="h"><a id="L2767">2767</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $path</td></tr>
-<tr><td class="h"><a id="L2770">2770</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if index($path, &quot;\0&quot;) == -1 and do {
+<tr><td class="h"><a id="L2339">2339</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">File::Copy::copy($source, $alias) ? :</td></tr>
+<tr><td class="h"><a id="L2783">2783</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $path</td></tr>
+<tr><td class="h"><a id="L2786">2786</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if index($path, &quot;\0&quot;) == -1 and do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;BEGIN {${^WARNING_BITS} = &quot;\x55\x55\x51\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55&quot;}
 &#11;-e $path
 }</td></tr>
-<tr><td class="h"><a id="L2771">2771</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $path =~ /\A(.+)#([^#\n]+)\z/s</td></tr>
-<tr><td class="h"><a id="L2811">2811</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $text and not ref $text</td></tr>
-<tr><td class="h"><a id="L2812">2812</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $^O eq &quot;MSWin32&quot; or $^O eq &quot;cygwin&quot;</td></tr>
-<tr><td class="h"><a id="L2813">2813</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if index($text, &quot;\0&quot;) != -1 or do {
+<tr><td class="h"><a id="L2787">2787</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $path =~ /\A(.+)#([^#\n]+)\z/s</td></tr>
+<tr><td class="h"><a id="L2827">2827</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $text and not ref $text</td></tr>
+<tr><td class="h"><a id="L2828">2828</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $^O eq &quot;MSWin32&quot; or $^O eq &quot;cygwin&quot;</td></tr>
+<tr><td class="h"><a id="L2829">2829</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if index($text, &quot;\0&quot;) != -1 or do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;BEGIN {${^WARNING_BITS} = &quot;\x55\x55\x51\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55&quot;}
 &#11;-d $text
 }</td></tr>
-<tr><td class="h"><a id="L2814">2814</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $text =~ m[\A((?:[a-zA-Z0-9][a-zA-Z0-9._-]*\@)?[a-zA-Z0-9][a-zA-Z0-9._-]*):(/(?!/)[^\n]*)\z]</td></tr>
-<tr><td class="h"><a id="L2856">2856</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $path and not ref $path</td></tr>
-<tr><td class="h"><a id="L2857">2857</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if index($path, &quot;\0&quot;) == -1 and do {
+<tr><td class="h"><a id="L2830">2830</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $text =~ m[\A((?:[a-zA-Z0-9][a-zA-Z0-9._-]*\@)?[a-zA-Z0-9][a-zA-Z0-9._-]*):(/(?!/)[^\n]*)\z]</td></tr>
+<tr><td class="h"><a id="L2872">2872</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $path and not ref $path</td></tr>
+<tr><td class="h"><a id="L2873">2873</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if index($path, &quot;\0&quot;) == -1 and do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;BEGIN {${^WARNING_BITS} = &quot;\x55\x55\x51\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55\x55&quot;}
 &#11;-e $path
 }</td></tr>
-<tr><td class="h"><a id="L2858">2858</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my($host, $dir) = split_remote($path)</td></tr>
-<tr><td class="h"><a id="L2859">2859</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if _is_local_host($host)</td></tr>
-<tr><td class="h"><a id="L2868">2868</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $bare =~ /\A(?:localhost|127\.0\.0\.1|::1)\z/</td></tr>
-<tr><td class="h"><a id="L2871">2871</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $bare eq $me</td></tr>
-<tr><td class="h"><a id="L2926">2926</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless length $text</td></tr>
-<tr><td class="h"><a id="L2963">2963</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $path and -r $path</td></tr>
-<tr><td class="h"><a id="L2964">2964</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless eval {
+<tr><td class="h"><a id="L2874">2874</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless my($host, $dir) = split_remote($path)</td></tr>
+<tr><td class="h"><a id="L2875">2875</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if _is_local_host($host)</td></tr>
+<tr><td class="h"><a id="L2884">2884</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $bare =~ /\A(?:localhost|127\.0\.0\.1|::1)\z/</td></tr>
+<tr><td class="h"><a id="L2887">2887</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if $bare eq $me</td></tr>
+<tr><td class="h"><a id="L2942">2942</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless length $text</td></tr>
+<tr><td class="h"><a id="L2979">2979</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $path and -r $path</td></tr>
+<tr><td class="h"><a id="L2980">2980</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless eval {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;require Spreadsheet::ParseXLSX;
 1
 }
 }</td></tr>
-<tr><td class="h"><a id="L2965">2965</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless my $wb = eval {
+<tr><td class="h"><a id="L2981">2981</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless my $wb = eval {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;do {
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&quot;Spreadsheet::ParseXLSX&quot;-&gt;new-&gt;parse($path)
 }
 }</td></tr>
-<tr><td class="h"><a id="L2971">2971</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($rmax &gt;= $rmin)</td></tr>
-<tr><td class="h"><a id="L2974">2974</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">defined $cell ? :</td></tr>
-<tr><td class="h"><a id="L2975">2975</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if $name =~ /[^\s&quot;]/</td></tr>
-<tr><td class="h"><a id="L2976">2976</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if @cols &gt;= 3</td></tr>
-<tr><td class="h"><a id="L3051">3051</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_columns&#39;}</td></tr>
-<tr><td class="h"><a id="L3054">3054</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_column_order&#39;} and @{$self-&gt;{&#39;_column_order&#39;};}</td></tr>
-<tr><td class="h"><a id="L3058">3058</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_url&#39;}</td></tr>
-<tr><td class="h"><a id="L3065">3065</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $self-&gt;{&#39;_redis_url&#39;} and $self-&gt;{&#39;_db&#39;})</td></tr>
-<tr><td class="h"><a id="L3072">3072</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$self-&gt;{&#39;_db&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L3122">3122</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
-<tr><td class="h"><a id="L3123">3123</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;}</td></tr>
-<tr><td class="h"><a id="L3124">3124</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;}-&gt;can(&quot;dbi_source&quot;)</td></tr>
-<tr><td class="h"><a id="L3126">3126</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $@</td></tr>
-<tr><td class="h"><a id="L3168">3168</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
-<tr><td class="h"><a id="L3169">3169</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;}</td></tr>
-<tr><td class="h"><a id="L3170">3170</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;}-&gt;can(&quot;aggregate&quot;)</td></tr>
-<tr><td class="h"><a id="L3200">3200</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $self-&gt;{&#39;_mariadb&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L3240">3240</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $tables</td></tr>
-<tr><td class="h"><a id="L3344">3344</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_file_path&#39;} and -f $self-&gt;{&#39;_file_path&#39;}</td></tr>
-<tr><td class="h"><a id="L3345">3345</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_db&#39;} and $self-&gt;{&#39;_db&#39;}-&gt;can(&quot;updated&quot;)</td></tr>
-<tr><td class="h"><a id="L3385">3385</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;} and $self-&gt;{&#39;_db&#39;}-&gt;can(&quot;schema&quot;)</td></tr>
-<tr><td class="h"><a id="L3388">3388</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $@ or ref $schema ne &quot;HASH&quot;</td></tr>
-<tr><td class="h"><a id="L3514">3514</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
-<tr><td class="h"><a id="L3517">3517</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if (defined $self-&gt;{&#39;_order_col&#39;} and @args and not ref $args[0])</td></tr>
-<tr><td class="h"><a id="L3520">3520</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if exists $asked{&#39;limit&#39;} and not $asked{&#39;sort_by&#39;}</td></tr>
-<tr><td class="h"><a id="L3524">3524</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (my($rest, @page) = _unsafe_sort(@args))</td></tr>
-<tr><td class="h"><a id="L3532">3532</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cache and not @args)</td></tr>
-<tr><td class="h"><a id="L3534">3534</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
-<tr><td class="h"><a id="L3536">3536</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $hit</td></tr>
-<tr><td class="h"><a id="L3544">3544</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_url&#39;} and ref $data eq &quot;ARRAY&quot; and grep {ref $_ ne &quot;HASH&quot;;} @{$data;}</td></tr>
-<tr><td class="h"><a id="L3546">3546</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cache and not @args and defined $data)</td></tr>
-<tr><td class="h"><a id="L3548">3548</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
-<tr><td class="h"><a id="L3551">3551</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $self-&gt;{&#39;_url&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L3565">3565</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
-<tr><td class="h"><a id="L3570">3570</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cache)</td></tr>
-<tr><td class="h"><a id="L3572">3572</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
-<tr><td class="h"><a id="L3574">3574</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $hit</td></tr>
-<tr><td class="h"><a id="L3579">3579</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($@)</td></tr>
-<tr><td class="h"><a id="L3583">3583</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $data</td></tr>
-<tr><td class="h"><a id="L3589">3589</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $data eq &quot;HASH&quot;)</td></tr>
-<tr><td class="h"><a id="L3594">3594</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (@{$data;})</td></tr>
-<tr><td class="h"><a id="L3601">3601</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_url&#39;} and grep {ref $_ ne &quot;HASH&quot;;} @{$data;}</td></tr>
-<tr><td class="h"><a id="L3606">3606</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cache)</td></tr>
-<tr><td class="h"><a id="L3608">3608</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
-<tr><td class="h"><a id="L3611">3611</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $self-&gt;{&#39;_url&#39;} ? :</td></tr>
-<tr><td class="h"><a id="L3653">3653</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
-<tr><td class="h"><a id="L3656">3656</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $key and exists $COUNT_MEMO{$key}</td></tr>
-<tr><td class="h"><a id="L3659">3659</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
-<tr><td class="h"><a id="L3660">3660</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if keys %COUNT_MEMO &gt;= $COUNT_MEMO_MAX</td></tr>
-<tr><td class="h"><a id="L3673">3673</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_url&#39;} or defined $self-&gt;{&#39;_mariadb&#39;}</td></tr>
-<tr><td class="h"><a id="L3675">3675</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $file</td></tr>
-<tr><td class="h"><a id="L3677">3677</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless @st</td></tr>
+<tr><td class="h"><a id="L2987">2987</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($rmax &gt;= $rmin)</td></tr>
+<tr><td class="h"><a id="L2990">2990</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">defined $cell ? :</td></tr>
+<tr><td class="h"><a id="L2991">2991</a></td><td class="c0">50</td><td class="c3">T</td><td class="c0">F</td><td class="s">if $name =~ /[^\s&quot;]/</td></tr>
+<tr><td class="h"><a id="L2992">2992</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if @cols &gt;= 3</td></tr>
+<tr><td class="h"><a id="L3067">3067</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_columns&#39;}</td></tr>
+<tr><td class="h"><a id="L3070">3070</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_column_order&#39;} and @{$self-&gt;{&#39;_column_order&#39;};}</td></tr>
+<tr><td class="h"><a id="L3074">3074</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_url&#39;}</td></tr>
+<tr><td class="h"><a id="L3081">3081</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $self-&gt;{&#39;_redis_url&#39;} and $self-&gt;{&#39;_db&#39;})</td></tr>
+<tr><td class="h"><a id="L3088">3088</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">$self-&gt;{&#39;_db&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L3138">3138</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
+<tr><td class="h"><a id="L3139">3139</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;}</td></tr>
+<tr><td class="h"><a id="L3140">3140</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;}-&gt;can(&quot;dbi_source&quot;)</td></tr>
+<tr><td class="h"><a id="L3142">3142</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $@</td></tr>
+<tr><td class="h"><a id="L3212">3212</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
+<tr><td class="h"><a id="L3213">3213</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;}</td></tr>
+<tr><td class="h"><a id="L3214">3214</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;}-&gt;can(&quot;aggregate&quot;)</td></tr>
+<tr><td class="h"><a id="L3244">3244</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $self-&gt;{&#39;_mariadb&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L3284">3284</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $tables</td></tr>
+<tr><td class="h"><a id="L3388">3388</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_file_path&#39;} and -f $self-&gt;{&#39;_file_path&#39;}</td></tr>
+<tr><td class="h"><a id="L3389">3389</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_db&#39;} and $self-&gt;{&#39;_db&#39;}-&gt;can(&quot;updated&quot;)</td></tr>
+<tr><td class="h"><a id="L3429">3429</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless $self-&gt;{&#39;_db&#39;} and $self-&gt;{&#39;_db&#39;}-&gt;can(&quot;schema&quot;)</td></tr>
+<tr><td class="h"><a id="L3432">3432</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $@ or ref $schema ne &quot;HASH&quot;</td></tr>
+<tr><td class="h"><a id="L3558">3558</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
+<tr><td class="h"><a id="L3561">3561</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if (defined $self-&gt;{&#39;_order_col&#39;} and @args and not ref $args[0])</td></tr>
+<tr><td class="h"><a id="L3564">3564</a></td><td class="c0">0</td><td class="c0">T</td><td class="c0">F</td><td class="s">if exists $asked{&#39;limit&#39;} and not $asked{&#39;sort_by&#39;}</td></tr>
+<tr><td class="h"><a id="L3568">3568</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (my($rest, @page) = _unsafe_sort(@args))</td></tr>
+<tr><td class="h"><a id="L3576">3576</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cache and not @args)</td></tr>
+<tr><td class="h"><a id="L3578">3578</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
+<tr><td class="h"><a id="L3580">3580</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $hit</td></tr>
+<tr><td class="h"><a id="L3588">3588</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_url&#39;} and ref $data eq &quot;ARRAY&quot; and grep {ref $_ ne &quot;HASH&quot;;} @{$data;}</td></tr>
+<tr><td class="h"><a id="L3590">3590</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cache and not @args and defined $data)</td></tr>
+<tr><td class="h"><a id="L3592">3592</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
+<tr><td class="h"><a id="L3595">3595</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $self-&gt;{&#39;_url&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L3609">3609</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
+<tr><td class="h"><a id="L3614">3614</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cache)</td></tr>
+<tr><td class="h"><a id="L3616">3616</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
+<tr><td class="h"><a id="L3618">3618</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $hit</td></tr>
+<tr><td class="h"><a id="L3623">3623</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($@)</td></tr>
+<tr><td class="h"><a id="L3627">3627</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $data</td></tr>
+<tr><td class="h"><a id="L3633">3633</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (ref $data eq &quot;HASH&quot;)</td></tr>
+<tr><td class="h"><a id="L3638">3638</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless (@{$data;})</td></tr>
+<tr><td class="h"><a id="L3645">3645</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_url&#39;} and grep {ref $_ ne &quot;HASH&quot;;} @{$data;}</td></tr>
+<tr><td class="h"><a id="L3650">3650</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if ($cache)</td></tr>
+<tr><td class="h"><a id="L3652">3652</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
+<tr><td class="h"><a id="L3655">3655</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">defined $self-&gt;{&#39;_url&#39;} ? :</td></tr>
+<tr><td class="h"><a id="L3697">3697</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if $self-&gt;{&#39;_file_is_empty&#39;}</td></tr>
+<tr><td class="h"><a id="L3700">3700</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if defined $key and exists $COUNT_MEMO{$key}</td></tr>
+<tr><td class="h"><a id="L3703">3703</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">if (defined $key)</td></tr>
+<tr><td class="h"><a id="L3704">3704</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if keys %COUNT_MEMO &gt;= $COUNT_MEMO_MAX</td></tr>
+<tr><td class="h"><a id="L3717">3717</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">if defined $self-&gt;{&#39;_url&#39;} or defined $self-&gt;{&#39;_mariadb&#39;}</td></tr>
+<tr><td class="h"><a id="L3719">3719</a></td><td class="c3">100</td><td class="c3">T</td><td class="c3">F</td><td class="s">unless defined $file</td></tr>
+<tr><td class="h"><a id="L3721">3721</a></td><td class="c0">50</td><td class="c0">T</td><td class="c3">F</td><td class="s">unless @st</td></tr>
 </table>
 </body>
 </html>
