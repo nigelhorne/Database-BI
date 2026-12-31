@@ -482,7 +482,7 @@ sub lookups_addresses ($self) {
 	my $placed = grep { my $v = $value_of{$_}; grep { defined && length } @$v } @addresses;
 	$ok = eval {
 		$folder->make_path;
-		Database::BI::Controller::Dashboard::_write_file_atomically($dest->to_string, Database::BI::Controller::Dashboard::_serialize_csv(\@rows, [ $key, @names ]));
+		Database::BI::Controller::Dashboard::_write_file_atomically($dest->to_string, Database::BI::Controller::Export::_serialize_csv(\@rows, [ $key, @names ]));
 		$made->{$rel} = { col => $col, spec => $self->param('l'), made => time };
 		$models->{address_files} = $made;
 		$self->_write_models($models);

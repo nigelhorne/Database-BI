@@ -1551,7 +1551,7 @@ subtest 'GET /view/sales dashboard JS defines __biDropCallback and __biDropLabel
 	Readonly my @HOSTILE_TEXT => ($UMLAUT, $EMOJI, "${RLO}5h", $ZALGO, "5h$ZALGO", "${UMLAUT}5h", "5${EMOJI}");
 	Readonly my $MAX_SECONDS_DIGITS => 308;		# 10**308 is below the largest double, 10**309 is not
 	Readonly my $MAX_WEEKS_DIGITS   => 302;
-	Readonly my $INERT   => \&Database::BI::Controller::Dashboard::_inert_cell;
+	Readonly my $INERT   => \&Database::BI::Controller::Export::_inert_cell;
 	Readonly my $REMOTE  => \&Database::BI::Controller::Dashboard::_remote_allowed;
 
 	my $printable = sub { my $v = shift; return defined $v ? ($v eq '' ? '(empty)' : $v =~ s/([^\x20-\x7e])/sprintf('<%X>', ord $1)/ger) : 'undef' };

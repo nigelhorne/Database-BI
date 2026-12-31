@@ -3217,7 +3217,7 @@ sub visual_download ($self) {
 		$self->res->headers->content_disposition(
 			"attachment; filename=\"visual-$n.csv\""
 		);
-		return $self->render(data => Database::BI::Controller::Dashboard::_serialize_csv($records, $ctx->{columns}, 1), format => 'txt');
+		return $self->render(data => Database::BI::Controller::Export::_serialize_csv($records, $ctx->{columns}, 1), format => 'txt');
 	}
 
 	# PNG: not implemented in the server (canvas/SVG rendering is client-side).

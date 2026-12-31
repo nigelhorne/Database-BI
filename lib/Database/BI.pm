@@ -35,19 +35,6 @@ use version; our $VERSION = version->declare('0.028.2');
 # TODO: Async work: long joins and geocoding block a worker.  Use
 #	Mojo::IOLoop->subprocess, or the server-sent-events streaming, for
 #	progress and free workers.
-# TODO: Generated CI: the Windows cpanm retry, and the cache that never fills
-#	on Windows (installs go into Perl's own site folder), belong in App::GHGen's
-#	template, not in perl-ci.yml, which it overwrites.
-# TODO: Split Controller::ExportAccess into Export and Access, so the code that
-#	saves is apart from the code that imports and guards.  Export: export_data,
-#	export_write, dirs_api, and the serialisers and _render_* (CSV, JSON,
-#	SQLite, PDF) moved from Dashboard.pm, with _write_sqlite_db.  Access:
-#	request_refusal, require_login, login, logout, stat_api and the uploads.
-#	Calls into the moved subs (Charts' pivot export, Canvas' card CSV,
-#	Dashboard's extract) become full-name function calls and lose :Protected;
-#	the PDF constants become Readonly our with aliases.  Image export has no
-#	server code (it is drawn in the browser), and PDF layout is already
-#	Database::BI::Pdf, so neither needs a class of its own.
 
 # Default config values used by the Config plugin and referenced explicitly
 # in startup() so callers always get a resolved value.
@@ -3692,7 +3679,7 @@ sub startup ($self) {
 	$self->hook(before_dispatch => sub {
 		my $c = shift;
 		require Database::BI::Controller::Dashboard;
-		my $refusal = Database::BI::Controller::ExportAccess::request_refusal($c) // return;
+		my $refusal = Database::BI::Controller::Access::request_refusal($c) // return;
 		$c->stash(buffer => 0);
 		return $c->render(json => { error => $refusal }, status => 403)
 			if $c->req->method !~ /\A(?:GET|HEAD)\z/;
@@ -4052,12 +4039,12 @@ sub startup ($self) {
 	# links, whose signed, expiring token is their own permission.  Everything
 	# else goes through require_login, which lets every request in when no
 	# password_hash is set.
-	$r->get('/login')    ->to('ExportAccess#login_form');
-	$r->post('/login')   ->to('ExportAccess#login');
-	$r->post('/logout')  ->to('ExportAccess#logout');
+	$r->get('/login')    ->to('Access#login_form');
+	$r->post('/login')   ->to('Access#login');
+	$r->post('/logout')  ->to('Access#logout');
 	$r->get('/share/:id')->to('Canvas#share_view');
 	$r->get('/embed/:id')->to('Canvas#embed_view');
-	$r = $r->under('/')->to('ExportAccess#require_login');
+	$r = $r->under('/')->to('Access#require_login');
 
 	$r->get('/')->to('Dashboard#index');
 	$r->get('/tutorial')->to('Dashboard#tutorial');
@@ -4070,12 +4057,12 @@ sub startup ($self) {
 	$r->get('/api/range')->to('Dashboard#range_api');
 	$r->get('/import')->to('Dashboard#import_url');
 	$r->get('/combine')->to('Dashboard#combine_tables');
-	$r->get('/export')->to('ExportAccess#export_data');
-	$r->post('/export')->to('ExportAccess#export_write');
-	$r->get('/api/dirs')->to('ExportAccess#dirs_api');
-	$r->get('/api/stat')->to('ExportAccess#stat_api');
-	$r->post('/upload')->to('ExportAccess#upload_file');
-	$r->post('/uploads/clear')->to('ExportAccess#clear_uploads');
+	$r->get('/export')->to('Export#export_data');
+	$r->post('/export')->to('Export#export_write');
+	$r->get('/api/dirs')->to('Export#dirs_api');
+	$r->get('/api/stat')->to('Access#stat_api');
+	$r->post('/upload')->to('Access#upload_file');
+	$r->post('/uploads/clear')->to('Access#clear_uploads');
 	$r->get('/graph')->to('Charts#graph_view');
 	$r->get('/pie')->to('Charts#pie_view');
 	$r->get('/heatmap')->to('Charts#heatmap_view');

@@ -601,7 +601,7 @@ subtest 'P3 _lookup_place_ok: allowed = in data_dir or (temp folder exists and i
 };
 
 subtest 'P4 _inert_cell: made text = starts a formula, or a sign followed by something that is not a number' => sub {
-	my $inert = \&Database::BI::Controller::Dashboard::_inert_cell;
+	my $inert = \&Database::BI::Controller::Export::_inert_cell;
 	# always: made text whatever follows.  blank: made text unless only a number follows
 	# (a tab and then digits is just digits).  sign: the same, but a lone sign is left alone.
 	my %first = (always => [ '=', '@' ], blank => [ "\t", "\r" ], sign => [ '+', '-' ], other => [ 'a', '0', ' ', '#' ]);
@@ -636,8 +636,8 @@ subtest 'P4 _inert_cell: made text = starts a formula, or a sign followed by som
 };
 
 subtest 'P4 _serialize_csv: a download is the plain file of the made-text cells (the flag commutes with the cell rule)' => sub {
-	my $csv   = \&Database::BI::Controller::Dashboard::_serialize_csv;
-	my $inert = \&Database::BI::Controller::Dashboard::_inert_cell;
+	my $csv   = \&Database::BI::Controller::Export::_serialize_csv;
+	my $inert = \&Database::BI::Controller::Export::_inert_cell;
 	my @cells = ('', 'Ann', '=1+1', '@SUM(A1)', '-5', '+1.5', '-x', '+', "a,b", 'say "hi"', "=a,b", "\x{fc}\x{df}", "=\x{fc}");
 	my @names = ('id', '=evil', '-x');
 	my @rows  = map { my $v = $_; +{ id => $v, '=evil' => $v, '-x' => $v } } @cells;

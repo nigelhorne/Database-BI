@@ -1216,11 +1216,11 @@ sub pivot_view ($self) {
 			}
 		}
 		my @export_cols = (@rows, @cols, map { $_->{as} } @measures);
-		return $self->_render_csv(\@grid_records, \@export_cols, 'pivot')
+		return Database::BI::Controller::Export::_render_csv($self, \@grid_records, \@export_cols, 'pivot')
 			if $format eq 'csv';
-		return $self->_render_sqlite(\@grid_records, \@export_cols, 'pivot')
+		return Database::BI::Controller::Export::_render_sqlite($self, \@grid_records, \@export_cols, 'pivot')
 			if $format eq 'sqlite' || $format eq 'sql';
-		return $self->_render_json(\@grid_records, \@export_cols, 'pivot')
+		return Database::BI::Controller::Export::_render_json($self, \@grid_records, \@export_cols, 'pivot')
 			if $format eq 'json';
 		if ($format eq 'xlsx') {
 			$self->stash(buffer => 0);

@@ -32,7 +32,7 @@ Readonly my $GET_COLS		=> \&Database::BI::Controller::Dashboard::_get_columns;
 Readonly my $SPEC_URL		=> \&Database::BI::Controller::Dashboard::_spec_to_url;
 Readonly my $CSV_ROW		=> \&Database::BI::Controller::Dashboard::_csv_row;
 Readonly my $LIST_DIR		=> \&Database::BI::Controller::Dashboard::_list_dir;
-Readonly my $WRITE_SQLITE	=> \&Database::BI::Controller::Dashboard::_write_sqlite_db;
+Readonly my $WRITE_SQLITE	=> \&Database::BI::Controller::Export::_write_sqlite_db;
 Readonly my $BUILD_URL		=> \&Database::BI::Controller::Dashboard::_build_export_url;
 Readonly my $RESOLVE_LANG	=> \&Database::BI::Controller::Dashboard::_resolve_language;
 Readonly my $FILTER		=> \&Database::BI::Controller::Dashboard::_apply_filter_spec;
@@ -765,7 +765,7 @@ subtest '_csv_row path-E: undef field -> empty string in output' => sub {
 }
 
 # ======================================================================
-# PATH COVERAGE: Dashboard::_write_sqlite_db
+# PATH COVERAGE: Export::_write_sqlite_db
 #
 # CFG:
 #   A: empty columns list       -> croak (no columns)
@@ -1401,7 +1401,7 @@ subtest 'HTTP export path-D: url: spec with private IP -> blocked -> 404' => sub
 	require Database::BI::Calc;
 	require Database::BI::Alert;
 	Readonly my $YMD      => \&Database::BI::Calc::_ymd;
-	Readonly my $INERT    => \&Database::BI::Controller::Dashboard::_inert_cell;
+	Readonly my $INERT    => \&Database::BI::Controller::Export::_inert_cell;
 	Readonly my $REMOTE   => \&Database::BI::Controller::Dashboard::_remote_allowed;
 	Readonly my $OWNED    => \&Database::BI::Controller::Dashboard::_owned_by_us;
 	Readonly my $PLACE    => \&Database::BI::Controller::Dashboard::_lookup_place_ok;

@@ -306,7 +306,7 @@ for my $module (sort keys %MESSAGE_FILES) {
 	(my $source = Mojo::File->new($MESSAGE_FILES{$module})->slurp) =~ s/\r\n/\n/g;
 	# The controller is several files; a message is raised from any of them.
 	if ($module eq 'Dashboard') {
-		for my $area (qw(Canvas Charts ExportAccess Geo Models)) {
+		for my $area (qw(Access Canvas Charts Export Geo Models)) {
 			(my $more = Mojo::File->new("lib/Database/BI/Controller/$area.pm")->slurp) =~ s/\r\n/\n/g;
 			$source .= "\n" . $more;
 		}
@@ -3909,7 +3909,7 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		restore_all();
 
 		# The export is written to a temporary file beside its name, then renamed.
-		mock('Database::BI::Controller::ExportAccess::tempfile' => $boom);
+		mock('Database::BI::Controller::Export::tempfile' => $boom);
 		my $outdir = tempdir(CLEANUP => 1);
 		$tm->post_ok("/export?l=$SPEC&dir=" . $e->($outdir) . '&filename=x.csv')->status_is(500);
 		message_ok(Dashboard => 'error_write_failed', $tm->tx->res->json->{error}, [undef]);
@@ -3938,7 +3938,7 @@ subtest 'Geocode.models_with_cache -- does not mutate the caller hashref' => sub
 		message_ok(Dashboard => 'error_uploads_clear', $tm->tx->res->json->{error});
 		restore_all();
 
-		mock('Database::BI::Controller::Dashboard::_write_sqlite_db' => $boom);
+		mock('Database::BI::Controller::Export::_write_sqlite_db' => $boom);
 		$tm->get_ok("/export?l=$SPEC&format=sqlite")->status_is(500);
 		message_ok(Dashboard => 'error_export_sqlite', $tm->tx->res->body);
 		restore_all();

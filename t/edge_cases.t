@@ -2874,9 +2874,9 @@ subtest 'GET /map -- many rows at one place: capped, escaped, linked' => sub {
 #                    read as "no roots".
 # ---------------------------------------------------------------------------
 {
-	Readonly my $INERT      => \&Database::BI::Controller::Dashboard::_inert_cell;
+	Readonly my $INERT      => \&Database::BI::Controller::Export::_inert_cell;
 	Readonly my $REMOTE_OK  => \&Database::BI::Controller::Dashboard::_remote_allowed;
-	Readonly my $SERIALIZE  => \&Database::BI::Controller::Dashboard::_serialize_csv;
+	Readonly my $SERIALIZE  => \&Database::BI::Controller::Export::_serialize_csv;
 	Readonly my $BIG        => 1_000_000;
 	Readonly my $QUICK_S    => 3;
 	Readonly my %SPECIAL    => (null => '/dev/null', random => '/dev/urandom');

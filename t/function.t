@@ -901,7 +901,7 @@ subtest '_csv_row -- newline inside field triggers quoting' => sub {
 # Subtest: _serialize_csv -- full document output
 # ---------------------------------------------------------------------------
 subtest '_serialize_csv -- produces header + data rows' => sub {
-	my $fn = \&Database::BI::Controller::Dashboard::_serialize_csv;
+	my $fn = \&Database::BI::Controller::Export::_serialize_csv;
 
 	my $records = [
 		{ name => 'Alice', score => 95 },
@@ -918,7 +918,7 @@ subtest '_serialize_csv -- produces header + data rows' => sub {
 };
 
 subtest '_serialize_csv -- special characters are RFC 4180 quoted' => sub {
-	my $fn = \&Database::BI::Controller::Dashboard::_serialize_csv;
+	my $fn = \&Database::BI::Controller::Export::_serialize_csv;
 	my $records = [{ note => 'hello, world' }];
 	my $csv = $fn->($records, ['note']);
 	like $csv, qr/"hello, world"/, 'field with comma is quoted in CSV output';
@@ -1051,7 +1051,7 @@ subtest 'Dashboard::_spec_to_url -- unknown spec falls back to /' => sub {
 # ---------------------------------------------------------------------------
 # Subtest: _write_sqlite_db -- produces a valid SQLite binary
 # ---------------------------------------------------------------------------
-subtest 'Dashboard::_write_sqlite_db -- creates valid SQLite blob' => sub {
+subtest 'Export::_write_sqlite_db -- creates valid SQLite blob' => sub {
 	SKIP: {
 		eval { require DBI; DBI->install_driver('SQLite') }
 			or skip 'DBD::SQLite not available', 3;
@@ -1062,7 +1062,7 @@ subtest 'Dashboard::_write_sqlite_db -- creates valid SQLite blob' => sub {
 		my $columns = [qw(name score)];
 
 		my $blob = eval {
-			Database::BI::Controller::Dashboard::_write_sqlite_db(undef, $records, $columns)
+			Database::BI::Controller::Export::_write_sqlite_db(undef, $records, $columns)
 		};
 		is $@, '', '_write_sqlite_db does not throw';
 		ok length($blob) > 0, 'returns non-empty binary blob';
@@ -2771,14 +2771,14 @@ subtest 'Dashboard::_list_dir -- both dirs and files listed result has no circul
 };
 
 # ============================================================================
-# PART 21: Dashboard::_write_sqlite_db -- empty columns guard
+# PART 21: Export::_write_sqlite_db -- empty columns guard
 #
 # An empty column list would produce "CREATE TABLE data ()" which is invalid
 # SQLite syntax.  The function must croak with a recognisable message before
 # touching the filesystem so no orphaned temp file is left behind.
 # ============================================================================
 
-subtest 'Dashboard::_write_sqlite_db -- empty columns list croaks before file creation' => sub {
+subtest 'Export::_write_sqlite_db -- empty columns list croaks before file creation' => sub {
 	SKIP: {
 		eval { require DBI; DBI->install_driver('SQLite') }
 			or skip 'DBD::SQLite not available', 1;
@@ -2786,7 +2786,7 @@ subtest 'Dashboard::_write_sqlite_db -- empty columns list croaks before file cr
 		# Pass undef as $self -- _write_sqlite_db only uses $self for the
 		# tempfile call (which pulls from the system tmpdir, not from the app).
 		throws_ok {
-			Database::BI::Controller::Dashboard::_write_sqlite_db(undef, [], [])
+			Database::BI::Controller::Export::_write_sqlite_db(undef, [], [])
 		} qr/no columns/i,
 			'_write_sqlite_db croaks with a "no columns" message for an empty column list';
 	}
@@ -7384,7 +7384,7 @@ sub croak_rethrow {
 	Readonly my $PERL_INTERNAL_WARNING => qr/uninitialized|isn't numeric|substr outside|Deep recursion|Odd number|Wide character|filename containing newline|masks earlier|Invalid \\0/;
 
 	no strict 'refs';
-	my @CONTROLLERS = ($DASH, map { "Database::BI::Controller::$_" } qw(Canvas Charts ExportAccess Geo Models));
+	my @CONTROLLERS = ($DASH, map { "Database::BI::Controller::$_" } qw(Access Canvas Charts Export Geo Models));
 	my %F = map { my $n = $_; my ($pkg) = grep { defined &{"${_}::$n"} } @CONTROLLERS; $n => \&{($pkg // $DASH) . "::$n"} } qw(
 		_pagination _breadcrumb_trail _crumb_local _crumb_parent _crumb_label _crumb_spec_name
 		_crumb_view_suffix _crumb_chart_subject _template_languages _has_templates _data_dir_for
@@ -9822,7 +9822,7 @@ sub croak_rethrow {
 {
 	Readonly my $D => 'Database::BI::Controller::Dashboard';
 	no strict 'refs';
-	my @CTL = ($D, map { "Database::BI::Controller::$_" } qw(Canvas Charts ExportAccess Geo Models));
+	my @CTL = ($D, map { "Database::BI::Controller::$_" } qw(Access Canvas Charts Export Geo Models));
 	my %H = map { my $n = $_; my ($pkg) = grep { defined &{"${_}::$n"} } @CTL; $n => \&{($pkg // $D) . "::$n"} } qw(
 		_analysis_json_error _is_sqlite_file is_supported_file canonical_spec _canonical_store_keys
 		_canvas_map_html _canvas_window_columns _color_rule_index _cross_row_aliases _drop_unknown_keys
@@ -10550,26 +10550,26 @@ sub croak_rethrow {
 		ok $platform !~ m{/}, 'a configured platform cannot climb out of templates/';
 	};
 
-	subtest 'Dashboard::_render_csv, _render_json and _render_sqlite' => sub {
+	subtest 'Export::_render_csv, _render_json and _render_sqlite' => sub {
 		my ($tm) = $fixture_app->();
 		my $c = dash_controller($tm->app, '/');
-		$c->_render_csv([ { a => '1,2', b => qq{say "hi"} } ], [qw(a b)], 'out');
+		Database::BI::Controller::Export::_render_csv($c, [ { a => '1,2', b => qq{say "hi"} } ], [qw(a b)], 'out');
 		like $c->res->headers->content_disposition, qr/filename="out\.csv"/, 'a CSV download';
 		is $c->res->body, qq{a,b\r\n"1,2","say ""hi"""\r\n}, 'quoted as RFC 4180 says';
 		$c = dash_controller($tm->app, '/');
-		$c->_render_json([ { a => '</script>' } ], ['a'], 'out');
+		Database::BI::Controller::Export::_render_json($c, [ { a => '</script>' } ], ['a'], 'out');
 		is_deeply $c->res->json, [ { a => '</script>' } ], 'the rows as JSON';
 		like $c->res->headers->content_disposition, qr/filename="out\.json"/, 'a JSON download';
 		$c = dash_controller($tm->app, '/');
-		$c->_render_sqlite([ { a => 1 } ], ['a'], 'out');
+		Database::BI::Controller::Export::_render_sqlite($c, [ { a => 1 } ], ['a'], 'out');
 		is substr($c->res->body, 0, 16), "SQLite format 3\0", 'a SQLite file';
 		$c = dash_controller($tm->app, '/');
 		$tm->app->log->level('fatal');
-		Test::Mockingbird::mock("${D}::_write_sqlite_db", sub { die "disk full\n" });
-		$c->_render_sqlite([ { a => 1 } ], ['a'], 'out');
+		Test::Mockingbird::mock("Database::BI::Controller::Export::_write_sqlite_db", sub { die "disk full\n" });
+		Database::BI::Controller::Export::_render_sqlite($c, [ { a => 1 } ], ['a'], 'out');
 		is $c->res->code, 500, 'a failed export is a 500';
 		unlike $c->res->body, qr/disk full/, 'whose reason stays in the log';
-		Test::Mockingbird::unmock("${D}::_write_sqlite_db");
+		Test::Mockingbird::unmock("Database::BI::Controller::Export::_write_sqlite_db");
 	};
 
 	subtest 'Dashboard::_page_columns -- the page with its fields drawn' => sub {
@@ -11722,8 +11722,8 @@ subtest 'header detection -- digits of another script are not a date' => sub {
 # guard that must hold.
 # ============================================================================
 
-subtest 'Dashboard::_inert_cell -- a spreadsheet never runs a downloaded cell' => sub {
-	my $fn = \&Database::BI::Controller::Dashboard::_inert_cell;
+subtest 'Export::_inert_cell -- a spreadsheet never runs a downloaded cell' => sub {
+	my $fn = \&Database::BI::Controller::Export::_inert_cell;
 	my @warned;
 	local $SIG{__WARN__} = sub { push @warned, @_ };
 
@@ -11757,13 +11757,13 @@ subtest 'Dashboard::_inert_cell -- a spreadsheet never runs a downloaded cell' =
 	diag "applied to '=1': ", $fn->('=1') if $ENV{TEST_VERBOSE};
 };
 
-subtest 'Dashboard::_serialize_csv -- only a download is made inert' => sub {
-	my $fn   = \&Database::BI::Controller::Dashboard::_serialize_csv;
+subtest 'Export::_serialize_csv -- only a download is made inert' => sub {
+	my $fn   = \&Database::BI::Controller::Export::_serialize_csv;
 	my @rows = ({ '=h' => '=1', b => '-5' }, { '=h' => undef, b => '@x' });
 	my @cols = ('=h', 'b');
 
 	my @seen;
-	Test::Mockingbird::mock('Database::BI::Controller::Dashboard::_inert_cell', sub { push @seen, $_[0]; return "<$_[0]>" if defined $_[0]; undef });
+	Test::Mockingbird::mock('Database::BI::Controller::Export::_inert_cell', sub { push @seen, $_[0]; return "<$_[0]>" if defined $_[0]; undef });
 	my $exact = $fn->(\@rows, \@cols);
 	is_deeply \@seen, [], 'a saved file never asks _inert_cell: it is read back by recipes' or diag explain \@seen;
 	is $exact, "=h,b\r\n=1,-5\r\n,\@x\r\n", 'and is written exactly';

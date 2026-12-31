@@ -1056,7 +1056,7 @@ sub _source {
 	return { file => $paths[0], lines => \@lines, code => \@code };
 }
 
-my $src = _source(map { $t->app->home->child("lib/Database/BI/Controller/$_.pm") } qw(Dashboard Canvas Charts ExportAccess Geo Models));
+my $src = _source(map { $t->app->home->child("lib/Database/BI/Controller/$_.pm") } qw(Dashboard Access Canvas Charts Export Geo Models));
 my $tpl = _source($t->app->home->child('templates/web/en/canvas.html.tt'));
 
 # The code of one sub, comments removed: a sentence about a rule must not be

@@ -322,13 +322,6 @@ Readonly my $LOOKUP_MAX_BYTES      => 8 * 1_048_576;	# a bigger file is a join, 
 Readonly our $LOOKUP_NAME_RE        => qr/\A[A-Za-z_][A-Za-z0-9_]*\z/;
 Readonly my $MAX_PREFIX_LEN        => 20;
 Readonly my $DEFAULT_PER_PAGE      => 200;
-# A PDF of more rows than this is laid out in a process of its own (about 0.4 ms
-# a row), so the worker goes on serving meanwhile; and how long that may take.
-Readonly my $PDF_SUBPROCESS_ROWS => 2_000;
-Readonly my $PDF_SUBPROCESS_SECONDS => 600;
-
-# Most rows the server lays out in a PDF (config print_pdf_max_rows).
-Readonly my $PDF_MAX_ROWS          => 50_000;
 Readonly my $MAX_PER_PAGE          => 2_000;
 # The page sizes offered under a table or pivot and on /preferences; 0 is every
 # row on one page.  The preference is the cookie $PAGE_SIZE_COOKIE (the server
@@ -1521,7 +1514,7 @@ sub accelerate {
 		1;
 	};
 	croak $c->_i18n('error_accel_open', $spec, _tidy_error($@)) unless $ok;
-	my $bytes = eval { $c->_write_sqlite_db($records, \@columns, 'extract') };
+	my $bytes = eval { Database::BI::Controller::Export::_write_sqlite_db($c, $records, \@columns, 'extract') };
 	croak $c->_i18n('error_accel_build', $spec, _tidy_error($@)) unless defined $bytes;
 
 	my $cache = _extract_store($c->app);
@@ -3808,27 +3801,6 @@ sub _list_dir :Protected ($self, $dir, $want_files) {
 	};
 }
 
-# _write_sqlite_db($self, $records, $columns, $table) -> $raw_bytes
-#
-# Purpose: $records as a SQLite database of one table, every column TEXT, as
-#          the file's bytes.  Used by both _render_sqlite (HTTP download) and
-#          export_write (filesystem write); Database::Join::Catalog writes it.
-# Entry:   $records is an arrayref of hashrefs; $columns is an arrayref of names;
-#          $table names the table, "data" unless given.  An extract passes
-#          "extract", which Database::Abstraction before 0.54 needed (it could
-#          not read a table called "data"); extracts already built use it.
-# Exit:    Returns scalar binary string.  Croaks when it cannot be written.
-# Side Effects: Catalog makes and removes one temporary file under tmpdir.
-sub _write_sqlite_db :Protected ($self, $records, $columns, $table = 'data') {
-	# D~ fix: an empty column list would be "CREATE TABLE data ()", which is
-	# invalid SQLite syntax; this message is the one readers have seen.
-	croak 'Cannot export SQLite: result set has no columns'
-		unless @$columns;
-
-	require Database::Join::Catalog;
-	return Database::Join::Catalog->sqlite_bytes(table => $table, columns => $columns, rows => $records);
-}
-
 # _run_pipeline_source($self) -> ($src, $records, \@columns, $left_label) or ()
 #
 # Purpose: Inner pipeline: opens the left spec, builds the join chain, fetches
@@ -5505,203 +5477,6 @@ sub _decode_cell {
 	return $s unless defined $s;
 	utf8::decode($s) unless utf8::is_utf8($s);
 	$s;
-}
-
-# _export_selection($self, $records, \@columns) -> ($records, \@columns)
-#
-# Purpose: Narrow an export to the columns the reader's table still shows, in
-#          the table's order.  Deleting or dragging a column happens only in
-#          the browser, so the Export panel sends what is left as repeated
-#          xcol= and the server applies it here.
-# Entry:   $self is the controller (called as a function: it only reads
-#          params); $records are hashrefs, possibly locked (SQL backends), so
-#          new hashes are built and the originals never written.
-# Exit:    The same two refs when xcol is absent or names no column of the
-#          view; otherwise new refs holding only the known, de-duplicated
-#          names.  Unknown names are ignored, not an error.
-sub _export_selection {
-	my ($self, $records, $columns) = @_;
-	my %known = map { $_ => 1 } @$columns;
-	my %seen;
-	my @keep = grep { $known{$_} && !$seen{$_}++ }
-		grep { defined && length } @{ $self->every_param('xcol') };
-	return ($records, $columns) unless @keep;
-	return ([ map { _row_subset($_, \@keep) } @$records ], \@keep);
-}
-
-# _row_subset(\%row, \@columns) -> \%new_row
-#
-# Purpose: Copy the named columns of one row into a plain hash.  A column the
-#          row lacks becomes undef: reading it directly would croak on a
-#          locked (restricted) hash from a SQL backend.
-sub _row_subset {
-	my ($row, $columns) = @_;
-	return +{ map { $_ => (exists $row->{$_} ? $row->{$_} : undef) } @$columns };
-}
-
-# _serialize_json($records, \@columns) -> $utf8_bytes
-#
-# Purpose: A JSON array of row objects whose keys follow @$columns.  A hash
-#          has no order, so encode_json on the rows would list keys in any
-#          order and a column the reader dragged would not stay put.
-# Entry:   $records are hashrefs; $columns the names, in the order wanted.
-# Exit:    UTF-8 bytes.  A column a row lacks is written as null.
-sub _serialize_json {
-	my ($records, $columns) = @_;
-	my @names = map { encode_json($_) } @$columns;
-	my @objects = map {
-		my $row = _row_subset($_, $columns);
-		'{' . join(',', map { $names[$_] . ':' . encode_json($row->{ $columns->[$_] }) } 0 .. $#names) . '}';
-	} @$records;
-	return '[' . join(',', @objects) . ']';
-}
-
-# _inert_cell($value) -> $value
-#
-# Purpose: A spreadsheet runs a cell that begins =, +, -, @, a tab or a return
-#          as a formula, and the data may be a stranger's.  An apostrophe in
-#          front makes it text.  A lone + or - is left alone, and so is
-#          anything that reads as a number once a leading + is set aside (-5,
-#          +1.5, -$1,000, +44 20 7946 0000): digits cannot run anything.
-# Entry:   $value may be undef.
-# Exit:    $value, with a leading apostrophe when it could be run.
-sub _inert_cell {
-	my ($value) = @_;
-	return $value unless defined $value && $value =~ /\A(?:[=\@\t\r]|[+\-].)/s;
-	(my $unsigned = $value) =~ s/\A\+(?![+\-])//;
-	return defined Database::BI::Util::parse_number($unsigned) ? $value : "'$value";
-}
-
-# _serialize_csv($records, \@columns, $download) -> $utf8_string
-#
-#
-# Purpose: Build a complete RFC 4180 CSV document (header + data rows) from
-#          $records.  Shared by _render_csv (HTTP download) and the csv branch
-#          of export_write (filesystem write) to eliminate duplicated logic.
-# Entry:   $records is an arrayref of hashrefs; $columns is an arrayref of names.
-#          $download is true for a file sent to a browser, which is opened in a
-#          spreadsheet: its names and cells go through _inert_cell.  A file
-#          saved on the server is read back (recipes, lookups), so it is exact.
-# Exit:    Returns a UTF-8 Perl string ending with CRLF.
-#
-# Optimisation: rows are collected in @lines and joined in one operation.
-# The previous pattern ($out .= _csv_row(...) per row) triggers O(N) string
-# reallocations; joining a pre-built array is a single O(total_bytes) allocation.
-# For exports of thousands of rows the difference is measurable.
-#
-# XS note: for very large exports, replacing _csv_row with Text::CSV_XS
-# (available from CPAN) would further reduce serialisation time -- its C-level
-# implementation is roughly 5-10x faster than the pure-Perl version here.
-sub _serialize_csv {
-	my ($records, $columns, $download) = @_;
-	my $cell  = $download ? \&_inert_cell : sub { $_[0] };
-	my @lines = _csv_row(map { $cell->($_) } @$columns);
-	for my $row (@$records) {
-		push @lines, _csv_row(map { $cell->($row->{$_}) } @$columns);
-	}
-	return encode('UTF-8', join('', @lines));
-}
-
-# _render_csv($self, $records, \@columns, $name) -> void (renders response)
-#
-# Purpose: Serialise $records to RFC 4180 CSV and emit as a UTF-8 download.
-# Entry:   $name is a safe filename stem (alphanumeric/underscore).
-# Exit:    Renders the Mojolicious response; does not return a meaningful value.
-# Side Effects: Writes HTTP response headers and body.
-sub _render_csv :Protected ($self, $records, $columns, $name) {
-	$self->stash(buffer => 0);
-	$self->res->headers->content_type('text/csv; charset=UTF-8');
-	$self->res->headers->content_disposition(qq{attachment; filename="${name}.csv"});
-	$self->render(data => _serialize_csv($records, $columns, 1));
-}
-
-# _render_pdf($self, $records, \@columns, $name, $label) -> void (renders response)
-#
-# Purpose: The view as a PDF made here, for views too many rows for the
-#          browser to lay out.  A heading names the filters and time range;
-#          sort=/dir= order the rows as the table showed them.
-# Entry:   $name is a safe filename stem; $label the view's name.
-# Exit:    Renders the PDF, or 413 past config print_pdf_max_rows (default
-#          $PDF_MAX_ROWS).  Past $PDF_SUBPROCESS_ROWS rows it renders later,
-#          from a subprocess (not on Windows, where Mojolicious has none).
-sub _render_pdf :Protected ($self, $records, $columns, $name, $label) {
-	my $max = $self->app->config('print_pdf_max_rows');
-	$max = $PDF_MAX_ROWS unless defined $max && !ref $max && $max =~ /\A[0-9]+\z/ && $max > 0;
-	if (@$records > $max) {
-		return $self->render(status => 413,
-			text => sprintf(_message_text('error_pdf_too_many'), scalar @$records, $max));
-	}
-	my $sort = $self->param('sort');
-	if (defined $sort && length $sort && grep { $_ eq $sort } @$columns) {
-		$records = _sort_records($records, $sort, ($self->param('dir') // '') eq 'desc' ? 'desc' : 'asc');
-	}
-	my $heading = view_heading($self, $label);
-	require Database::BI::Pdf;
-	my @cols = @$columns;
-	my @lines = @{ $heading->{lines} };
-	push @lines, scalar(@$records) . ' row' . (@$records == 1 ? '' : 's')
-		. ', printed ' . Database::BI::Util::minute_stamp(localtime);
-	my %page = (
-		title   => $heading->{title},
-		lines   => \@lines,
-		columns => \@cols,
-		rows    => [ map {
-			my $r = $_;
-			[ map { my $v = $r->{$_}; !defined $v ? '' : ref $v ? Mojo::JSON::encode_json($v) : $v } @cols ]
-		} @$records ],
-	);
-	my $send = sub ($c, $pdf) {
-		$c->stash(buffer => 0);
-		$c->res->headers->content_type('application/pdf');
-		$c->res->headers->content_disposition(qq{attachment; filename="${name}.pdf"});
-		$c->render(data => $pdf);
-	};
-	return $self->$send(Database::BI::Pdf::table_pdf(%page))
-		if @$records <= $PDF_SUBPROCESS_ROWS || $^O eq 'MSWin32';
-
-	# Every message is worded above: the request's language does not last
-	# past this action.
-	$self->render_later;
-	$self->inactivity_timeout($PDF_SUBPROCESS_SECONDS);
-	require Mojo::IOLoop;
-	Mojo::IOLoop->subprocess->run(
-		sub { return Database::BI::Pdf::table_pdf(%page) },
-		sub ($subprocess, $error, $pdf = undef) {
-			return $self->reply->exception($error) if $error;
-			$self->$send($pdf);
-		},
-	);
-}
-
-# _render_sqlite($self, $records, \@columns, $name) -> void (renders response)
-#
-# Purpose: Write $records to a SQLite database and emit it as a binary download.
-# Entry:   $name is a safe filename stem.
-# Exit:    Renders the Mojolicious response.
-# Side Effects: Creates and unlinks a temporary file; writes HTTP response.
-sub _render_sqlite :Protected ($self, $records, $columns, $name) {
-	$self->stash(buffer => 0);
-	my $data = eval { $self->_write_sqlite_db($records, $columns) };
-	unless (defined $data) {
-		$self->app->log->error('SQLite export failed: ' . _tidy_error($@));
-		return $self->render(text => $self->_i18n('error_export_sqlite'), status => 500);
-	}
-	$self->res->headers->content_type('application/vnd.sqlite3');
-	$self->res->headers->content_disposition(qq{attachment; filename="${name}.db"});
-	$self->render(data => $data);
-}
-
-# _render_json($self, $records, \@columns, $name) -> void (renders response)
-#
-# Purpose: Emit $records as a JSON array download.
-# Entry:   $records is an arrayref of hashrefs; $name is a safe filename stem.
-# Exit:    Renders the Mojolicious response.
-# Side Effects: Writes HTTP response headers and body.
-sub _render_json :Protected ($self, $records, $columns, $name) {
-	$self->stash(buffer => 0);
-	$self->res->headers->content_disposition(qq{attachment; filename="${name}.json"});
-	$self->res->headers->content_type('application/json;charset=UTF-8');
-	$self->render(data => _serialize_json($records, $columns));
 }
 
 # ---------------------------------------------------------------------------
@@ -7952,9 +7727,10 @@ sub _ai_call_allowed {
 # scripts and the tests reach their functions after loading only this file, so
 # load them here, once everything above is defined.  Each pulls this class in
 # first when it is the one loaded.
+require Database::BI::Controller::Access;
 require Database::BI::Controller::Canvas;
 require Database::BI::Controller::Charts;
-require Database::BI::Controller::ExportAccess;
+require Database::BI::Controller::Export;
 require Database::BI::Controller::Geo;
 require Database::BI::Controller::Models;
 
@@ -9275,10 +9051,10 @@ has no timeout.
 
 =head1 DESCRIPTION
 
-The routes of C<Database::BI> are handled by this controller and by five that
+The routes of C<Database::BI> are handled by this controller and by six that
 inherit it, each in a file of its own: L<Database::BI::Controller::Charts>,
 L<Database::BI::Controller::Canvas>, L<Database::BI::Controller::Models>,
-L<Database::BI::Controller::ExportAccess> and L<Database::BI::Controller::Geo>.
+L<Database::BI::Controller::Access>, L<Database::BI::Controller::Export> and L<Database::BI::Controller::Geo>.
 This class holds the data pipeline and every helper that more than one of them
 uses, and this POD documents the endpoints of all six.  See the individual
 action POD above for per-endpoint documentation.
